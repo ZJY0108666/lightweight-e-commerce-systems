@@ -1,0 +1,31 @@
+# Java / Maven
+backend/target/
+*.class
+*.log
+backend/data/
+backend/uploads/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Secrets / local config
+.env
+.env.*
+!/.env.example
+backend/src/main/resources/application-local.yml
+backend/src/main/resources/application-local.yaml
+
+# Local demo data
+data/
+uploads/
+
+# OS
+.DS_Store
+Thumbs.db

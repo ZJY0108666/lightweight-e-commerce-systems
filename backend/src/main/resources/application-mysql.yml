@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: ${EC_DB_URL:jdbc:mysql://localhost:3306/ec_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${EC_DB_USER:ec_app}
+    password: ${EC_DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: false
