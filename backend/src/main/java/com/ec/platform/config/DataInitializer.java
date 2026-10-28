@@ -31,6 +31,9 @@ import java.util.Map;
 @Slf4j
 public class DataInitializer implements CommandLineRunner {
 
+    private static final String DEFAULT_RETURN_ADDRESS =
+            "上海市徐汇区漕溪北路 88 号 6 楼 601（轻食小铺退货处，模拟）";
+
     private final UserRepository userRepository;
     private final ShopRepository shopRepository;
     private final CategoryRepository categoryRepository;
@@ -43,6 +46,7 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) {
         seedUsers();
         Shop shop = seedShop();
+        ensureShopReturnAddress(shop);
         bindMerchantToShop(shop);
         Map<String, Category> categories = seedCategories();
         seedProducts(shop, categories);
@@ -71,10 +75,19 @@ public class DataInitializer implements CommandLineRunner {
             shop.setName("轻食小铺");
             shop.setIntro("新鲜、轻负担的日常餐食，适合工作日午间与下午茶。");
             shop.setContact("营业时间 10:00–20:00 · 课程演示店铺");
+            shop.setReturnAddress(DEFAULT_RETURN_ADDRESS);
             Shop saved = shopRepository.save(shop);
             log.info("Seeded demo shop: {}", saved.getName());
             return saved;
         });
+    }
+
+    private void ensureShopReturnAddress(Shop shop) {
+        if (shop.getReturnAddress() == null || shop.getReturnAddress().isBlank()) {
+            shop.setReturnAddress(DEFAULT_RETURN_ADDRESS);
+            shopRepository.save(shop);
+            log.info("Updated demo shop return address");
+        }
     }
 
     private void bindMerchantToShop(Shop shop) {

@@ -1,0 +1,46 @@
+package com.ec.platform.order;
+
+import com.ec.platform.state.AfterSaleStatus;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+public interface AfterSaleRepository extends JpaRepository<AfterSale, Long> {
+
+    Optional<AfterSale> findByAfterSaleNo(String afterSaleNo);
+
+    Optional<AfterSale> findByOrderId(Long orderId);
+
+    Optional<AfterSale> findByAfterSaleNoAndUserId(String afterSaleNo, Long userId);
+
+    Optional<AfterSale> findByAfterSaleNoAndShopId(String afterSaleNo, Long shopId);
+
+    Page<AfterSale> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
+
+    Page<AfterSale> findByUserIdAndStatusOrderByCreatedAtDesc(Long userId, AfterSaleStatus status, Pageable pageable);
+
+    Page<AfterSale> findByShopIdOrderByCreatedAtDesc(Long shopId, Pageable pageable);
+
+    Page<AfterSale> findByShopIdAndStatusOrderByCreatedAtDesc(Long shopId, AfterSaleStatus status, Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from AfterSale a where a.afterSaleNo = :afterSaleNo")
+    Optional<AfterSale> findForUpdateByAfterSaleNo(@Param("afterSaleNo") String afterSaleNo);
+
+    List<AfterSale> findTop100ByStatusAndReviewDeadlineBefore(AfterSaleStatus status, LocalDateTime time);
+
+    List<AfterSale> findTop100ByStatusAndReturnDeadlineBefore(AfterSaleStatus status, LocalDateTime time);
+
+    List<AfterSale> findTop100ByStatusAndReceiptDeadlineBefore(AfterSaleStatus status, LocalDateTime time);
+
+    List<AfterSale> findTop100ByStatusAndReshipRemindAtBeforeAndReshipRemindedFalse(
+            AfterSaleStatus status, LocalDateTime time);
+}

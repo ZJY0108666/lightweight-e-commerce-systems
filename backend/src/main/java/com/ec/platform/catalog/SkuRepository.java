@@ -5,6 +5,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface SkuRepository extends JpaRepository<Sku, Long> {
@@ -15,4 +17,11 @@ public interface SkuRepository extends JpaRepository<Sku, Long> {
     @Query("update Sku s set s.stock = s.stock - :quantity " +
             "where s.id = :id and s.active = true and s.stock >= :quantity")
     int decrementStock(@Param("id") Long id, @Param("quantity") int quantity);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Sku s set s.stock = s.stock + :quantity where s.id = :id")
+    int increaseStock(@Param("id") Long id, @Param("quantity") int quantity);
+
+    @Query("select s from Sku s where s.spu.id in :spuIds and s.active = true order by s.priceCents asc")
+    List<Sku> findActiveBySpuIds(@Param("spuIds") Collection<Long> spuIds);
 }

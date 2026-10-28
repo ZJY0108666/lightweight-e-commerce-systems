@@ -24,4 +24,7 @@ public class Shop {
 
     @Column(length = 100)
     private String contact;
+
+    @Column(name = "return_address", length = 300)
+    private String returnAddress;
 }

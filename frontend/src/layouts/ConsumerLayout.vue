@@ -26,6 +26,8 @@ async function handleCommand(command: string) {
     await router.push({ name: 'shop-profile' })
   } else if (command === 'orders') {
     await router.push({ name: 'shop-orders' })
+  } else if (command === 'after-sales') {
+    await router.push({ name: 'shop-after-sales' })
   } else if (command === 'logout') {
     await auth.logout()
     cart.clear()
@@ -93,6 +95,7 @@ watch(
               <el-dropdown-menu>
                 <el-dropdown-item command="profile">个人中心</el-dropdown-item>
                 <el-dropdown-item command="orders">我的订单</el-dropdown-item>
+                <el-dropdown-item command="after-sales">我的售后</el-dropdown-item>
                 <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>

@@ -77,6 +77,18 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../views/shop/ProfileView.vue'),
         meta: { roles: ['CONSUMER'] },
       },
+      {
+        path: 'after-sales',
+        name: 'shop-after-sales',
+        component: () => import('../views/shop/AfterSaleListView.vue'),
+        meta: { roles: ['CONSUMER'] },
+      },
+      {
+        path: 'after-sales/:afterSaleNo',
+        name: 'shop-after-sale-detail',
+        component: () => import('../views/shop/AfterSaleDetailView.vue'),
+        meta: { roles: ['CONSUMER'] },
+      },
     ],
   },
   {
@@ -89,6 +101,11 @@ const routes: RouteRecordRaw[] = [
         path: 'orders',
         name: 'merchant-orders',
         component: () => import('../views/merchant/MerchantOrdersView.vue'),
+      },
+      {
+        path: 'after-sales',
+        name: 'merchant-after-sales',
+        component: () => import('../views/merchant/MerchantAfterSalesView.vue'),
       },
     ],
   },

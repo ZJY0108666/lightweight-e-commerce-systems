@@ -1,4 +1,4 @@
-# API 契约 v0.2（M1）
+# API 契约 v0.3（M1 + M2）
 
 - Base URL：`/api`
 - 请求/响应：`application/json; charset=UTF-8`
@@ -212,7 +212,93 @@ Query：
 | 409 | 用户名已存在 |
 | 500 | 未预期异常 |
 
-## 10. 演示工具（ADMIN）
+## 10. 售后（CONSUMER）
+
+### POST `/api/orders/{orderNo}/after-sales`
+
+请求：
+
+```json
+{ "type": "RETURN_REFUND", "reason": "商品有质量问题" }
+```
+
+类型：
+
+- `ONLY_REFUND` 仅退款
+- `RETURN_REFUND` 退货退款
+- `EXCHANGE` 换货
+
+规则：
+
+- 每笔订单最多一次售后
+- 待发货：只能申请仅退款
+- 已完成：完成后 7 天内可申请三种
+- 待收货：不开放售后（400）
+- 申请成功后订单进入 `AFTER_SALE`
+
+响应 `AfterSaleDto`，包含 8 个售后状态、类型、原因、退款金额、退货地址/物流、换出 SKU、补发物流、各截止时间和订单明细。
+
+### 其它消费者售后接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/after-sales?status=&page=1&size=10` | 本人售后分页 |
+| GET | `/api/after-sales/{afterSaleNo}` | 售后详情/进度 |
+| GET | `/api/after-sales/by-order/{orderNo}` | 按订单查售后；订单详情页用 |
+| POST | `/api/after-sales/{afterSaleNo}/cancel` | 仅在待商家审核时可撤销 |
+| POST | `/api/after-sales/{afterSaleNo}/return-logistics` | 待买家退货时填写退货物流 |
+
+退货物流请求：
+
+```json
+{ "logisticsCompany": "中通", "logisticsNo": "ZT123456" }
+```
+
+### 售后状态（8）
+
+`PENDING_MERCHANT_REVIEW` 待商家审核、`PENDING_BUYER_RETURN` 待买家退货、`PENDING_MERCHANT_RECEIPT` 待商家收货、`PENDING_RESHIP` 待商家补发、`REFUNDING` 退款中、`COMPLETED` 售后完成、`REJECTED` 已拒绝、`CLOSED` 已关闭。
+
+## 11. 商家售后（MERCHANT）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/merchant/after-sales?status=&page=1&size=20` | 本店售后列表 |
+| GET | `/api/merchant/after-sales/{afterSaleNo}` | 本店售后详情 |
+| GET | `/api/merchant/after-sales/{afterSaleNo}/exchange-skus` | 换货可选换出 SKU |
+| POST | `/api/merchant/after-sales/{afterSaleNo}/approve` | 同意售后 |
+| POST | `/api/merchant/after-sales/{afterSaleNo}/reject` | `{ "reason": "..." }` |
+| POST | `/api/merchant/after-sales/{afterSaleNo}/receive` | 确认收到退货 |
+| POST | `/api/merchant/after-sales/{afterSaleNo}/reship` | 换货补发 |
+| POST | `/api/merchant/after-sales/{afterSaleNo}/complete-refund` | 模拟退款完成 |
+
+同意规则：
+
+- 仅退款：待商家审核 → 退款中
+- 退货退款 / 换货：待商家审核 → 待买家退货，并写入退货地址和退货截止
+- 拒绝：售后已拒绝，订单回到申请前状态
+- 商家收货：退货退款 → 退款中；换货 → 待商家补发
+- 换货补发：扣减换出 SKU 库存，售后完成，订单已完成
+- 完成退款：订单已退款；按类型回补库存
+
+补发请求：
+
+```json
+{
+  "exchangeSkuId": 12,
+  "quantity": 1,
+  "logisticsCompany": "顺丰速运",
+  "logisticsNo": "SF123456"
+}
+```
+
+库存规则：
+
+- 待发货仅退款完成：回补库存
+- 已完成仅退款：不回补库存（商品由消费者保留）
+- 退货退款完成：回补库存
+- 换货补发：扣换出 SKU 库存，退回原商品不自动回补
+
+## 12. 演示工具（ADMIN）
 
 ### POST `/api/demo/timeouts/run`
 
@@ -224,10 +310,10 @@ Query：
 
 用于课堂演示，避免现场等待 2/3 分钟；消费者/商家调用返回 `403`。
 
-## 11. 演示时间与后续
+## 13. 演示时间与后续
 
 - dev：待支付 2 分钟自动取消，发货后 3 分钟自动确认收货
-- 生产默认：30 分钟、7 天（`application.yml`）
+- dev 售后：审核 2 分钟自动同意，退货 3 分钟超时关闭，商家收货 3 分钟自动确认，补发 2 分钟提醒
+- 生产默认：30 分钟 / 7 天；售后 48 小时 / 7 天 / 7 天 / 48 小时（`application.yml`）
 - 定时扫描每 15 秒（dev）/ 30 秒（生产）
-- M2 将加入三种售后及其 8 个状态、售后超时规则
 - M3 将加入评价、回复、举报、站内消息和管理端

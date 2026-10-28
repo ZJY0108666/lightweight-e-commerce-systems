@@ -3,14 +3,18 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Location, Van } from '@element-plus/icons-vue'
+import AfterSaleApplyDialog from '../../components/AfterSaleApplyDialog.vue'
+import { fetchAfterSaleByOrder } from '../../api/afterSale'
 import { cancelOrder, confirmOrder, fetchOrder } from '../../api/order'
-import type { Order } from '../../types'
+import type { AfterSale, Order } from '../../types'
 import { formatDateTime, formatPrice, orderStatusTagType } from '../../utils/format'
 
 const route = useRoute()
 const router = useRouter()
 
 const order = ref<Order | null>(null)
+const afterSale = ref<AfterSale | null>(null)
+const applyDialogVisible = ref(false)
 const loading = ref(true)
 const error = ref('')
 
@@ -21,11 +25,43 @@ async function load() {
   error.value = ''
   try {
     order.value = await fetchOrder(route.params.orderNo as string)
+    await loadAfterSale()
   } catch (e) {
     error.value = e instanceof Error ? e.message : '订单加载失败'
   } finally {
     loading.value = false
   }
+}
+
+async function loadAfterSale() {
+  if (!order.value) return
+  if (!['PENDING_SHIPMENT', 'COMPLETED', 'AFTER_SALE'].includes(order.value.status)) {
+    afterSale.value = null
+    return
+  }
+  try {
+    afterSale.value = await fetchAfterSaleByOrder(order.value.orderNo)
+  } catch {
+    afterSale.value = null
+  }
+}
+
+const canApply = computed(() => {
+  if (!order.value || afterSale.value) return false
+  if (order.value.status === 'PENDING_SHIPMENT') return true
+  if (order.value.status === 'COMPLETED' && order.value.completedAt) {
+    const deadline = new Date(order.value.completedAt).getTime() + 7 * 24 * 60 * 60 * 1000
+    return deadline > Date.now()
+  }
+  return false
+})
+
+function viewAfterSale() {
+  if (!afterSale.value) return
+  router.push({
+    name: 'shop-after-sale-detail',
+    params: { afterSaleNo: afterSale.value.afterSaleNo },
+  })
 }
 
 const activeStep = computed(() => {
@@ -125,8 +161,22 @@ async function confirm() {
           >
             确认收货
           </el-button>
+          <el-button v-if="afterSale" plain @click="viewAfterSale">查看售后</el-button>
+          <el-button v-else-if="canApply" type="primary" plain @click="applyDialogVisible = true">
+            申请售后
+          </el-button>
         </div>
       </header>
+
+      <el-alert
+        v-if="afterSale"
+        class="after-sale-alert"
+        type="warning"
+        :closable="false"
+        show-icon
+        :title="`售后 ${afterSale.afterSaleNo} · ${afterSale.statusLabel}`"
+        :description="`${afterSale.typeLabel} · ${afterSale.reason}`"
+      />
 
       <el-alert
         v-if="isCancelled"
@@ -214,6 +264,12 @@ async function confirm() {
         </div>
       </section>
     </template>
+
+    <AfterSaleApplyDialog
+      v-if="order"
+      v-model="applyDialogVisible"
+      :order="order"
+    />
   </div>
 </template>
 
@@ -247,6 +303,10 @@ async function confirm() {
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
+}
+
+.after-sale-alert {
+  margin-bottom: 2px;
 }
 
 .eyebrow {

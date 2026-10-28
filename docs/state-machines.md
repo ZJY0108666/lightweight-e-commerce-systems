@@ -1,4 +1,4 @@
-# 订单与售后状态机（M0/M1）
+# 订单与售后状态机（M0/M1/M2）
 
 来源：EC-SPEC V1.1 第 4.4/4.5 节、PRD BR-EC-002/003/004/005/006。代码实现：
 
@@ -7,6 +7,9 @@
 - 全组合测试：`backend/src/test/java/com/ec/platform/state/StateMachineTest.java`
 - M1 订单链路测试：`backend/src/test/java/com/ec/platform/order/M1FlowIntegrationTest.java`
 - M1 超时任务：`backend/src/main/java/com/ec/platform/order/OrderTimeoutJob.java`
+- M2 售后业务：`backend/src/main/java/com/ec/platform/order/AfterSaleService.java`
+- M2 售后超时任务：`backend/src/main/java/com/ec/platform/order/AfterSaleTimeoutJob.java`
+- M2 测试：`backend/src/test/java/com/ec/platform/order/M2AfterSaleIntegrationTest.java`
 
 规则：业务代码不得直接 `setStatus`；所有状态变化必须经过状态机的 `assertTransition(from, to)`。
 
@@ -69,18 +72,27 @@
 |---|---:|---:|---|
 | 待支付自动取消 | 30 分钟 | 2 分钟 | **M1 已实现** |
 | 发货后自动确认收货 | 7 天 | 3 分钟 | **M1 已实现** |
-| 售后审核超时自动同意 | 48 小时 | 2 分钟 | M2 |
-| 待买家退货超时关闭 | 7 天 | 3 分钟 | M2 |
-| 商家收货超时自动确认 | 7 天 | 3 分钟 | M2 |
-| 换货补发超时提醒 | 48 小时 | 2 分钟 | M2 |
+| 售后审核超时自动同意 | 48 小时 | 2 分钟 | **M2 已实现** |
+| 待买家退货超时关闭 | 7 天 | 3 分钟 | **M2 已实现** |
+| 商家收货超时自动确认 | 7 天 | 3 分钟 | **M2 已实现** |
+| 换货补发超时提醒 | 48 小时 | 2 分钟 | **M2 已实现**（日志/标记，站内消息 M3） |
 
-M1 实现说明：
+M1/M2 实现说明：
 
-- `OrderTimeoutJob` 每 15 秒（dev）/ 30 秒（生产）扫描一次
+- `OrderTimeoutJob` 与 `AfterSaleTimeoutJob` 每 15 秒（dev）/ 30 秒（生产）扫描一次
 - 待支付超时：`OrderService.cancelExpiredOrders`
 - 发货后超时：`OrderService.autoConfirmExpiredOrders`
-- 生产值在 `application.yml`，dev 演示值在 `application-dev.yml`
-- 集成测试会把截止时间改到过去，直接验证两条超时规则
-- 管理员可调用 `POST /api/demo/timeouts/run` 手动触发一次扫描（课堂演示用）
+- 售后审核/退货/收货/补发提醒：`AfterSaleService` 的四个超时方法
+- 生产值在 `application.yml`，dev 演示值在 `application-dev.yml` / `application-local.yml`
+- 集成测试会把截止时间改到过去，直接验证超时规则
+- 管理员可调用 `POST /api/demo/timeouts/run` 手动触发订单超时扫描（课堂演示用）
+
+M2 库存落地：
+
+- 待发货仅退款完成：回补订单明细库存
+- 已完成仅退款完成：不回补（商品由消费者保留）
+- 退货退款商家确认收货后退款完成：回补库存
+- 换货补发：扣换出 SKU 库存；退回原商品不自动回补
+- 售后拒绝/关闭：订单回到申请前状态，库存不变
 
 另有 2 个业务窗口不是定时任务：完成后 7 天售后窗口、完成后 30 天评价窗口。

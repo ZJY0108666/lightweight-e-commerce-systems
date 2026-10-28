@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink, RouterView, useRouter } from 'vue-router'
-import { ArrowDown, Shop, Tickets, User } from '@element-plus/icons-vue'
+import { ArrowDown, RefreshLeft, Shop, Tickets, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
@@ -30,6 +30,10 @@ async function handleCommand(command: string) {
           <RouterLink to="/merchant/orders">
             <el-icon><Tickets /></el-icon>
             订单管理
+          </RouterLink>
+          <RouterLink to="/merchant/after-sales">
+            <el-icon><RefreshLeft /></el-icon>
+            售后处理
           </RouterLink>
         </nav>
 

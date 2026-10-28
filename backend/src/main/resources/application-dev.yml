@@ -20,6 +20,11 @@ ec:
     pay-timeout-minutes: 2
     auto-confirm-minutes: 3
     timeout-scan-ms: 15000
+  after-sale:
+    review-deadline-minutes: 2
+    return-deadline-minutes: 3
+    receipt-deadline-minutes: 3
+    reship-remind-minutes: 2
 
 logging:
   level:

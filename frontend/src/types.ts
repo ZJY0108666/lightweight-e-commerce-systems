@@ -170,3 +170,67 @@ export interface ShipPayload {
   logisticsCompany: string
   logisticsNo: string
 }
+
+export type AfterSaleType = 'ONLY_REFUND' | 'RETURN_REFUND' | 'EXCHANGE'
+
+export type AfterSaleStatus =
+  | 'PENDING_MERCHANT_REVIEW'
+  | 'PENDING_BUYER_RETURN'
+  | 'PENDING_MERCHANT_RECEIPT'
+  | 'PENDING_RESHIP'
+  | 'REFUNDING'
+  | 'COMPLETED'
+  | 'REJECTED'
+  | 'CLOSED'
+
+export interface AfterSale {
+  afterSaleNo: string
+  orderNo: string
+  type: AfterSaleType
+  typeLabel: string
+  status: AfterSaleStatus
+  statusLabel: string
+  reason: string
+  refundAmountCents: number
+  preOrderStatus: OrderStatus
+  receiver: string
+  phone: string
+  addressLine: string
+  returnAddress: string | null
+  returnLogisticsCompany: string | null
+  returnLogisticsNo: string | null
+  exchangeSkuId: number | null
+  exchangeSkuName: string | null
+  exchangeQuantity: number | null
+  reshipLogisticsCompany: string | null
+  reshipLogisticsNo: string | null
+  rejectReason: string | null
+  createdAt: string
+  reviewedAt: string | null
+  returnShippedAt: string | null
+  receivedAt: string | null
+  completedAt: string | null
+  closedAt: string | null
+  reviewDeadline: string | null
+  returnDeadline: string | null
+  receiptDeadline: string | null
+  reshipRemindAt: string | null
+  items: OrderItem[]
+}
+
+export interface ApplyAfterSalePayload {
+  type: AfterSaleType
+  reason: string
+}
+
+export interface ReturnLogisticsPayload {
+  logisticsCompany: string
+  logisticsNo: string
+}
+
+export interface ReshipAfterSalePayload {
+  exchangeSkuId: number
+  quantity: number
+  logisticsCompany: string
+  logisticsNo: string
+}

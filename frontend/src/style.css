@@ -55,3 +55,50 @@ a {
 ::selection {
   background: rgba(31, 111, 92, 0.18);
 }
+
+.sale-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid;
+  border-radius: 999px;
+}
+
+.sale-badge.type {
+  color: var(--brand);
+  background: #eef6f2;
+  border-color: #cfe2dc;
+}
+
+.sale-badge.pending {
+  color: #96631c;
+  background: #fdf6e7;
+  border-color: #efd9a7;
+}
+
+.sale-badge.refunding {
+  color: #1f6f5c;
+  background: #e8f1ee;
+  border-color: #cfe2dc;
+}
+
+.sale-badge.completed {
+  color: #2e7d5a;
+  background: #e9f6ef;
+  border-color: #c8e6d3;
+}
+
+.sale-badge.rejected {
+  color: #b44935;
+  background: #fbeeeb;
+  border-color: #efc7c0;
+}
+
+.sale-badge.closed {
+  color: #6b7a74;
+  background: #f1f0ea;
+  border-color: #ddd8cb;
+}

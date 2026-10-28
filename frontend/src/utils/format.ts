@@ -1,4 +1,4 @@
-import type { OrderStatus } from '../types'
+import type { AfterSaleStatus, AfterSaleType, OrderStatus } from '../types'
 
 export function formatPrice(cents: number): string {
   return `¥${(cents / 100).toFixed(2)}`
@@ -48,5 +48,78 @@ export function orderStatusTagType(status: OrderStatus): 'success' | 'warning' |
       return 'info'
     default:
       return 'info'
+  }
+}
+
+export const afterSaleTypeLabels: Record<AfterSaleType, string> = {
+  ONLY_REFUND: '仅退款',
+  RETURN_REFUND: '退货退款',
+  EXCHANGE: '换货',
+}
+
+export const afterSaleStatusLabels: Record<AfterSaleStatus, string> = {
+  PENDING_MERCHANT_REVIEW: '待商家审核',
+  PENDING_BUYER_RETURN: '待买家退货',
+  PENDING_MERCHANT_RECEIPT: '待商家收货',
+  PENDING_RESHIP: '待商家补发',
+  REFUNDING: '退款中',
+  COMPLETED: '售后完成',
+  REJECTED: '已拒绝',
+  CLOSED: '已关闭',
+}
+
+export const afterSaleStatusOptions: Array<{ value: AfterSaleStatus | ''; label: string }> = [
+  { value: '', label: '全部' },
+  { value: 'PENDING_MERCHANT_REVIEW', label: '待商家审核' },
+  { value: 'PENDING_BUYER_RETURN', label: '待买家退货' },
+  { value: 'PENDING_MERCHANT_RECEIPT', label: '待商家收货' },
+  { value: 'PENDING_RESHIP', label: '待商家补发' },
+  { value: 'REFUNDING', label: '退款中' },
+  { value: 'COMPLETED', label: '售后完成' },
+  { value: 'REJECTED', label: '已拒绝' },
+  { value: 'CLOSED', label: '已关闭' },
+]
+
+export function afterSaleStatusTagType(
+  status: AfterSaleStatus,
+): 'success' | 'warning' | 'info' | 'danger' | 'primary' {
+  switch (status) {
+    case 'PENDING_MERCHANT_REVIEW':
+    case 'PENDING_BUYER_RETURN':
+    case 'PENDING_MERCHANT_RECEIPT':
+    case 'PENDING_RESHIP':
+      return 'warning'
+    case 'REFUNDING':
+      return 'primary'
+    case 'COMPLETED':
+      return 'success'
+    case 'REJECTED':
+      return 'danger'
+    case 'CLOSED':
+      return 'info'
+    default:
+      return 'info'
+  }
+}
+
+export function afterSaleStatusBadgeClass(
+  status: AfterSaleStatus,
+): 'pending' | 'refunding' | 'completed' | 'rejected' | 'closed' {
+  switch (status) {
+    case 'PENDING_MERCHANT_REVIEW':
+    case 'PENDING_BUYER_RETURN':
+    case 'PENDING_MERCHANT_RECEIPT':
+    case 'PENDING_RESHIP':
+      return 'pending'
+    case 'REFUNDING':
+      return 'refunding'
+    case 'COMPLETED':
+      return 'completed'
+    case 'REJECTED':
+      return 'rejected'
+    case 'CLOSED':
+      return 'closed'
+    default:
+      return 'closed'
   }
 }
