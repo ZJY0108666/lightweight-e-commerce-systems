@@ -69,7 +69,7 @@ cd backend
 ./mvnw test
 ```
 
-当前：**19 个测试全过**（Auth 5 + M1 流程 8 + 状态机 6）。
+当前：**20 个测试全过**（Auth 5 + M1 流程 9 + 状态机 6）。
 
 ### 前端
 
@@ -99,6 +99,8 @@ npm run smoke:m1
 | 发货后自动确认收货 | 7 天 | 3 分钟 |
 
 生产值在 `application.yml`；扫描任务 `OrderTimeoutJob` 每 15 秒（dev）/ 30 秒（生产）执行一次。
+
+课堂演示可让管理员调用 `POST /api/demo/timeouts/run` 手动触发一次扫描，不必现场等待。
 
 ## 当前进度
 

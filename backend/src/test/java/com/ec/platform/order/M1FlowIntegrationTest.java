@@ -221,6 +221,17 @@ class M1FlowIntegrationTest {
     }
 
     @Test
+    void demoTimeoutEndpointIsAdminOnly() throws Exception {
+        MockHttpSession admin = login("admin", "Admin@123");
+        MvcResult adminCall = postJson("/api/demo/timeouts/run", Map.of(), admin);
+        assertEquals(200, adminCall.getResponse().getStatus());
+
+        MockHttpSession consumer = login("consumer", "Consumer@123");
+        MvcResult consumerCall = postJson("/api/demo/timeouts/run", Map.of(), consumer);
+        assertEquals(403, consumerCall.getResponse().getStatus());
+    }
+
+    @Test
     void consumerCanRegister() throws Exception {
         String username = "reg_" + (System.nanoTime() % 10_000_000L);
         MvcResult result = mockMvc.perform(post("/api/auth/register")

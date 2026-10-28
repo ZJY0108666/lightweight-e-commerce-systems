@@ -20,3 +20,7 @@ ec:
     pay-timeout-minutes: 2
     auto-confirm-minutes: 3
     timeout-scan-ms: 15000
+
+logging:
+  level:
+    com.ec.platform.order.OrderTimeoutJob: debug

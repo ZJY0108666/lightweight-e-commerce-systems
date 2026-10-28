@@ -81,5 +81,6 @@ M1 实现说明：
 - 发货后超时：`OrderService.autoConfirmExpiredOrders`
 - 生产值在 `application.yml`，dev 演示值在 `application-dev.yml`
 - 集成测试会把截止时间改到过去，直接验证两条超时规则
+- 管理员可调用 `POST /api/demo/timeouts/run` 手动触发一次扫描（课堂演示用）
 
 另有 2 个业务窗口不是定时任务：完成后 7 天售后窗口、完成后 30 天评价窗口。
