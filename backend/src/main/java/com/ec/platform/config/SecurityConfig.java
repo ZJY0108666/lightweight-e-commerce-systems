@@ -76,8 +76,12 @@ public class SecurityConfig {
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/health", "/api/auth/login", "/h2-console/**", "/error").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/favicon.ico").permitAll()
+                        .requestMatchers("/api/health", "/api/auth/login", "/api/auth/register",
+                                "/h2-console/**", "/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**",
+                                "/favicon.ico", "/products/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/categories", "/api/shop",
+                                "/api/products", "/api/products/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint((request, response, exception) ->

@@ -23,6 +23,13 @@ public class AuthController {
         return ApiResponse.ok(authService.login(request, httpRequest, httpResponse));
     }
 
+    @PostMapping("/register")
+    public ApiResponse<AuthUserDto> register(@Valid @RequestBody RegisterRequest request,
+                                             HttpServletRequest httpRequest,
+                                             HttpServletResponse httpResponse) {
+        return ApiResponse.ok(authService.register(request, httpRequest, httpResponse));
+    }
+
     @PostMapping("/logout")
     public ApiResponse<Void> logout(HttpServletRequest request) {
         authService.logout(request);

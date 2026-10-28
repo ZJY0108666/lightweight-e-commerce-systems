@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e2ebd8"/><stop offset="1" stop-color="#b9cfa8"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="45%" r="55%">
+      <stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#e8e2d6"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="680" cy="130" r="130" fill="#d6e3c6" opacity=".7"/>
+  <ellipse cx="400" cy="480" rx="250" ry="42" fill="#8ca67a" opacity=".25"/>
+  <ellipse cx="400" cy="310" rx="245" ry="165" fill="url(#plate)"/>
+  <ellipse cx="400" cy="310" rx="205" ry="128" fill="#f8f4e9"/>
+  <g fill="#4f7f43">
+    <ellipse cx="300" cy="280" rx="56" ry="26" transform="rotate(-18 300 280)"/>
+    <ellipse cx="500" cy="270" rx="58" ry="27" transform="rotate(16 500 270)"/>
+    <ellipse cx="370" cy="355" rx="52" ry="24" transform="rotate(-8 370 355)"/>
+    <ellipse cx="470" cy="360" rx="50" ry="23" transform="rotate(22 470 360)"/>
+  </g>
+  <g fill="#6f9e58">
+    <ellipse cx="350" cy="255" rx="40" ry="18" transform="rotate(-32 350 255)"/>
+    <ellipse cx="530" cy="330" rx="38" ry="17" transform="rotate(30 530 330)"/>
+  </g>
+  <g fill="#f0a35e">
+    <path d="M265 340 q30 -34 62 -8 q28 23 2 42 q-26 18 -44 -6 q-14 -18 -20 -28z"/>
+    <path d="M460 300 q30 -34 62 -8 q28 23 2 42 q-26 18 -44 -6 q-14 -18 -20 -28z"/>
+    <path d="M385 390 q26 -30 55 -7 q24 20 1 37 q-23 16 -39 -5 q-12 -16 -17 -25z"/>
+  </g>
+  <g fill="#a7c96f">
+    <ellipse cx="320" cy="320" rx="28" ry="16" transform="rotate(-20 320 320)"/>
+    <ellipse cx="500" cy="340" rx="30" ry="17" transform="rotate(18 500 340)"/>
+    <ellipse cx="420" cy="250" rx="28" ry="15" transform="rotate(8 420 250)"/>
+  </g>
+  <g fill="#d94b42">
+    <circle cx="300" cy="390" r="13"/><circle cx="520" cy="250" r="12"/><circle cx="430" cy="330" r="12"/>
+    <circle cx="360" cy="300" r="10"/><circle cx="545" cy="360" r="10"/>
+  </g>
+  <g fill="#f6d25d" opacity=".9">
+    <circle cx="455" cy="315" r="3"/><circle cx="340" cy="340" r="3"/><circle cx="490" cy="380" r="3"/>
+  </g>
+</svg>

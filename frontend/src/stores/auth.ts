@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { loginApi, logoutApi, meApi } from '../api/auth'
-import type { AuthUser } from '../types'
+import { loginApi, logoutApi, meApi, registerApi } from '../api/auth'
+import type { AuthUser, RegisterPayload } from '../types'
 import { homeFor } from '../utils/role'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -34,6 +34,24 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function register(payload: RegisterPayload): Promise<AuthUser> {
+    loading.value = true
+    try {
+      const registered = await registerApi(payload)
+      user.value = registered
+      initialized.value = true
+      return registered
+    } finally {
+      loading.value = false
+    }
+  }
+
+  function syncNickname(nickname: string): void {
+    if (user.value) {
+      user.value = { ...user.value, nickname }
+    }
+  }
+
   async function logout(): Promise<void> {
     try {
       await logoutApi()
@@ -43,5 +61,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, initialized, loading, homePath, restore, login, logout }
+  return { user, initialized, loading, homePath, restore, login, register, syncNickname, logout }
 })

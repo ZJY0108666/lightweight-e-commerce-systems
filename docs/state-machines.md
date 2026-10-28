@@ -1,10 +1,12 @@
-# 订单与售后状态机（M0）
+# 订单与售后状态机（M0/M1）
 
 来源：EC-SPEC V1.1 第 4.4/4.5 节、PRD BR-EC-002/003/004/005/006。代码实现：
 
 - `backend/src/main/java/com/ec/platform/state/OrderStateMachine.java`
 - `backend/src/main/java/com/ec/platform/state/AfterSaleStateMachine.java`
 - 全组合测试：`backend/src/test/java/com/ec/platform/state/StateMachineTest.java`
+- M1 订单链路测试：`backend/src/test/java/com/ec/platform/order/M1FlowIntegrationTest.java`
+- M1 超时任务：`backend/src/main/java/com/ec/platform/order/OrderTimeoutJob.java`
 
 规则：业务代码不得直接 `setStatus`；所有状态变化必须经过状态机的 `assertTransition(from, to)`。
 
@@ -61,15 +63,23 @@
 - 每笔订单最多一次售后；已拒绝/已关闭后不能再次发起。
 - 售后完成后回到原订单状态：退款类→已退款；换货→已完成；被拒绝/关闭→申请前状态。
 
-## 4. 超时/自动任务（M2 实现）
+## 4. 超时/自动任务
 
-| 规则 | 生产值 | 演示模式 |
-|---|---:|---:|
-| 待支付自动取消 | 30 分钟 | 2 分钟 |
-| 发货后自动确认收货 | 7 天 | 3 分钟 |
-| 售后审核超时自动同意 | 48 小时 | 2 分钟 |
-| 待买家退货超时关闭 | 7 天 | 3 分钟 |
-| 商家收货超时自动确认 | 7 天 | 3 分钟 |
-| 换货补发超时提醒 | 48 小时 | 2 分钟 |
+| 规则 | 生产值 | 演示模式 | 状态 |
+|---|---:|---:|---|
+| 待支付自动取消 | 30 分钟 | 2 分钟 | **M1 已实现** |
+| 发货后自动确认收货 | 7 天 | 3 分钟 | **M1 已实现** |
+| 售后审核超时自动同意 | 48 小时 | 2 分钟 | M2 |
+| 待买家退货超时关闭 | 7 天 | 3 分钟 | M2 |
+| 商家收货超时自动确认 | 7 天 | 3 分钟 | M2 |
+| 换货补发超时提醒 | 48 小时 | 2 分钟 | M2 |
+
+M1 实现说明：
+
+- `OrderTimeoutJob` 每 15 秒（dev）/ 30 秒（生产）扫描一次
+- 待支付超时：`OrderService.cancelExpiredOrders`
+- 发货后超时：`OrderService.autoConfirmExpiredOrders`
+- 生产值在 `application.yml`，dev 演示值在 `application-dev.yml`
+- 集成测试会把截止时间改到过去，直接验证两条超时规则
 
 另有 2 个业务窗口不是定时任务：完成后 7 天售后窗口、完成后 30 天评价窗口。

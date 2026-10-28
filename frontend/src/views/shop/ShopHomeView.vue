@@ -1,0 +1,457 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+import { ArrowRight, CircleCheck } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import ProductCard from '../../components/ProductCard.vue'
+import { fetchCategories, fetchProducts, fetchShop } from '../../api/catalog'
+import { useAuthStore } from '../../stores/auth'
+import type { Category, ProductSummary, ShopInfo } from '../../types'
+
+const router = useRouter()
+const auth = useAuthStore()
+
+const shop = ref<ShopInfo | null>(null)
+const categories = ref<Category[]>([])
+const products = ref<ProductSummary[]>([])
+const loading = ref(false)
+
+onMounted(load)
+
+async function load() {
+  loading.value = true
+  try {
+    const [shopInfo, categoryList, productPage] = await Promise.all([
+      fetchShop(),
+      fetchCategories(),
+      fetchProducts({ page: 1, size: 8 }),
+    ])
+    shop.value = shopInfo
+    categories.value = categoryList
+    products.value = productPage.items
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '商城加载失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+function goCategory(categoryId: number) {
+  router.push({ name: 'shop-products', query: { categoryId: String(categoryId) } })
+}
+
+function goPrimaryAction() {
+  if (auth.user) {
+    router.push({ name: 'shop-orders' })
+  } else {
+    router.push({ name: 'login', query: { redirect: '/shop/orders' } })
+  }
+}
+</script>
+
+<template>
+  <div class="home-page" v-loading="loading">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">TODAY'S LIGHT KITCHEN</p>
+        <h1>{{ shop?.name ?? '轻食小铺' }}</h1>
+        <p class="hero-intro">
+          {{ shop?.intro ?? '新鲜、轻负担的日常餐食。' }}
+        </p>
+        <div class="hero-actions">
+          <el-button type="primary" size="large" @click="router.push('/shop/products')">
+            开始选购
+            <el-icon class="btn-icon"><ArrowRight /></el-icon>
+          </el-button>
+          <el-button size="large" plain @click="goPrimaryAction">
+            {{ auth.user ? '我的订单' : '登录后下单' }}
+          </el-button>
+        </div>
+        <div class="hero-points">
+          <span><el-icon><CircleCheck /></el-icon> 现做出餐</span>
+          <span><el-icon><CircleCheck /></el-icon> 酱汁分装</span>
+          <span><el-icon><CircleCheck /></el-icon> 模拟支付</span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-image main">
+          <img src="/products/quinoa-bowl.svg" alt="香煎鸡胸藜麦碗" />
+        </div>
+        <div class="hero-image side">
+          <img src="/products/jasmine-tea.svg" alt="冷萃茉莉茶" />
+        </div>
+        <div class="floating-note">
+          <span>今日供应</span>
+          <strong>{{ products.length || 8 }} 款</strong>
+          <small>小份现做 · 适合一人食</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="category-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">EXPLORE</p>
+          <h2>今天想吃点什么</h2>
+        </div>
+        <RouterLink to="/shop/products" class="text-link">全部商品 <el-icon><ArrowRight /></el-icon></RouterLink>
+      </div>
+      <div class="category-list">
+        <button
+          v-for="category in categories"
+          :key="category.id"
+          type="button"
+          class="category-chip"
+          @click="goCategory(category.id)"
+        >
+          {{ category.name }}
+          <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="product-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">FRESH PICKS</p>
+          <h2>本店推荐</h2>
+        </div>
+        <RouterLink to="/shop/products" class="text-link">查看全部 <el-icon><ArrowRight /></el-icon></RouterLink>
+      </div>
+      <div class="product-grid">
+        <ProductCard v-for="product in products" :key="product.id" :product="product" />
+      </div>
+      <div v-if="!loading && products.length === 0" class="empty-state">
+        <p>商品还在准备中，稍后再来看看。</p>
+      </div>
+    </section>
+
+    <section class="promise-strip">
+      <div>
+        <strong>01</strong>
+        <span>单商家演示店铺</span>
+      </div>
+      <div>
+        <strong>02</strong>
+        <span>下单后模拟支付</span>
+      </div>
+      <div>
+        <strong>03</strong>
+        <span>商家发货，消费者确认收货</span>
+      </div>
+      <div>
+        <strong>04</strong>
+        <span>售后与评价在后续批次接入</span>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.home-page {
+  display: flex;
+  flex-direction: column;
+  gap: 46px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 34px;
+  align-items: stretch;
+  min-height: 420px;
+  padding: 44px;
+  color: #f6f1e6;
+  background:
+    radial-gradient(circle at 86% 12%, rgba(232, 178, 122, 0.3), transparent 34%),
+    linear-gradient(145deg, #133f35, #1b5748 58%, #164537);
+  border-radius: 26px;
+  overflow: hidden;
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 560px;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+}
+
+.hero .eyebrow {
+  color: #e8b27a;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(42px, 5vw, 64px);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+
+.hero-intro {
+  max-width: 460px;
+  margin: 20px 0 0;
+  font-size: 15px;
+  line-height: 1.9;
+  color: rgba(246, 241, 230, 0.74);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.btn-icon {
+  margin-left: 6px;
+}
+
+.hero-actions :deep(.el-button--primary) {
+  color: #163f34;
+  background: #f0c894;
+  border-color: #f0c894;
+}
+
+.hero-actions :deep(.el-button--primary:hover) {
+  background: #f6d9b2;
+  border-color: #f6d9b2;
+}
+
+.hero-actions :deep(.el-button.is-plain) {
+  color: #f6f1e6;
+  background: transparent;
+  border-color: rgba(246, 241, 230, 0.34);
+}
+
+.hero-actions :deep(.el-button.is-plain:hover) {
+  color: #fffaf0;
+  background: rgba(246, 241, 230, 0.1);
+  border-color: rgba(246, 241, 230, 0.6);
+}
+
+.hero-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 26px;
+  font-size: 12px;
+  color: rgba(246, 241, 230, 0.72);
+}
+
+.hero-points span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero-visual {
+  position: relative;
+  min-height: 330px;
+}
+
+.hero-image {
+  position: absolute;
+  overflow: hidden;
+  background: #e8e1d3;
+  border-radius: 20px;
+  box-shadow: 0 22px 46px rgba(10, 30, 24, 0.25);
+}
+
+.hero-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-image.main {
+  inset: 0 0 34px 12%;
+}
+
+.hero-image.side {
+  right: -4%;
+  bottom: -2%;
+  width: 42%;
+  aspect-ratio: 4 / 3;
+  border: 5px solid rgba(246, 241, 230, 0.16);
+}
+
+.floating-note {
+  position: absolute;
+  left: 0;
+  bottom: 6%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 18px;
+  color: var(--ink);
+  background: rgba(251, 250, 246, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 14px;
+  box-shadow: 0 18px 36px rgba(10, 30, 24, 0.2);
+}
+
+.floating-note span {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+.floating-note strong {
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+
+.floating-note small {
+  font-size: 10px;
+  color: #9a9587;
+}
+
+.section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--brand);
+}
+
+.category-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease;
+}
+
+.category-chip span {
+  color: var(--accent);
+}
+
+.category-chip:hover {
+  background: #f2f8f5;
+  border-color: var(--brand);
+  transform: translateY(-1px);
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.empty-state {
+  padding: 36px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+}
+
+.promise-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.promise-strip div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.promise-strip strong {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.promise-strip span {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+@media (max-width: 1000px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-visual {
+    min-height: 280px;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .promise-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .hero {
+    padding: 28px;
+  }
+
+  .hero-visual {
+    display: none;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .product-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-heading h2 {
+    font-size: 22px;
+  }
+}
+</style>

@@ -1,0 +1,428 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { ArrowLeft, Location, Van } from '@element-plus/icons-vue'
+import { cancelOrder, confirmOrder, fetchOrder } from '../../api/order'
+import type { Order } from '../../types'
+import { formatDateTime, formatPrice, orderStatusTagType } from '../../utils/format'
+
+const route = useRoute()
+const router = useRouter()
+
+const order = ref<Order | null>(null)
+const loading = ref(true)
+const error = ref('')
+
+onMounted(load)
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    order.value = await fetchOrder(route.params.orderNo as string)
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '订单加载失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+const activeStep = computed(() => {
+  if (!order.value) return 0
+  switch (order.value.status) {
+    case 'PENDING_PAYMENT':
+      return 1
+    case 'PENDING_SHIPMENT':
+      return 2
+    case 'PENDING_RECEIPT':
+      return 3
+    case 'COMPLETED':
+      return 4
+    case 'CANCELLED':
+      return 1
+    default:
+      return 2
+  }
+})
+
+const isCancelled = computed(() => order.value?.status === 'CANCELLED')
+
+function goPay() {
+  if (order.value) {
+    router.push({ name: 'shop-pay', params: { orderNo: order.value.orderNo } })
+  }
+}
+
+async function cancel() {
+  if (!order.value) return
+  try {
+    await ElMessageBox.confirm('取消后订单不可恢复，确定取消吗？', '取消订单', {
+      type: 'warning',
+      confirmButtonText: '取消订单',
+      cancelButtonText: '再想想',
+    })
+    order.value = await cancelOrder(order.value.orderNo)
+    ElMessage.success('订单已取消')
+  } catch (e) {
+    if (e !== 'cancel' && e !== 'close') {
+      ElMessage.error(e instanceof Error ? e.message : '取消失败')
+    }
+  }
+}
+
+async function confirm() {
+  if (!order.value) return
+  try {
+    await ElMessageBox.confirm('确认已经收到商品吗？', '确认收货', {
+      type: 'info',
+      confirmButtonText: '确认收货',
+      cancelButtonText: '还没收到',
+    })
+    order.value = await confirmOrder(order.value.orderNo)
+    ElMessage.success('已确认收货')
+  } catch (e) {
+    if (e !== 'cancel' && e !== 'close') {
+      ElMessage.error(e instanceof Error ? e.message : '确认失败')
+    }
+  }
+}
+</script>
+
+<template>
+  <div class="detail-page" v-loading="loading">
+    <button type="button" class="back-link" @click="router.push({ name: 'shop-orders' })">
+      <el-icon><ArrowLeft /></el-icon>
+      返回订单列表
+    </button>
+
+    <el-empty v-if="!loading && error" :description="error">
+      <el-button type="primary" plain @click="router.push({ name: 'shop-orders' })">回到我的订单</el-button>
+    </el-empty>
+
+    <template v-else-if="order">
+      <header class="order-heading">
+        <div>
+          <p class="eyebrow">ORDER DETAIL</p>
+          <h1>订单详情</h1>
+          <p class="order-no">订单号 {{ order.orderNo }}</p>
+        </div>
+        <div class="heading-actions">
+          <el-tag :type="orderStatusTagType(order.status)" effect="plain" size="large">
+            {{ order.statusLabel }}
+          </el-tag>
+          <el-button
+            v-if="order.status === 'PENDING_PAYMENT'"
+            type="primary"
+            @click="goPay"
+          >
+            去支付
+          </el-button>
+          <el-button
+            v-else-if="order.status === 'PENDING_RECEIPT'"
+            type="primary"
+            @click="confirm"
+          >
+            确认收货
+          </el-button>
+        </div>
+      </header>
+
+      <el-alert
+        v-if="isCancelled"
+        type="info"
+        :closable="false"
+        show-icon
+        title="该订单已取消，不能继续支付或确认收货。"
+      />
+
+      <section class="panel">
+        <el-steps
+          :active="activeStep"
+          :process-status="isCancelled ? 'error' : 'process'"
+          finish-status="success"
+          align-center
+        >
+          <el-step title="提交订单" :description="formatDateTime(order.createdAt)" />
+          <el-step title="支付成功" :description="formatDateTime(order.paidAt)" />
+          <el-step title="商家发货" :description="formatDateTime(order.shippedAt)" />
+          <el-step title="确认收货" :description="formatDateTime(order.completedAt)" />
+        </el-steps>
+        <p v-if="order.status === 'PENDING_PAYMENT'" class="deadline">
+          支付截止：{{ formatDateTime(order.cancelDeadline) }}（演示模式 2 分钟）
+        </p>
+      </section>
+
+      <div class="info-grid">
+        <section class="panel">
+          <p class="eyebrow">DELIVERY</p>
+          <h2><el-icon><Location /></el-icon> 收货信息</h2>
+          <dl class="info-list">
+            <div><dt>收货人</dt><dd>{{ order.receiver }}</dd></div>
+            <div><dt>手机号</dt><dd>{{ order.phone }}</dd></div>
+            <div><dt>地址</dt><dd>{{ order.addressLine }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="panel">
+          <p class="eyebrow">LOGISTICS</p>
+          <h2><el-icon><Van /></el-icon> 物流信息</h2>
+          <dl class="info-list">
+            <div><dt>物流公司</dt><dd>{{ order.logisticsCompany || '待商家发货' }}</dd></div>
+            <div><dt>物流单号</dt><dd>{{ order.logisticsNo || '—' }}</dd></div>
+            <div><dt>自动确认</dt><dd>{{ formatDateTime(order.autoConfirmDeadline) }}</dd></div>
+          </dl>
+        </section>
+      </div>
+
+      <section class="panel">
+        <p class="eyebrow">ITEMS</p>
+        <h2>商品清单</h2>
+        <div class="item-list">
+          <div v-for="item in order.items" :key="`${item.skuId}-${item.spuTitle}`" class="item-row">
+            <img :src="item.mainImage" :alt="item.spuTitle" />
+            <div class="item-main">
+              <strong>{{ item.spuTitle }}</strong>
+              <span>{{ item.skuName }} · {{ formatPrice(item.priceCents) }} × {{ item.quantity }}</span>
+            </div>
+            <span class="item-subtotal">{{ formatPrice(item.subtotalCents) }}</span>
+          </div>
+        </div>
+        <div class="total-row">
+          <span>订单合计</span>
+          <strong>{{ formatPrice(order.totalCents) }}</strong>
+        </div>
+      </section>
+
+      <section class="panel meta-panel">
+        <dl class="info-list">
+          <div><dt>订单号</dt><dd>{{ order.orderNo }}</dd></div>
+          <div><dt>创建时间</dt><dd>{{ formatDateTime(order.createdAt) }}</dd></div>
+          <div><dt>支付时间</dt><dd>{{ formatDateTime(order.paidAt) }}</dd></div>
+          <div><dt>发货时间</dt><dd>{{ formatDateTime(order.shippedAt) }}</dd></div>
+          <div><dt>完成时间</dt><dd>{{ formatDateTime(order.completedAt) }}</dd></div>
+        </dl>
+        <div class="meta-actions">
+          <el-button
+            v-if="order.status === 'PENDING_PAYMENT'"
+            text
+            type="danger"
+            @click="cancel"
+          >
+            取消订单
+          </el-button>
+        </div>
+      </section>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.back-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.back-link:hover {
+  color: var(--brand);
+}
+
+.order-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.eyebrow {
+  margin: 0 0 9px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+}
+
+.order-heading h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 44px);
+  letter-spacing: -0.03em;
+}
+
+.order-no {
+  margin: 10px 0 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.panel {
+  padding: 24px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 16px;
+  font-size: 19px;
+}
+
+.deadline {
+  margin: 18px 0 0;
+  font-size: 11px;
+  text-align: center;
+  color: #b44935;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.info-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.info-list div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(227, 222, 209, 0.65);
+}
+
+.info-list div:last-child {
+  border-bottom: 0;
+}
+
+.info-list dt {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.info-list dd {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: right;
+  color: var(--ink);
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(227, 222, 209, 0.6);
+}
+
+.item-row img {
+  width: 66px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 9px;
+  background: #e8e1d3;
+}
+
+.item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.item-main strong {
+  font-size: 13px;
+}
+
+.item-main span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.item-subtotal {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.total-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.total-row strong {
+  font-size: 24px;
+  color: var(--accent);
+}
+
+.meta-panel {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.meta-panel .info-list {
+  flex: 1;
+}
+
+.meta-actions {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 760px) {
+  .order-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .meta-panel {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+</style>

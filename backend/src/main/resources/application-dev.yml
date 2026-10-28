@@ -14,3 +14,9 @@ spring:
     console:
       enabled: true
       path: /h2-console
+
+ec:
+  order:
+    pay-timeout-minutes: 2
+    auto-confirm-minutes: 3
+    timeout-scan-ms: 15000

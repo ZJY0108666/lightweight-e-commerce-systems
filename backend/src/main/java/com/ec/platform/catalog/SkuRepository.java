@@ -1,0 +1,18 @@
+package com.ec.platform.catalog;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
+
+public interface SkuRepository extends JpaRepository<Sku, Long> {
+
+    Optional<Sku> findByIdAndActiveTrue(Long id);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Sku s set s.stock = s.stock - :quantity " +
+            "where s.id = :id and s.active = true and s.stock >= :quantity")
+    int decrementStock(@Param("id") Long id, @Param("quantity") int quantity);
+}

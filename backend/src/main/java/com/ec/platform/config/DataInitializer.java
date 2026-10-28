@@ -1,5 +1,15 @@
 package com.ec.platform.config;
 
+import com.ec.platform.address.Address;
+import com.ec.platform.address.AddressRepository;
+import com.ec.platform.catalog.Category;
+import com.ec.platform.catalog.CategoryRepository;
+import com.ec.platform.catalog.Shop;
+import com.ec.platform.catalog.ShopRepository;
+import com.ec.platform.catalog.Sku;
+import com.ec.platform.catalog.Spu;
+import com.ec.platform.catalog.SpuRepository;
+import com.ec.platform.catalog.SpuStatus;
 import com.ec.platform.user.Role;
 import com.ec.platform.user.User;
 import com.ec.platform.user.UserRepository;
@@ -9,6 +19,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
@@ -16,20 +32,160 @@ import org.springframework.stereotype.Component;
 public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
+    private final ShopRepository shopRepository;
+    private final CategoryRepository categoryRepository;
+    private final SpuRepository spuRepository;
+    private final AddressRepository addressRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
+    @Transactional
     public void run(String... args) {
-        if (userRepository.count() > 0) {
-            log.info("Demo users already exist, skip seeding");
+        seedUsers();
+        Shop shop = seedShop();
+        bindMerchantToShop(shop);
+        Map<String, Category> categories = seedCategories();
+        seedProducts(shop, categories);
+        seedConsumerAddress();
+    }
+
+    private void seedUsers() {
+        if (userRepository.count() == 0) {
+            userRepository.save(createUser("consumer", "Consumer@123", Role.CONSUMER, "小达", null));
+            userRepository.save(createUser("merchant", "Merchant@123", Role.MERCHANT, "轻食小铺", null));
+            userRepository.save(createUser("admin", "Admin@123", Role.ADMIN, "平台管理员", null));
+            log.info("Seeded demo users: consumer / merchant / admin");
+        }
+
+        userRepository.findByUsername("consumer").ifPresent(user -> {
+            if (user.getPhone() == null || user.getPhone().isBlank()) {
+                user.setPhone("13800001234");
+                userRepository.save(user);
+            }
+        });
+    }
+
+    private Shop seedShop() {
+        return shopRepository.findFirstByOrderByIdAsc().orElseGet(() -> {
+            Shop shop = new Shop();
+            shop.setName("轻食小铺");
+            shop.setIntro("新鲜、轻负担的日常餐食，适合工作日午间与下午茶。");
+            shop.setContact("营业时间 10:00–20:00 · 课程演示店铺");
+            Shop saved = shopRepository.save(shop);
+            log.info("Seeded demo shop: {}", saved.getName());
+            return saved;
+        });
+    }
+
+    private void bindMerchantToShop(Shop shop) {
+        userRepository.findByUsername("merchant").ifPresent(user -> {
+            if (!shop.getId().equals(user.getShopId())) {
+                user.setShopId(shop.getId());
+                userRepository.save(user);
+            }
+        });
+    }
+
+    private Map<String, Category> seedCategories() {
+        if (categoryRepository.count() == 0) {
+            List<Category> categories = List.of(
+                    createCategory("轻食沙拉", 1),
+                    createCategory("谷物碗", 2),
+                    createCategory("汤品", 3),
+                    createCategory("热食", 4),
+                    createCategory("饮品", 5)
+            );
+            categoryRepository.saveAll(categories);
+            log.info("Seeded {} categories", categories.size());
+        }
+
+        Map<String, Category> result = new LinkedHashMap<>();
+        categoryRepository.findByActiveTrueOrderBySortOrderAscIdAsc()
+                .forEach(category -> result.put(category.getName(), category));
+        return result;
+    }
+
+    private void seedProducts(Shop shop, Map<String, Category> categories) {
+        if (spuRepository.count() > 0) {
+            return;
+        }
+        if (categories.isEmpty()) {
+            log.warn("No categories found, skip product seeding");
             return;
         }
 
-        userRepository.save(createUser("consumer", "Consumer@123", Role.CONSUMER, "小达", null));
-        userRepository.save(createUser("merchant", "Merchant@123", Role.MERCHANT, "轻食小铺", 1L));
-        userRepository.save(createUser("admin", "Admin@123", Role.ADMIN, "平台管理员", null));
+        List<Spu> products = new ArrayList<>();
+        products.add(createProduct(shop, categories.get("谷物碗"),
+                "香煎鸡胸藜麦碗", "高蛋白 · 低负担 · 现做",
+                "香煎鸡胸配藜麦、时蔬与溏心蛋，酱汁分装，适合工作日午餐。",
+                "/products/quinoa-bowl.svg",
+                List.of(
+                        new SkuSeed("标准份", 3200, 30),
+                        new SkuSeed("加量份", 3900, 12)
+                )));
+        products.add(createProduct(shop, categories.get("轻食沙拉"),
+                "牛油果鲜虾沙拉", "清爽 · 弹嫩 · 油醋汁",
+                "牛油果、鲜虾、混合生菜与小番茄，搭配柠檬油醋汁。",
+                "/products/shrimp-salad.svg",
+                List.of(
+                        new SkuSeed("标准份", 2900, 25),
+                        new SkuSeed("大份", 3500, 0)
+                )));
+        products.add(createProduct(shop, categories.get("汤品"),
+                "南瓜浓汤配全麦面包", "温热 · 绵密 · 低糖",
+                "烤南瓜打成的浓汤，搭配一片全麦面包，秋冬午间很合适。",
+                "/products/pumpkin-soup.svg",
+                List.of(new SkuSeed("标准份", 2200, 20))));
+        products.add(createProduct(shop, categories.get("饮品"),
+                "冷萃茉莉茶", "无糖 · 清香 · 冰饮",
+                "冷萃茉莉花茶，无糖无奶，适合搭配重口味主食。",
+                "/products/jasmine-tea.svg",
+                List.of(
+                        new SkuSeed("中杯", 1200, 50),
+                        new SkuSeed("大杯", 1500, 40)
+                )));
+        products.add(createProduct(shop, categories.get("谷物碗"),
+                "照烧鸡腿糙米饭", "酱香 · 饱腹 · 现煎",
+                "去骨鸡腿排照烧，配糙米、玉米与西兰花，酱汁单独分装。",
+                "/products/teriyaki-bowl.svg",
+                List.of(new SkuSeed("标准份", 3000, 18))));
+        products.add(createProduct(shop, categories.get("轻食沙拉"),
+                "希腊酸奶莓果杯", "酸甜 · 高蛋白 · 下午茶",
+                "希腊酸奶搭配蓝莓、草莓与少量坚果碎，适合下午加餐。",
+                "/products/yogurt.svg",
+                List.of(new SkuSeed("标准份", 1800, 15))));
+        products.add(createProduct(shop, categories.get("热食"),
+                "罗勒番茄意面", "素食 · 番茄 · 罗勒",
+                "慢熬番茄酱汁配罗勒叶，可选标准份，现煮出餐。",
+                "/products/pasta.svg",
+                List.of(new SkuSeed("标准份", 2800, 16))));
+        products.add(createProduct(shop, categories.get("热食"),
+                "黑椒牛肉卷", "现卷 · 黑椒 · 可双份",
+                "黑椒牛肉、洋葱与生菜卷入全麦饼皮，适合外带。",
+                "/products/beef-wrap.svg",
+                List.of(
+                        new SkuSeed("标准份", 2600, 22),
+                        new SkuSeed("双份", 4200, 10)
+                )));
 
-        log.info("Seeded demo users: consumer / merchant / admin");
+        spuRepository.saveAll(products);
+        log.info("Seeded {} demo products", products.size());
+    }
+
+    private void seedConsumerAddress() {
+        userRepository.findByUsername("consumer").ifPresent(user -> {
+            if (addressRepository.countByUserId(user.getId()) > 0) {
+                return;
+            }
+            Address address = new Address();
+            address.setUserId(user.getId());
+            address.setReceiver("小达");
+            address.setPhone("13800001234");
+            address.setAddressLine("上海市徐汇区漕溪北路 88 号 6 楼 601");
+            address.setDefault(true);
+            addressRepository.save(address);
+            log.info("Seeded default address for consumer");
+        });
     }
 
     private User createUser(String username, String rawPassword, Role role, String nickname, Long shopId) {
@@ -41,5 +197,37 @@ public class DataInitializer implements CommandLineRunner {
         user.setStatus(UserStatus.ACTIVE);
         user.setShopId(shopId);
         return user;
+    }
+
+    private Category createCategory(String name, int sortOrder) {
+        Category category = new Category();
+        category.setName(name);
+        category.setSortOrder(sortOrder);
+        category.setActive(true);
+        return category;
+    }
+
+    private Spu createProduct(Shop shop, Category category, String title, String subtitle,
+                              String description, String mainImage, List<SkuSeed> skus) {
+        Spu spu = new Spu();
+        spu.setShop(shop);
+        spu.setCategory(category);
+        spu.setTitle(title);
+        spu.setSubtitle(subtitle);
+        spu.setDescription(description);
+        spu.setMainImage(mainImage);
+        spu.setStatus(SpuStatus.ON_SALE);
+        for (SkuSeed seed : skus) {
+            Sku sku = new Sku();
+            sku.setName(seed.name());
+            sku.setPriceCents(seed.priceCents());
+            sku.setStock(seed.stock());
+            sku.setActive(true);
+            spu.addSku(sku);
+        }
+        return spu;
+    }
+
+    private record SkuSeed(String name, long priceCents, int stock) {
     }
 }

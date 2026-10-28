@@ -1,8 +1,13 @@
 import http from './http'
-import type { ApiEnvelope, AuthUser, HealthInfo } from '../types'
+import type { ApiEnvelope, AuthUser, HealthInfo, RegisterPayload } from '../types'
 
 export async function loginApi(username: string, password: string): Promise<AuthUser> {
   const response = await http.post<ApiEnvelope<AuthUser>>('/auth/login', { username, password })
+  return response.data.data
+}
+
+export async function registerApi(payload: RegisterPayload): Promise<AuthUser> {
+  const response = await http.post<ApiEnvelope<AuthUser>>('/auth/register', payload)
   return response.data.data
 }
 

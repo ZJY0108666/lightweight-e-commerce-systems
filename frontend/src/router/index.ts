@@ -12,7 +12,7 @@ declare module 'vue-router' {
 }
 
 const routes: RouteRecordRaw[] = [
-  { path: '/', redirect: '/login' },
+  { path: '/', redirect: '/shop' },
   {
     path: '/login',
     name: 'login',
@@ -21,15 +21,76 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/shop',
-    name: 'consumer-home',
-    component: () => import('../views/ConsumerHomeView.vue'),
-    meta: { roles: ['CONSUMER'] },
+    component: () => import('../layouts/ConsumerLayout.vue'),
+    children: [
+      {
+        path: '',
+        name: 'shop-home',
+        component: () => import('../views/shop/ShopHomeView.vue'),
+        meta: { public: true },
+      },
+      {
+        path: 'products',
+        name: 'shop-products',
+        component: () => import('../views/shop/ProductListView.vue'),
+        meta: { public: true },
+      },
+      {
+        path: 'products/:id',
+        name: 'shop-product-detail',
+        component: () => import('../views/shop/ProductDetailView.vue'),
+        meta: { public: true },
+      },
+      {
+        path: 'cart',
+        name: 'shop-cart',
+        component: () => import('../views/shop/CartView.vue'),
+        meta: { roles: ['CONSUMER'] },
+      },
+      {
+        path: 'checkout',
+        name: 'shop-checkout',
+        component: () => import('../views/shop/CheckoutView.vue'),
+        meta: { roles: ['CONSUMER'] },
+      },
+      {
+        path: 'pay/:orderNo',
+        name: 'shop-pay',
+        component: () => import('../views/shop/PaymentView.vue'),
+        meta: { roles: ['CONSUMER'] },
+      },
+      {
+        path: 'orders',
+        name: 'shop-orders',
+        component: () => import('../views/shop/OrderListView.vue'),
+        meta: { roles: ['CONSUMER'] },
+      },
+      {
+        path: 'orders/:orderNo',
+        name: 'shop-order-detail',
+        component: () => import('../views/shop/OrderDetailView.vue'),
+        meta: { roles: ['CONSUMER'] },
+      },
+      {
+        path: 'profile',
+        name: 'shop-profile',
+        component: () => import('../views/shop/ProfileView.vue'),
+        meta: { roles: ['CONSUMER'] },
+      },
+    ],
   },
   {
     path: '/merchant',
-    name: 'merchant-home',
-    component: () => import('../views/MerchantHomeView.vue'),
+    component: () => import('../layouts/MerchantLayout.vue'),
     meta: { roles: ['MERCHANT'] },
+    children: [
+      { path: '', redirect: '/merchant/orders' },
+      {
+        path: 'orders',
+        name: 'merchant-orders',
+        component: () => import('../views/merchant/MerchantOrdersView.vue'),
+      },
+    ],
   },
   {
     path: '/admin',

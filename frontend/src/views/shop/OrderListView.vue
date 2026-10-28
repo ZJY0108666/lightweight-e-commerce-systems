@@ -1,0 +1,389 @@
+<script setup lang="ts">
+import { onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Refresh } from '@element-plus/icons-vue'
+import { cancelOrder, confirmOrder, fetchOrders } from '../../api/order'
+import type { Order, OrderStatus } from '../../types'
+import {
+  formatDateTime,
+  formatPrice,
+  orderStatusOptions,
+  orderStatusTagType,
+} from '../../utils/format'
+
+const router = useRouter()
+
+const status = ref<OrderStatus | ''>('')
+const orders = ref<Order[]>([])
+const total = ref(0)
+const page = ref(1)
+const loading = ref(false)
+
+const PAGE_SIZE = 6
+
+onMounted(load)
+
+watch(status, () => {
+  page.value = 1
+  load()
+})
+
+async function load() {
+  loading.value = true
+  try {
+    const result = await fetchOrders(status.value, page.value, PAGE_SIZE)
+    orders.value = result.items
+    total.value = result.total
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '订单加载失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+function changePage(nextPage: number) {
+  page.value = nextPage
+  load()
+}
+
+function goDetail(order: Order) {
+  router.push({ name: 'shop-order-detail', params: { orderNo: order.orderNo } })
+}
+
+function goPay(order: Order) {
+  router.push({ name: 'shop-pay', params: { orderNo: order.orderNo } })
+}
+
+async function cancel(order: Order) {
+  try {
+    await ElMessageBox.confirm('取消后订单不可恢复，确定取消吗？', '取消订单', {
+      type: 'warning',
+      confirmButtonText: '取消订单',
+      cancelButtonText: '再想想',
+    })
+    await cancelOrder(order.orderNo)
+    ElMessage.success('订单已取消')
+    await load()
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error(error instanceof Error ? error.message : '取消失败')
+    }
+  }
+}
+
+async function confirm(order: Order) {
+  try {
+    await ElMessageBox.confirm('确认已经收到商品吗？', '确认收货', {
+      type: 'info',
+      confirmButtonText: '确认收货',
+      cancelButtonText: '还没收到',
+    })
+    await confirmOrder(order.orderNo)
+    ElMessage.success('已确认收货')
+    await load()
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error(error instanceof Error ? error.message : '确认失败')
+    }
+  }
+}
+</script>
+
+<template>
+  <div class="orders-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">MY ORDERS</p>
+        <h1>我的订单</h1>
+        <p class="heading-sub">查看订单状态、支付、取消未支付订单和确认收货。</p>
+      </div>
+      <el-button text :loading="loading" @click="load">
+        <el-icon><Refresh /></el-icon>
+        刷新
+      </el-button>
+    </header>
+
+    <div class="status-tabs">
+      <button
+        v-for="option in orderStatusOptions"
+        :key="option.value"
+        type="button"
+        class="status-chip"
+        :class="{ active: status === option.value }"
+        @click="status = option.value"
+      >
+        {{ option.label }}
+      </button>
+    </div>
+
+    <div v-loading="loading" class="order-list">
+      <el-empty v-if="!loading && orders.length === 0" description="这里还没有订单">
+        <el-button type="primary" plain @click="router.push('/shop/products')">去选购</el-button>
+      </el-empty>
+
+      <article v-for="order in orders" :key="order.orderNo" class="order-card">
+        <header class="order-head">
+          <div>
+            <span class="order-no">{{ order.orderNo }}</span>
+            <span class="order-time">{{ formatDateTime(order.createdAt) }}</span>
+          </div>
+          <el-tag :type="orderStatusTagType(order.status)" effect="plain">
+            {{ order.statusLabel }}
+          </el-tag>
+        </header>
+
+        <div class="order-items">
+          <div v-for="item in order.items" :key="`${item.skuId}-${item.spuTitle}`" class="order-item">
+            <img :src="item.mainImage" :alt="item.spuTitle" />
+            <div class="item-text">
+              <strong>{{ item.spuTitle }}</strong>
+              <span>{{ item.skuName }} · {{ formatPrice(item.priceCents) }} × {{ item.quantity }}</span>
+            </div>
+            <span class="item-price">{{ formatPrice(item.subtotalCents) }}</span>
+          </div>
+        </div>
+
+        <footer class="order-foot">
+          <div class="order-summary">
+            <span>{{ order.items.reduce((sum, item) => sum + item.quantity, 0) }} 件商品</span>
+            <span>合计 <strong>{{ formatPrice(order.totalCents) }}</strong></span>
+          </div>
+          <div class="order-actions">
+            <el-button text @click="goDetail(order)">查看详情</el-button>
+            <template v-if="order.status === 'PENDING_PAYMENT'">
+              <el-button text type="danger" @click="cancel(order)">取消订单</el-button>
+              <el-button type="primary" @click="goPay(order)">去支付</el-button>
+            </template>
+            <el-button
+              v-else-if="order.status === 'PENDING_RECEIPT'"
+              type="primary"
+              @click="confirm(order)"
+            >
+              确认收货
+            </el-button>
+          </div>
+        </footer>
+      </article>
+    </div>
+
+    <div v-if="total > PAGE_SIZE" class="pagination">
+      <el-pagination
+        background
+        layout="prev, pager, next"
+        :page-size="PAGE_SIZE"
+        :total="total"
+        :current-page="page"
+        @current-change="changePage"
+      />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.orders-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+}
+
+.page-heading h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 44px);
+  letter-spacing: -0.03em;
+}
+
+.heading-sub {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.status-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.status-chip {
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.status-chip:hover,
+.status-chip.active {
+  color: #f6f1e6;
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 200px;
+}
+
+.order-card {
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.order-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 18px;
+  background: rgba(246, 243, 234, 0.6);
+  border-bottom: 1px solid var(--line);
+}
+
+.order-head div {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.order-no {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.order-time {
+  font-size: 11px;
+  color: #9a9587;
+}
+
+.order-items {
+  display: flex;
+  flex-direction: column;
+}
+
+.order-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 18px;
+  border-bottom: 1px solid rgba(227, 222, 209, 0.55);
+}
+
+.order-item:last-child {
+  border-bottom: 0;
+}
+
+.order-item img {
+  width: 62px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #e8e1d3;
+}
+
+.item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.item-text strong {
+  font-size: 13px;
+}
+
+.item-text span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.item-price {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.order-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 18px;
+  background: rgba(251, 250, 246, 0.6);
+  border-top: 1px solid var(--line);
+}
+
+.order-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.order-summary strong {
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.order-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .order-head div {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .order-foot {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .order-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+</style>

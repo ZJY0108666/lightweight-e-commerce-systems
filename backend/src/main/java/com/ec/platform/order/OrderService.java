@@ -1,0 +1,409 @@
+package com.ec.platform.order;
+
+import com.ec.platform.address.Address;
+import com.ec.platform.address.AddressRepository;
+import com.ec.platform.cart.CartItem;
+import com.ec.platform.cart.CartItemRepository;
+import com.ec.platform.catalog.Sku;
+import com.ec.platform.catalog.SkuRepository;
+import com.ec.platform.catalog.Spu;
+import com.ec.platform.catalog.SpuStatus;
+import com.ec.platform.common.BusinessException;
+import com.ec.platform.common.PageResult;
+import com.ec.platform.common.SecurityUtils;
+import com.ec.platform.state.OrderStateMachine;
+import com.ec.platform.state.OrderStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
+
+@Service
+@Transactional
+public class OrderService {
+
+    private static final DateTimeFormatter ORDER_NO_TIME =
+            DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
+    private final OrderRepository orderRepository;
+    private final PaymentRepository paymentRepository;
+    private final AddressRepository addressRepository;
+    private final SkuRepository skuRepository;
+    private final CartItemRepository cartItemRepository;
+    private final OrderProperties orderProperties;
+
+    public OrderService(OrderRepository orderRepository,
+                        PaymentRepository paymentRepository,
+                        AddressRepository addressRepository,
+                        SkuRepository skuRepository,
+                        CartItemRepository cartItemRepository,
+                        OrderProperties orderProperties) {
+        this.orderRepository = orderRepository;
+        this.paymentRepository = paymentRepository;
+        this.addressRepository = addressRepository;
+        this.skuRepository = skuRepository;
+        this.cartItemRepository = cartItemRepository;
+        this.orderProperties = orderProperties;
+    }
+
+    public OrderDto create(CreateOrderRequest request) {
+        Long userId = SecurityUtils.currentUserId();
+        String clientRequestId = request.clientRequestId().trim();
+
+        Optional<Order> existing = orderRepository.findByUserIdAndClientRequestId(userId, clientRequestId);
+        if (existing.isPresent()) {
+            return toDto(existing.get());
+        }
+
+        Address address = addressRepository.findByIdAndUserId(request.addressId(), userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "收货地址不存在"));
+
+        Map<Long, Integer> quantities = new LinkedHashMap<>();
+        for (OrderItemRequest item : request.items()) {
+            quantities.merge(item.skuId(), item.quantity(), Integer::sum);
+        }
+
+        List<OrderItem> orderItems = new ArrayList<>();
+        long totalCents = 0;
+        Long shopId = null;
+
+        for (Map.Entry<Long, Integer> entry : quantities.entrySet()) {
+            int quantity = entry.getValue();
+            if (quantity > 99) {
+                throw new BusinessException("单件商品最多 99 件");
+            }
+            Sku sku = skuRepository.findByIdAndActiveTrue(entry.getKey())
+                    .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "商品规格不存在或已下架"));
+            Spu spu = sku.getSpu();
+            if (spu.getStatus() != SpuStatus.ON_SALE) {
+                throw new BusinessException("商品已下架：" + spu.getTitle());
+            }
+            if (sku.getStock() < quantity) {
+                throw new BusinessException("库存不足：" + spu.getTitle() + " / " + sku.getName());
+            }
+            if (shopId == null) {
+                shopId = spu.getShop().getId();
+            } else if (!shopId.equals(spu.getShop().getId())) {
+                throw new BusinessException("一笔订单只能包含同一店铺的商品");
+            }
+
+            long subtotalCents = sku.getPriceCents() * quantity;
+            OrderItem orderItem = new OrderItem();
+            orderItem.setSpuId(spu.getId());
+            orderItem.setSkuId(sku.getId());
+            orderItem.setSpuTitle(spu.getTitle());
+            orderItem.setSkuName(sku.getName());
+            orderItem.setMainImage(spu.getMainImage());
+            orderItem.setPriceCents(sku.getPriceCents());
+            orderItem.setQuantity(quantity);
+            orderItem.setSubtotalCents(subtotalCents);
+            orderItems.add(orderItem);
+            totalCents += subtotalCents;
+        }
+
+        Order order = new Order();
+        order.setOrderNo(generateOrderNo());
+        order.setUserId(userId);
+        order.setShopId(shopId);
+        order.setStatus(OrderStatus.PENDING_PAYMENT);
+        order.setTotalCents(totalCents);
+        order.setReceiver(address.getReceiver());
+        order.setPhone(address.getPhone());
+        order.setAddressLine(address.getAddressLine());
+        order.setClientRequestId(clientRequestId);
+        order.setCancelDeadline(LocalDateTime.now().plusMinutes(orderProperties.getPayTimeoutMinutes()));
+        orderItems.forEach(order::addItem);
+
+        Order saved = orderRepository.save(order);
+        deductCartItems(userId, quantities);
+        return toDto(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResult<OrderDto> listForConsumer(String status, int page, int size) {
+        Long userId = SecurityUtils.currentUserId();
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(50, Math.max(1, size));
+        Pageable pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        OrderStatus parsedStatus = parseStatus(status);
+        Page<Order> orders = parsedStatus == null
+                ? orderRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable)
+                : orderRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, parsedStatus, pageable);
+
+        return PageResult.of(orders.map(this::toDto).getContent(), orders.getTotalElements(), safePage, safeSize);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderDto detailForConsumer(String orderNo) {
+        Long userId = SecurityUtils.currentUserId();
+        Order order = orderRepository.findByOrderNoAndUserId(orderNo, userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
+        return toDto(order);
+    }
+
+    public OrderDto cancel(String orderNo) {
+        Long userId = SecurityUtils.currentUserId();
+        Order order = getOwnedForUpdate(orderNo, userId);
+        if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
+            throw new BusinessException("只有待支付订单可以取消");
+        }
+        OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.CANCELLED);
+        order.setStatus(OrderStatus.CANCELLED);
+        return toDto(orderRepository.save(order));
+    }
+
+    public OrderDto pay(String orderNo, PayRequest request) {
+        Long userId = SecurityUtils.currentUserId();
+        Order order = getOwnedForUpdate(orderNo, userId);
+
+        if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
+            if (order.getStatus() == OrderStatus.CANCELLED) {
+                throw new BusinessException("订单已取消，不能支付");
+            }
+            // 已支付过的订单重复支付：幂等返回当前状态，不重复扣库存。
+            return toDto(order);
+        }
+
+        if (order.getCancelDeadline() != null && order.getCancelDeadline().isBefore(LocalDateTime.now())) {
+            throw new BusinessException("订单已超时，请重新下单");
+        }
+
+        Payment payment = paymentRepository.findByOrderId(order.getId())
+                .orElseGet(() -> {
+                    Payment created = new Payment();
+                    created.setOrderId(order.getId());
+                    created.setOrderNo(order.getOrderNo());
+                    created.setAmountCents(order.getTotalCents());
+                    return created;
+                });
+
+        if ("FAILURE".equals(request.result())) {
+            payment.setStatus(PaymentStatus.FAILED);
+            payment.setPaidAt(null);
+            paymentRepository.save(payment);
+            return toDto(order);
+        }
+
+        for (OrderItem item : order.getItems()) {
+            int updated = skuRepository.decrementStock(item.getSkuId(), item.getQuantity());
+            if (updated == 0) {
+                throw new BusinessException("商品库存不足，请重新下单");
+            }
+        }
+
+        OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.PENDING_SHIPMENT);
+        LocalDateTime now = LocalDateTime.now();
+        order.setStatus(OrderStatus.PENDING_SHIPMENT);
+        order.setPaidAt(now);
+        payment.setStatus(PaymentStatus.SUCCESS);
+        payment.setPaidAt(now);
+        paymentRepository.save(payment);
+        return toDto(orderRepository.save(order));
+    }
+
+    public OrderDto confirm(String orderNo) {
+        Long userId = SecurityUtils.currentUserId();
+        Order order = getOwnedForUpdate(orderNo, userId);
+        if (order.getStatus() != OrderStatus.PENDING_RECEIPT) {
+            throw new BusinessException("只有待收货订单可以确认收货");
+        }
+        OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.COMPLETED);
+        order.setStatus(OrderStatus.COMPLETED);
+        order.setCompletedAt(LocalDateTime.now());
+        return toDto(orderRepository.save(order));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResult<OrderDto> listForMerchant(String status, int page, int size) {
+        Long shopId = requireShopId();
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(50, Math.max(1, size));
+        Pageable pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        OrderStatus parsedStatus = parseStatus(status);
+        Page<Order> orders = parsedStatus == null
+                ? orderRepository.findByShopIdOrderByCreatedAtDesc(shopId, pageable)
+                : orderRepository.findByShopIdAndStatusOrderByCreatedAtDesc(shopId, parsedStatus, pageable);
+
+        return PageResult.of(orders.map(this::toDto).getContent(), orders.getTotalElements(), safePage, safeSize);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderDto detailForMerchant(String orderNo) {
+        Long shopId = requireShopId();
+        Order order = orderRepository.findByOrderNoAndShopId(orderNo, shopId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
+        return toDto(order);
+    }
+
+    public OrderDto ship(String orderNo, ShipRequest request) {
+        Long shopId = requireShopId();
+        Order order = orderRepository.findForUpdateByOrderNo(orderNo)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
+        if (!order.getShopId().equals(shopId)) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "订单不存在");
+        }
+        if (order.getStatus() != OrderStatus.PENDING_SHIPMENT) {
+            throw new BusinessException("只有待发货订单可以发货");
+        }
+        OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.PENDING_RECEIPT);
+        order.setStatus(OrderStatus.PENDING_RECEIPT);
+        order.setLogisticsCompany(request.logisticsCompany().trim());
+        order.setLogisticsNo(request.logisticsNo().trim());
+        order.setShippedAt(LocalDateTime.now());
+        order.setAutoConfirmDeadline(LocalDateTime.now().plusMinutes(orderProperties.getAutoConfirmMinutes()));
+        return toDto(orderRepository.save(order));
+    }
+
+    /**
+     * 扫描并取消超时未支付订单。由 OrderTimeoutJob 调用。
+     */
+    public int cancelExpiredOrders(LocalDateTime now) {
+        List<Order> candidates = orderRepository
+                .findTop100ByStatusAndCancelDeadlineBefore(OrderStatus.PENDING_PAYMENT, now);
+        int cancelled = 0;
+        for (Order candidate : candidates) {
+            Optional<Order> locked = orderRepository.findForUpdateByOrderNo(candidate.getOrderNo());
+            if (locked.isEmpty()) {
+                continue;
+            }
+            Order order = locked.get();
+            if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
+                continue;
+            }
+            OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.CANCELLED);
+            order.setStatus(OrderStatus.CANCELLED);
+            orderRepository.save(order);
+            cancelled++;
+        }
+        return cancelled;
+    }
+
+    /**
+     * 扫描并发货后超时未确认收货的订单，自动完成。由 OrderTimeoutJob 调用。
+     */
+    public int autoConfirmExpiredOrders(LocalDateTime now) {
+        List<Order> candidates = orderRepository
+                .findTop100ByStatusAndAutoConfirmDeadlineBefore(OrderStatus.PENDING_RECEIPT, now);
+        int completed = 0;
+        for (Order candidate : candidates) {
+            Optional<Order> locked = orderRepository.findForUpdateByOrderNo(candidate.getOrderNo());
+            if (locked.isEmpty()) {
+                continue;
+            }
+            Order order = locked.get();
+            if (order.getStatus() != OrderStatus.PENDING_RECEIPT) {
+                continue;
+            }
+            OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.COMPLETED);
+            order.setStatus(OrderStatus.COMPLETED);
+            order.setCompletedAt(now);
+            orderRepository.save(order);
+            completed++;
+        }
+        return completed;
+    }
+
+    private Order getOwnedForUpdate(String orderNo, Long userId) {
+        Order order = orderRepository.findForUpdateByOrderNo(orderNo)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
+        if (!order.getUserId().equals(userId)) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "订单不存在");
+        }
+        return order;
+    }
+
+    private Long requireShopId() {
+        Long shopId = SecurityUtils.currentShopId();
+        if (shopId == null) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "商家账号未绑定店铺");
+        }
+        return shopId;
+    }
+
+    private void deductCartItems(Long userId, Map<Long, Integer> quantities) {
+        for (Map.Entry<Long, Integer> entry : quantities.entrySet()) {
+            Optional<CartItem> cartItem = cartItemRepository.findByUserIdAndSkuId(userId, entry.getKey());
+            if (cartItem.isEmpty()) {
+                continue;
+            }
+            CartItem item = cartItem.get();
+            int remaining = item.getQuantity() - entry.getValue();
+            if (remaining <= 0) {
+                cartItemRepository.delete(item);
+            } else {
+                item.setQuantity(remaining);
+                cartItemRepository.save(item);
+            }
+        }
+    }
+
+    private OrderStatus parseStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return null;
+        }
+        try {
+            return OrderStatus.valueOf(status);
+        } catch (IllegalArgumentException ex) {
+            throw new BusinessException("订单状态不正确");
+        }
+    }
+
+    private String generateOrderNo() {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            String candidate = "EC"
+                    + ORDER_NO_TIME.format(LocalDateTime.now())
+                    + String.format("%04d", ThreadLocalRandom.current().nextInt(10_000));
+            if (orderRepository.findByOrderNo(candidate).isEmpty()) {
+                return candidate;
+            }
+        }
+        throw new BusinessException("订单号生成失败，请重试");
+    }
+
+    private OrderDto toDto(Order order) {
+        List<OrderItemDto> items = order.getItems().stream()
+                .map(item -> new OrderItemDto(
+                        item.getSpuId(),
+                        item.getSkuId(),
+                        item.getSpuTitle(),
+                        item.getSkuName(),
+                        item.getMainImage(),
+                        item.getPriceCents(),
+                        item.getQuantity(),
+                        item.getSubtotalCents()))
+                .toList();
+
+        return new OrderDto(
+                order.getOrderNo(),
+                order.getStatus().name(),
+                order.getStatus().getLabel(),
+                order.getTotalCents(),
+                order.getReceiver(),
+                order.getPhone(),
+                order.getAddressLine(),
+                order.getLogisticsCompany(),
+                order.getLogisticsNo(),
+                order.getCreatedAt(),
+                order.getPaidAt(),
+                order.getShippedAt(),
+                order.getCompletedAt(),
+                order.getCancelDeadline(),
+                order.getAutoConfirmDeadline(),
+                items
+        );
+    }
+}

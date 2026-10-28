@@ -5,7 +5,7 @@ export function homeFor(role: Role): string {
     case 'CONSUMER':
       return '/shop'
     case 'MERCHANT':
-      return '/merchant'
+      return '/merchant/orders'
     case 'ADMIN':
       return '/admin'
     default:

@@ -17,6 +17,12 @@ server:
         http-only: true
         same-site: lax
 
+ec:
+  order:
+    pay-timeout-minutes: 30
+    auto-confirm-minutes: 10080
+    timeout-scan-ms: 30000
+
 logging:
   level:
     com.ec.platform: info

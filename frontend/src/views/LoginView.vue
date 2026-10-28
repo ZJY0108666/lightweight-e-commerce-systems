@@ -21,6 +21,16 @@ const form = reactive({
 })
 const error = ref('')
 const selectedUsername = ref('')
+const registerVisible = ref(false)
+const registerError = ref('')
+const registering = ref(false)
+const registerForm = reactive({
+  username: '',
+  nickname: '',
+  password: '',
+  confirm: '',
+  phone: '',
+})
 
 const demoAccounts: DemoAccount[] = [
   { label: '消费者', hint: '购物 / 售后 / 评价', username: 'consumer', password: 'Consumer@123' },
@@ -49,6 +59,52 @@ async function handleLogin() {
   } catch (e) {
     error.value = e instanceof Error ? e.message : '登录失败，请稍后重试'
   }
+}
+
+function openRegister() {
+  registerError.value = ''
+  registerForm.username = ''
+  registerForm.nickname = ''
+  registerForm.password = ''
+  registerForm.confirm = ''
+  registerForm.phone = ''
+  registerVisible.value = true
+}
+
+async function handleRegister() {
+  registerError.value = ''
+  if (!registerForm.username.trim() || !registerForm.nickname.trim() || !registerForm.password) {
+    registerError.value = '请填写用户名、昵称和密码'
+    return
+  }
+  if (registerForm.password.length < 6) {
+    registerError.value = '密码至少 6 位'
+    return
+  }
+  if (registerForm.password !== registerForm.confirm) {
+    registerError.value = '两次输入的密码不一致'
+    return
+  }
+
+  registering.value = true
+  try {
+    await auth.register({
+      username: registerForm.username.trim(),
+      nickname: registerForm.nickname.trim(),
+      password: registerForm.password,
+      phone: registerForm.phone.trim() || undefined,
+    })
+    registerVisible.value = false
+    await router.replace(auth.homePath)
+  } catch (e) {
+    registerError.value = e instanceof Error ? e.message : '注册失败，请稍后重试'
+  } finally {
+    registering.value = false
+  }
+}
+
+function goShop() {
+  router.push('/shop')
 }
 </script>
 
@@ -130,6 +186,12 @@ async function handleLogin() {
           </el-button>
         </form>
 
+        <div class="login-links">
+          <button type="button" class="text-button" @click="openRegister">注册消费者账号</button>
+          <span class="link-sep">·</span>
+          <button type="button" class="text-button" @click="goShop">游客先逛逛</button>
+        </div>
+
         <div class="demo-block">
           <div class="demo-title">
             <span>演示账号</span>
@@ -154,6 +216,36 @@ async function handleLogin() {
         <p class="login-footer">仅用于课程演示，禁止用于真实交易环境。</p>
       </div>
     </section>
+
+    <el-dialog v-model="registerVisible" title="注册消费者账号" width="440px" destroy-on-close>
+      <form class="register-form" @submit.prevent="handleRegister">
+        <div class="field">
+          <span class="field-label">用户名</span>
+          <el-input v-model="registerForm.username" size="large" placeholder="4—20 位字母、数字或下划线" maxlength="20" />
+        </div>
+        <div class="field">
+          <span class="field-label">昵称</span>
+          <el-input v-model="registerForm.nickname" size="large" placeholder="展示用昵称" maxlength="30" />
+        </div>
+        <div class="field">
+          <span class="field-label">手机号（可选）</span>
+          <el-input v-model="registerForm.phone" size="large" placeholder="用于个人中心展示，可留空" maxlength="20" />
+        </div>
+        <div class="field">
+          <span class="field-label">密码</span>
+          <el-input v-model="registerForm.password" type="password" size="large" show-password placeholder="至少 6 位" />
+        </div>
+        <div class="field">
+          <span class="field-label">确认密码</span>
+          <el-input v-model="registerForm.confirm" type="password" size="large" show-password placeholder="再次输入密码" />
+        </div>
+        <p v-if="registerError" class="form-error">{{ registerError }}</p>
+      </form>
+      <template #footer>
+        <el-button @click="registerVisible = false">取消</el-button>
+        <el-button type="primary" :loading="registering" @click="handleRegister">注册并登录</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -342,6 +434,37 @@ async function handleLogin() {
 
 .submit-icon {
   margin-left: 8px;
+}
+
+.login-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 12px;
+}
+
+.text-button {
+  padding: 0;
+  font: inherit;
+  color: var(--brand);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  text-decoration: underline;
+}
+
+.link-sep {
+  color: #c6c0b2;
+}
+
+.register-form {
+  display: grid;
+  gap: 14px;
 }
 
 .demo-block {

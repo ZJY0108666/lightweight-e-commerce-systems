@@ -1,0 +1,37 @@
+package com.ec.platform.catalog;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface SpuRepository extends JpaRepository<Spu, Long> {
+
+    List<Spu> findByStatusOrderByIdDesc(SpuStatus status);
+
+    List<Spu> findByStatusAndCategoryIdOrderByIdDesc(SpuStatus status, Long categoryId);
+
+    @Query("""
+            select s from Spu s
+            where s.status = :status
+              and (:categoryId is null or s.category.id = :categoryId)
+              and (lower(s.title) like lower(concat('%', :keyword, '%'))
+                   or lower(s.subtitle) like lower(concat('%', :keyword, '%')))
+            """)
+    List<Spu> searchByKeyword(@Param("status") SpuStatus status,
+                              @Param("keyword") String keyword,
+                              @Param("categoryId") Long categoryId);
+
+    @Query("""
+            select s from Spu s
+            where s.status = :status
+              and (lower(s.title) like lower(concat('%', :keyword, '%'))
+                   or lower(s.subtitle) like lower(concat('%', :keyword, '%')))
+            """)
+    List<Spu> searchByKeywordOnly(@Param("status") SpuStatus status,
+                                  @Param("keyword") String keyword);
+
+    Optional<Spu> findByIdAndStatus(Long id, SpuStatus status);
+}

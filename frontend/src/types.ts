@@ -15,8 +15,158 @@ export interface ApiEnvelope<T> {
   data: T
 }
 
+export interface RegisterPayload {
+  username: string
+  password: string
+  nickname: string
+  phone?: string
+}
+
 export interface HealthInfo {
   status: string
   app: string
   time: string
+}
+
+export interface PageResult<T> {
+  items: T[]
+  total: number
+  page: number
+  size: number
+}
+
+export interface Category {
+  id: number
+  name: string
+}
+
+export interface ShopInfo {
+  id: number
+  name: string
+  intro: string
+  contact: string
+}
+
+export interface SkuInfo {
+  id: number
+  name: string
+  priceCents: number
+  stock: number
+}
+
+export interface ProductSummary {
+  id: number
+  title: string
+  subtitle: string
+  mainImage: string
+  priceCents: number
+  totalStock: number
+  soldOut: boolean
+  valid: boolean
+  categoryId: number
+  categoryName: string
+}
+
+export interface ProductDetail {
+  id: number
+  title: string
+  subtitle: string
+  description: string
+  mainImage: string
+  categoryId: number
+  categoryName: string
+  shopName: string
+  priceCents: number
+  totalStock: number
+  soldOut: boolean
+  skus: SkuInfo[]
+}
+
+export interface CartItem {
+  id: number
+  skuId: number
+  spuId: number
+  spuTitle: string
+  skuName: string
+  mainImage: string
+  priceCents: number
+  quantity: number
+  stock: number
+  valid: boolean
+  invalidReason: string | null
+  subtotalCents: number
+}
+
+export interface Address {
+  id: number
+  receiver: string
+  phone: string
+  addressLine: string
+  isDefault: boolean
+}
+
+export interface AddressPayload {
+  receiver: string
+  phone: string
+  addressLine: string
+  isDefault: boolean
+}
+
+export interface Profile {
+  id: number
+  username: string
+  nickname: string
+  phoneMasked: string
+  roleLabel: string
+  shopId: number | null
+}
+
+export type OrderStatus =
+  | 'PENDING_PAYMENT'
+  | 'PENDING_SHIPMENT'
+  | 'PENDING_RECEIPT'
+  | 'COMPLETED'
+  | 'AFTER_SALE'
+  | 'REFUNDED'
+  | 'CANCELLED'
+
+export interface OrderItem {
+  spuId: number
+  skuId: number
+  spuTitle: string
+  skuName: string
+  mainImage: string
+  priceCents: number
+  quantity: number
+  subtotalCents: number
+}
+
+export interface Order {
+  orderNo: string
+  status: OrderStatus
+  statusLabel: string
+  totalCents: number
+  receiver: string
+  phone: string
+  addressLine: string
+  logisticsCompany: string | null
+  logisticsNo: string | null
+  createdAt: string
+  paidAt: string | null
+  shippedAt: string | null
+  completedAt: string | null
+  cancelDeadline: string | null
+  autoConfirmDeadline: string | null
+  items: OrderItem[]
+}
+
+export interface CreateOrderPayload {
+  addressId: number
+  items: Array<{ skuId: number; quantity: number }>
+  clientRequestId: string
+}
+
+export interface ShipPayload {
+  logisticsCompany: string
+  logisticsNo: string
 }

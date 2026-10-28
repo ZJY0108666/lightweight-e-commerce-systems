@@ -1,0 +1,531 @@
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Location, Plus, Star, User } from '@element-plus/icons-vue'
+import AddressDialog from '../../components/AddressDialog.vue'
+import ProductCard from '../../components/ProductCard.vue'
+import { deleteAddress as removeAddressApi, fetchAddresses, setDefaultAddress } from '../../api/address'
+import { fetchFavorites, removeFavorite } from '../../api/favorite'
+import { changePassword, fetchProfile, updateProfile } from '../../api/profile'
+import { useAuthStore } from '../../stores/auth'
+import type { Address, ProductSummary, Profile } from '../../types'
+
+type TabKey = 'profile' | 'addresses' | 'favorites' | 'messages'
+
+const auth = useAuthStore()
+const router = useRouter()
+
+const activeTab = ref<TabKey>('profile')
+const loading = ref(false)
+
+const profile = ref<Profile | null>(null)
+const profileForm = reactive({ nickname: '' })
+const savingProfile = ref(false)
+
+const passwordDialogVisible = ref(false)
+const passwordForm = reactive({ oldPassword: '', newPassword: '', confirm: '' })
+const changingPassword = ref(false)
+
+const addresses = ref<Address[]>([])
+const addressDialogVisible = ref(false)
+const editingAddress = ref<Address | null>(null)
+
+const favorites = ref<ProductSummary[]>([])
+const favoritesLoading = ref(false)
+
+onMounted(load)
+
+async function load() {
+  loading.value = true
+  try {
+    const [profileData, addressList, favoriteList] = await Promise.all([
+      fetchProfile(),
+      fetchAddresses(),
+      fetchFavorites(),
+    ])
+    profile.value = profileData
+    profileForm.nickname = profileData.nickname
+    addresses.value = addressList
+    favorites.value = favoriteList
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '个人中心加载失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function saveProfile() {
+  const nickname = profileForm.nickname.trim()
+  if (!nickname) {
+    ElMessage.warning('昵称不能为空')
+    return
+  }
+  savingProfile.value = true
+  try {
+    const updated = await updateProfile(nickname)
+    profile.value = updated
+    auth.syncNickname(updated.nickname)
+    ElMessage.success('昵称已更新')
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '保存失败')
+  } finally {
+    savingProfile.value = false
+  }
+}
+
+function openPasswordDialog() {
+  passwordForm.oldPassword = ''
+  passwordForm.newPassword = ''
+  passwordForm.confirm = ''
+  passwordDialogVisible.value = true
+}
+
+async function submitPassword() {
+  if (!passwordForm.oldPassword || !passwordForm.newPassword) {
+    ElMessage.warning('请填写旧密码和新密码')
+    return
+  }
+  if (passwordForm.newPassword !== passwordForm.confirm) {
+    ElMessage.warning('两次输入的新密码不一致')
+    return
+  }
+  changingPassword.value = true
+  try {
+    await changePassword(passwordForm.oldPassword, passwordForm.newPassword)
+    ElMessage.success('密码已修改，下次登录请使用新密码')
+    passwordDialogVisible.value = false
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '修改密码失败')
+  } finally {
+    changingPassword.value = false
+  }
+}
+
+function openNewAddress() {
+  editingAddress.value = null
+  addressDialogVisible.value = true
+}
+
+function openEditAddress(address: Address) {
+  editingAddress.value = address
+  addressDialogVisible.value = true
+}
+
+async function reloadAddresses() {
+  try {
+    addresses.value = await fetchAddresses()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '地址刷新失败')
+  }
+}
+
+async function removeAddress(address: Address) {
+  try {
+    await ElMessageBox.confirm(`确定删除「${address.addressLine}」吗？`, '删除地址', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '保留',
+    })
+    await removeAddressApi(address.id)
+    ElMessage.success('地址已删除')
+    await reloadAddresses()
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error(error instanceof Error ? error.message : '删除失败')
+    }
+  }
+}
+
+async function makeDefault(address: Address) {
+  try {
+    await setDefaultAddress(address.id)
+    ElMessage.success('已设为默认地址')
+    await reloadAddresses()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '设置失败')
+  }
+}
+
+async function reloadFavorites() {
+  favoritesLoading.value = true
+  try {
+    favorites.value = await fetchFavorites()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '收藏加载失败')
+  } finally {
+    favoritesLoading.value = false
+  }
+}
+
+async function removeFav(product: ProductSummary) {
+  try {
+    await removeFavorite(product.id)
+    favorites.value = favorites.value.filter((item) => item.id !== product.id)
+    ElMessage.success('已取消收藏')
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '取消收藏失败')
+  }
+}
+
+function switchTab(tab: TabKey) {
+  activeTab.value = tab
+  if (tab === 'favorites') {
+    reloadFavorites()
+  }
+}
+</script>
+
+<template>
+  <div class="profile-page" v-loading="loading">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">MY ACCOUNT</p>
+        <h1>个人中心</h1>
+        <p class="heading-sub">管理个人资料、收货地址和收藏；消息将在后续批次接入。</p>
+      </div>
+    </header>
+
+    <div class="tab-bar">
+      <button type="button" :class="{ active: activeTab === 'profile' }" @click="switchTab('profile')">
+        <el-icon><User /></el-icon>
+        个人资料
+      </button>
+      <button type="button" :class="{ active: activeTab === 'addresses' }" @click="switchTab('addresses')">
+        <el-icon><Location /></el-icon>
+        收货地址
+      </button>
+      <button type="button" :class="{ active: activeTab === 'favorites' }" @click="switchTab('favorites')">
+        <el-icon><Star /></el-icon>
+        我的收藏
+      </button>
+      <button type="button" :class="{ active: activeTab === 'messages' }" @click="switchTab('messages')">
+        站内消息
+      </button>
+    </div>
+
+    <section v-if="activeTab === 'profile'" class="panel">
+      <div class="profile-head">
+        <div class="avatar">{{ profile?.nickname?.slice(0, 1) || '我' }}</div>
+        <div>
+          <h2>{{ profile?.nickname || '—' }}</h2>
+          <p>{{ profile?.username }} · {{ profile?.roleLabel }}</p>
+        </div>
+      </div>
+
+      <el-form label-position="top" class="profile-form">
+        <el-form-item label="用户名">
+          <el-input :model-value="profile?.username" disabled />
+        </el-form-item>
+        <el-form-item label="昵称">
+          <el-input v-model="profileForm.nickname" maxlength="30" show-word-limit />
+        </el-form-item>
+        <el-form-item label="手机号">
+          <el-input :model-value="profile?.phoneMasked" disabled />
+        </el-form-item>
+      </el-form>
+
+      <div class="form-actions">
+        <el-button type="primary" :loading="savingProfile" @click="saveProfile">保存资料</el-button>
+        <el-button @click="openPasswordDialog">修改密码</el-button>
+      </div>
+    </section>
+
+    <section v-else-if="activeTab === 'addresses'" class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">ADDRESSES</p>
+          <h2>收货地址</h2>
+        </div>
+        <el-button type="primary" plain @click="openNewAddress">
+          <el-icon><Plus /></el-icon>
+          新增地址
+        </el-button>
+      </div>
+
+      <el-empty v-if="addresses.length === 0" description="还没有收货地址">
+        <el-button type="primary" plain @click="openNewAddress">新增地址</el-button>
+      </el-empty>
+
+      <div v-else class="address-grid">
+        <article v-for="address in addresses" :key="address.id" class="address-card">
+          <div class="address-top">
+            <strong>{{ address.receiver }}</strong>
+            <span>{{ address.phone }}</span>
+            <el-tag v-if="address.isDefault" size="small" effect="plain">默认</el-tag>
+          </div>
+          <p>{{ address.addressLine }}</p>
+          <div class="address-actions">
+            <el-button v-if="!address.isDefault" text size="small" @click="makeDefault(address)">
+              设为默认
+            </el-button>
+            <el-button text size="small" @click="openEditAddress(address)">编辑</el-button>
+            <el-button text size="small" type="danger" @click="removeAddress(address)">删除</el-button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section v-else-if="activeTab === 'favorites'" class="panel" v-loading="favoritesLoading">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">FAVORITES</p>
+          <h2>我的收藏</h2>
+        </div>
+        <span class="count-note">{{ favorites.length }} 件</span>
+      </div>
+
+      <el-empty v-if="favorites.length === 0" description="还没有收藏商品">
+        <el-button type="primary" plain @click="router.push('/shop/products')">去逛逛</el-button>
+      </el-empty>
+
+      <div v-else class="favorite-grid">
+        <div v-for="product in favorites" :key="product.id" class="favorite-item">
+          <ProductCard :product="product" />
+          <el-button text type="danger" size="small" @click="removeFav(product)">取消收藏</el-button>
+        </div>
+      </div>
+    </section>
+
+    <section v-else class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">MESSAGES</p>
+          <h2>站内消息</h2>
+        </div>
+      </div>
+      <el-empty description="站内消息将在后续批次接入">
+        <p class="message-hint">后续会接收订单、售后、评价回复和举报处理结果。</p>
+      </el-empty>
+    </section>
+
+    <el-dialog v-model="passwordDialogVisible" title="修改密码" width="440px" destroy-on-close>
+      <el-form label-position="top">
+        <el-form-item label="旧密码">
+          <el-input v-model="passwordForm.oldPassword" type="password" show-password />
+        </el-form-item>
+        <el-form-item label="新密码">
+          <el-input v-model="passwordForm.newPassword" type="password" show-password />
+        </el-form-item>
+        <el-form-item label="确认新密码">
+          <el-input v-model="passwordForm.confirm" type="password" show-password />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="passwordDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="changingPassword" @click="submitPassword">确认修改</el-button>
+      </template>
+    </el-dialog>
+
+    <AddressDialog
+      v-model="addressDialogVisible"
+      :address="editingAddress"
+      @saved="reloadAddresses"
+    />
+  </div>
+</template>
+
+<style scoped>
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.page-heading h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 44px);
+  letter-spacing: -0.03em;
+}
+
+.eyebrow {
+  margin: 0 0 9px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+}
+
+.heading-sub {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.tab-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tab-bar button:hover,
+.tab-bar button.active {
+  color: #f6f1e6;
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.panel {
+  padding: 26px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #f6f1e6;
+  background: var(--brand);
+  border-radius: 50%;
+}
+
+.profile-head h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.profile-head p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.profile-form {
+  max-width: 460px;
+  margin-top: 24px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+  max-width: 460px;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.panel-heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.count-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.address-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.address-card {
+  padding: 16px;
+  background: #fbfaf6;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.address-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.address-top span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.address-card p {
+  min-height: 38px;
+  margin: 10px 0 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.address-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.favorite-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.favorite-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.favorite-item :deep(.product-card) {
+  width: 100%;
+}
+
+.message-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .address-grid,
+  .favorite-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .address-grid,
+  .favorite-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
