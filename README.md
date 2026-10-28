@@ -117,7 +117,7 @@ npm run smoke:m1
 
 M0/M1 使用 H2 文件库，JPA `ddl-auto=update` 自动建表，启动时 `DataInitializer` 写入演示店铺、分类、8 个商品、演示账号和默认地址。
 
-MySQL 配置在 `backend/src/main/resources/application-mysql.yml`，通过 `--spring.profiles.active=mysql` 启用；等建库账号确定后补充 `db/schema.sql` 与 `db/seed.sql`，并改为 `ddl-auto=validate`。
+MySQL 配置在 `backend/src/main/resources/application-mysql.yml`，通过 `--spring.profiles.active=mysql` 启用；建号步骤和账号说明见 `db/README.md`。`ec_app` 是 MySQL 用户，需要在 MySQL 中创建，项目里不保存明文密码。等建库账号确定后补充 `db/schema.sql` 与 `db/seed.sql`，并改为 `ddl-auto=validate`。
 
 ## 需求口径
 
