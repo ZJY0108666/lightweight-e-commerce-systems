@@ -28,6 +28,8 @@ cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=mysql,local
 ```
 
+或直接运行 `deploy\dev-backend-mysql.bat`（需要 MySQL 服务已启动）。
+
 应用只授予 `ec_platform` 库权限，不授予全局权限；`application-local.yml` 已被 `.gitignore` 忽略。
 
 ## 另一种方式：把 root 密码交给 Claude
