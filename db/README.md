@@ -52,3 +52,41 @@ C:\Users\Lenovo\Desktop\mysql-root.txt
 
 - M0/M1/M2/M3 开发可以继续用 H2，不阻塞。
 - M4 验收前切 MySQL，补 `schema.sql` / `seed.sql`，把 `ddl-auto` 改为 `validate`，跑一遍全链路。
+
+## M4：schema / seed / validate（2026-10-29 起）
+
+M4 起 MySQL 表结构由 `db/schema.sql` 管理，JPA 使用 `validate`，不再自动改表。
+
+首次或重置演示数据（需要 MySQL root；脚本会提示输入密码）：
+
+```bat
+deploy\reset-demo-mysql.bat
+```
+
+手工执行等价于：
+
+```sql
+SOURCE db/schema.sql;
+SOURCE db/seed.sql;
+```
+
+`db/schema.sql` 会创建/重建 `ec_platform` 的 18 张表；`db/seed.sql` 写入 1 个演示店铺、5 个分类、8 个商品、12 个 SKU、3 个演示账号和 1 个默认地址。业务订单、售后、评价、消息和日志不进入 seed，演示时现走流程生成。
+
+启动 MySQL 后端（`application-mysql.yml` 固定 8081，`ddl-auto=validate`）：
+
+```bat
+deploy\dev-backend-mysql.bat
+```
+
+`application-local.yml` 也必须是 `ddl-auto: validate`；若改了实体，先更新 `db/schema.sql` 再启动。
+
+## 备份 / 恢复（M4 演练）
+
+```bat
+deploy\backup-mysql.bat
+deploy\restore-mysql.bat backups\your-backup.sql
+```
+
+备份脚本用 `ec_app`、`--single-transaction`，输出在 `backups/`（已 gitignore）；恢复脚本用 root 覆盖 `ec_platform`，执行前会提示确认密码。课堂演示前建议先备份再 reset。
+
+M4 实测（2026-10-29）：旧库 11 表备份 16,010 B / 0.08 s；恢复到临时库后 11 表、1 订单、8 商品校验通过，临时库已删除；M4 新库为 18 表。

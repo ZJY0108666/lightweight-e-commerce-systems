@@ -18,7 +18,7 @@ backend/   Spring Boot 后端
 frontend/  Vue 3 前端（含 e2e 冒烟脚本、自制商品 SVG）
 db/        MySQL schema / seed（M4 交付前补齐）
 deploy/    开发启动脚本
-docs/      API 契约、状态机说明、M0/M1/M2/M3 截图
+docs/      API 契约、状态机说明、M0—M4 截图与验收/追踪表
 ```
 
 ## 本地启动
@@ -79,6 +79,16 @@ npm run dev
 - 治理留痕：禁用/恢复账号、创建商家、分类维护、商品强制下架/恢复、隐藏评价、处理举报均写操作日志
 - 禁用账号对已登录会话立即生效（`AccountStatusFilter`）
 
+## M4 已完成的非功能与验收
+
+- **MySQL 切库**：`db/schema.sql` + `db/seed.sql`（18 表、干净演示数据）；`application-mysql.yml` 固定 8081、`ddl-auto=validate`；MySQL 8081 上 m1/m2/m3 三条 UI 冒烟全部通过
+- **RBAC 与数据范围**：消费者本人、商家本店、管理员全量只读+治理；跨用户/跨店 404，管理员交易写接口 403/不存在
+- **幂等/并发**：重复下单/支付/售后/评价/回复/举报有测试；50 并发实测读 p95 **135ms**、写 p95 **352ms / 250ms**，库存 10 只成功 10 笔、最终 0 不为负
+- **响应式**：28 个页面组合走查 1366×768 / 1920×1080 / 375×812，横向溢出 0，控制台错误 0，首屏 p95 **205ms**
+- **可靠性与备份**：超时任务、支付失败重试、状态机终态测试；MySQL 备份 0.08s / 恢复 0.25s 演练通过
+- **追踪与验收**：`docs/m4/traceability.md`（41 FR 全覆盖）、`docs/m4/acceptance.md`（AC-EC-N1—N5 实测值）
+- 残余风险：本机未安装 Chrome，仅 Edge 156 实测；答辩机安装 Chrome 后可复跑 `EC_CHANNEL=chrome npm run layout:check`
+
 ## 验证
 
 ### 后端
@@ -88,7 +98,7 @@ cd backend
 ./mvnw test
 ```
 
-当前：**38 个测试全过**（Auth 5 + M1 流程 9 + M2 售后 9 + M3 评价/后台 9 + 状态机 6）。
+当前：**47 个测试全过**（Auth 5 + M1 流程 9 + M2 售后 9 + M3 评价/后台 9 + M4 RBAC/幂等 9 + 状态机 6）。
 
 ### 前端
 
@@ -98,6 +108,8 @@ npm run build
 npm run smoke:m1
 npm run smoke:m2
 npm run smoke:m3
+npm run concurrency       # 50 并发读写/防超卖，结果 docs/m4/concurrency-results.json
+npm run layout:check      # 1366/1920/375 响应式走查，结果 docs/m4/layout-results.json
 ```
 
 `smoke:m1` 需要后端和前端 dev server 都在运行，使用本机 Edge 无头模式跑完整链路：
@@ -148,14 +160,23 @@ npm run smoke:m3
 - [x] M1 购物主链路（浏览、收藏、购物车、地址、下单、支付、发货、收货、超时、注册、个人中心）
 - [x] M2 三种售后（仅退款 / 退货退款 / 换货，8 状态、超时、库存回补/扣减、两端页面）
 - [x] M3 评价治理与两端后台（评价/回复/举报/消息、商品/库存、管理端治理、操作日志）
-- [ ] M4 非功能与验收
+- [x] M4 非功能与验收（MySQL/validate、RBAC、幂等并发、响应式、备份恢复、追踪表）
 - [ ] M5 演示与交付
 
 ## 数据库说明
 
-M0/M1 使用 H2 文件库，JPA `ddl-auto=update` 自动建表，启动时 `DataInitializer` 写入演示店铺、分类、8 个商品、演示账号和默认地址。
+开发默认 H2 文件库（`backend/data/ecdb`），JPA `ddl-auto=update` 自动建表，`DataInitializer` 写入演示店铺、分类、8 个商品、演示账号和默认地址。
 
-MySQL 配置在 `backend/src/main/resources/application-mysql.yml`，通过 `--spring.profiles.active=mysql` 启用；建号步骤和账号说明见 `db/README.md`。`ec_app` 是 MySQL 用户，需要在 MySQL 中创建，项目里不保存明文密码。本机若已按 `db/README.md` 配好 `application-local.yml`，可直接运行 `deploy\dev-backend-mysql.bat` 使用 MySQL。等建库账号确定后补充 `db/schema.sql` 与 `db/seed.sql`，并改为 `ddl-auto=validate`。
+**M4 起 MySQL 为验收库**：`db/schema.sql` 管 18 张表，`db/seed.sql` 管干净演示数据；`application-mysql.yml` 与 `application-local.yml` 均为 `ddl-auto=validate`，端口 8081。建号与导入步骤见 `db/README.md`。
+
+```bat
+deploy\reset-demo-mysql.bat     :: schema + seed（root 密码提示）
+deploy\dev-backend-mysql.bat    :: 启动 8081 MySQL 后端
+deploy\backup-mysql.bat         :: 备份到 backups/
+deploy\restore-mysql.bat backups\xxx.sql
+```
+
+MySQL 8081 实测：schema 18 表、seed 3 用户/8 商品/12 SKU；`smoke:m1/m2/m3` 全通过；备份 16,010B/0.08s，恢复 0.25s。详见 `docs/m4/acceptance.md`。
 
 ## 需求口径
 

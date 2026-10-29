@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-abstract class M3TestSupport {
+public abstract class M3TestSupport {
 
     protected static final long PRODUCT_ID = 1L;
 

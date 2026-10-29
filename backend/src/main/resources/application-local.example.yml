@@ -8,7 +8,8 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
-      ddl-auto: update
+      # M4 起由 db/schema.sql 管表结构，启动时只校验，不自动改表。
+      ddl-auto: validate
     open-in-view: false
   h2:
     console:

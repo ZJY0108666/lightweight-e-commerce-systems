@@ -1,0 +1,76 @@
+-- EC Platform MySQL seed data (M4 demo)
+-- 仅用于课程演示：1 个店铺、5 个分类、8 个商品、12 个 SKU、3 个演示账号、1 个默认地址。
+USE ec_platform;
+SET FOREIGN_KEY_CHECKS=0;
+
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+/*!40000 ALTER TABLE `shops` DISABLE KEYS */;
+INSERT INTO `shops` (`id`, `name`, `contact`, `intro`, `return_address`) VALUES (1,'轻食小铺','营业时间 10:00–20:00 · 课程演示店铺','新鲜、轻负担的日常餐食，适合工作日午间与下午茶。','上海市徐汇区漕溪北路 88 号 6 楼 601（轻食小铺退货处，模拟）');
+/*!40000 ALTER TABLE `shops` ENABLE KEYS */;
+
+/*!40000 ALTER TABLE `categories` DISABLE KEYS */;
+INSERT INTO `categories` (`active`, `sort_order`, `id`, `name`) VALUES (_binary '',1,1,'轻食沙拉');
+INSERT INTO `categories` (`active`, `sort_order`, `id`, `name`) VALUES (_binary '',2,2,'谷物碗');
+INSERT INTO `categories` (`active`, `sort_order`, `id`, `name`) VALUES (_binary '',3,3,'汤品');
+INSERT INTO `categories` (`active`, `sort_order`, `id`, `name`) VALUES (_binary '',4,4,'热食');
+INSERT INTO `categories` (`active`, `sort_order`, `id`, `name`) VALUES (_binary '',5,5,'饮品');
+/*!40000 ALTER TABLE `categories` ENABLE KEYS */;
+
+/*!40000 ALTER TABLE `users` DISABLE KEYS */;
+INSERT INTO `users` (`created_at`, `id`, `shop_id`, `status_changed_at`, `phone`, `nickname`, `username`, `password_hash`, `status_reason`, `role`, `status`) VALUES ('2026-10-29 18:06:14.188548',1,NULL,NULL,'13800001234','小达','consumer','$2a$10$uTV6XDxh4gABpGXqnalMTeSZE6zRINIR07aUX75zQJep0SnNj2NR2',NULL,'CONSUMER','ACTIVE');
+INSERT INTO `users` (`created_at`, `id`, `shop_id`, `status_changed_at`, `phone`, `nickname`, `username`, `password_hash`, `status_reason`, `role`, `status`) VALUES ('2026-10-29 18:06:14.282892',2,1,NULL,NULL,'轻食小铺','merchant','$2a$10$i8gfeZBYurhVboK.qfZHoO3Gc/aiYU6TJFnp9DP.YCuse1Ehrreu2',NULL,'MERCHANT','ACTIVE');
+INSERT INTO `users` (`created_at`, `id`, `shop_id`, `status_changed_at`, `phone`, `nickname`, `username`, `password_hash`, `status_reason`, `role`, `status`) VALUES ('2026-10-29 18:06:14.357371',3,NULL,NULL,NULL,'平台管理员','admin','$2a$10$4A4KEtqHuXZBj2l36qnWK.s8dGQdPgjeWZ89LzMnirq8qejC.b5Qy',NULL,'ADMIN','ACTIVE');
+/*!40000 ALTER TABLE `users` ENABLE KEYS */;
+
+/*!40000 ALTER TABLE `spus` DISABLE KEYS */;
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (2,'2026-10-29 18:06:14.436705',NULL,NULL,1,1,'香煎鸡胸藜麦碗','高蛋白 · 低负担 · 现做',NULL,'/products/quinoa-bowl.svg','香煎鸡胸配藜麦、时蔬与溏心蛋，酱汁分装，适合工作日午餐。',NULL,'ON_SALE');
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (1,'2026-10-29 18:06:14.451419',NULL,NULL,2,1,'牛油果鲜虾沙拉','清爽 · 弹嫩 · 油醋汁',NULL,'/products/shrimp-salad.svg','牛油果、鲜虾、混合生菜与小番茄，搭配柠檬油醋汁。',NULL,'ON_SALE');
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (3,'2026-10-29 18:06:14.455947',NULL,NULL,3,1,'南瓜浓汤配全麦面包','温热 · 绵密 · 低糖',NULL,'/products/pumpkin-soup.svg','烤南瓜打成的浓汤，搭配一片全麦面包，秋冬午间很合适。',NULL,'ON_SALE');
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (5,'2026-10-29 18:06:14.458946',NULL,NULL,4,1,'冷萃茉莉茶','无糖 · 清香 · 冰饮',NULL,'/products/jasmine-tea.svg','冷萃茉莉花茶，无糖无奶，适合搭配重口味主食。',NULL,'ON_SALE');
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (2,'2026-10-29 18:06:14.463453',NULL,NULL,5,1,'照烧鸡腿糙米饭','酱香 · 饱腹 · 现煎',NULL,'/products/teriyaki-bowl.svg','去骨鸡腿排照烧，配糙米、玉米与西兰花，酱汁单独分装。',NULL,'ON_SALE');
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (1,'2026-10-29 18:06:14.467456',NULL,NULL,6,1,'希腊酸奶莓果杯','酸甜 · 高蛋白 · 下午茶',NULL,'/products/yogurt.svg','希腊酸奶搭配蓝莓、草莓与少量坚果碎，适合下午加餐。',NULL,'ON_SALE');
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (4,'2026-10-29 18:06:14.471456',NULL,NULL,7,1,'罗勒番茄意面','素食 · 番茄 · 罗勒',NULL,'/products/pasta.svg','慢熬番茄酱汁配罗勒叶，可选标准份，现煮出餐。',NULL,'ON_SALE');
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (4,'2026-10-29 18:06:14.473964',NULL,NULL,8,1,'黑椒牛肉卷','现卷 · 黑椒 · 可双份',NULL,'/products/beef-wrap.svg','黑椒牛肉、洋葱与生菜卷入全麦饼皮，适合外带。',NULL,'ON_SALE');
+/*!40000 ALTER TABLE `spus` ENABLE KEYS */;
+
+/*!40000 ALTER TABLE `skus` DISABLE KEYS */;
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',30,1,3200,1,'标准份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',12,2,3900,1,'加量份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',25,3,2900,2,'标准份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',0,4,3500,2,'大份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',20,5,2200,3,'标准份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',50,6,1200,4,'中杯');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',40,7,1500,4,'大杯');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',18,8,3000,5,'标准份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',15,9,1800,6,'标准份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',16,10,2800,7,'标准份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',22,11,2600,8,'标准份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',10,12,4200,8,'双份');
+/*!40000 ALTER TABLE `skus` ENABLE KEYS */;
+
+/*!40000 ALTER TABLE `addresses` DISABLE KEYS */;
+INSERT INTO `addresses` (`is_default`, `created_at`, `id`, `user_id`, `phone`, `receiver`, `address_line`) VALUES (_binary '','2026-10-29 18:06:14.495164',1,1,'13800001234','小达','上海市徐汇区漕溪北路 88 号 6 楼 601');
+/*!40000 ALTER TABLE `addresses` ENABLE KEYS */;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+
+SET FOREIGN_KEY_CHECKS=1;

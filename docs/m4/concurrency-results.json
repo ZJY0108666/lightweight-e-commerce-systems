@@ -1,0 +1,37 @@
+{
+  "baseUrl": "http://127.0.0.1:8081",
+  "users": 50,
+  "initialStock": 10,
+  "reads": {
+    "requests": 50,
+    "errors": 0,
+    "p50Ms": 65,
+    "p95Ms": 135,
+    "maxMs": 140
+  },
+  "orderWrites": {
+    "requests": 50,
+    "failures": 0,
+    "p50Ms": 327,
+    "p95Ms": 352,
+    "maxMs": 353
+  },
+  "paymentWrites": {
+    "requests": 50,
+    "success": 10,
+    "failed": 40,
+    "p50Ms": 248,
+    "p95Ms": 250,
+    "maxMs": 250,
+    "statuses": {
+      "200": 10,
+      "400": 40
+    }
+  },
+  "stock": {
+    "before": 10,
+    "after": 0,
+    "notNegative": true
+  },
+  "createdAt": "2026-10-29T10:10:20.999Z"
+}
