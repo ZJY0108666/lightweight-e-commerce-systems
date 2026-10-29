@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { ArrowDown, Search, ShoppingCart, User } from '@element-plus/icons-vue'
+import { fetchUnreadCount } from '../api/message'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
 
@@ -11,6 +12,19 @@ const route = useRoute()
 const router = useRouter()
 
 const keyword = ref('')
+const unread = ref(0)
+
+async function refreshUnread() {
+  if (!auth.user) {
+    unread.value = 0
+    return
+  }
+  try {
+    unread.value = await fetchUnreadCount()
+  } catch {
+    unread.value = 0
+  }
+}
 
 function submitSearch() {
   const q = keyword.value.trim()
@@ -28,6 +42,8 @@ async function handleCommand(command: string) {
     await router.push({ name: 'shop-orders' })
   } else if (command === 'after-sales') {
     await router.push({ name: 'shop-after-sales' })
+  } else if (command === 'messages') {
+    await router.push({ name: 'shop-profile', query: { tab: 'messages' } })
   } else if (command === 'logout') {
     await auth.logout()
     cart.clear()
@@ -37,12 +53,14 @@ async function handleCommand(command: string) {
 
 onMounted(() => {
   cart.refresh()
+  refreshUnread()
 })
 
 watch(
   () => route.fullPath,
   () => {
     cart.refresh()
+    refreshUnread()
   },
 )
 </script>
@@ -96,6 +114,9 @@ watch(
                 <el-dropdown-item command="profile">个人中心</el-dropdown-item>
                 <el-dropdown-item command="orders">我的订单</el-dropdown-item>
                 <el-dropdown-item command="after-sales">我的售后</el-dropdown-item>
+                <el-dropdown-item command="messages">
+                  站内消息{{ unread > 0 ? `（${unread}）` : '' }}
+                </el-dropdown-item>
                 <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>

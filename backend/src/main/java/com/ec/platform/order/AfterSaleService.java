@@ -8,7 +8,11 @@ import com.ec.platform.catalog.SkuRepository;
 import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.PageResult;
 import com.ec.platform.common.SecurityUtils;
+import com.ec.platform.message.MessageService;
+import com.ec.platform.message.MessageType;
 import com.ec.platform.state.AfterSaleStateMachine;
+import com.ec.platform.stock.StockChangeSource;
+import com.ec.platform.stock.StockLogService;
 import com.ec.platform.state.AfterSaleStatus;
 import com.ec.platform.state.OrderStateMachine;
 import com.ec.platform.state.OrderStatus;
@@ -43,17 +47,23 @@ public class AfterSaleService {
     private final OrderRepository orderRepository;
     private final SkuRepository skuRepository;
     private final ShopRepository shopRepository;
+    private final MessageService messageService;
+    private final StockLogService stockLogService;
     private final AfterSaleProperties afterSaleProperties;
 
     public AfterSaleService(AfterSaleRepository afterSaleRepository,
                             OrderRepository orderRepository,
                             SkuRepository skuRepository,
                             ShopRepository shopRepository,
+                            MessageService messageService,
+                            StockLogService stockLogService,
                             AfterSaleProperties afterSaleProperties) {
         this.afterSaleRepository = afterSaleRepository;
         this.orderRepository = orderRepository;
         this.skuRepository = skuRepository;
         this.shopRepository = shopRepository;
+        this.messageService = messageService;
+        this.stockLogService = stockLogService;
         this.afterSaleProperties = afterSaleProperties;
     }
 
@@ -104,7 +114,11 @@ public class AfterSaleService {
 
         order.setStatus(OrderStatus.AFTER_SALE);
         orderRepository.save(order);
-        return toDto(afterSaleRepository.save(afterSale));
+        AfterSale saved = afterSaleRepository.save(afterSale);
+        messageService.sendToShop(order.getShopId(), MessageType.AFTER_SALE, "新的售后申请",
+                "订单 " + order.getOrderNo() + " 收到「" + type.getLabel() + "」申请，请及时审核。",
+                "/merchant/after-sales");
+        return toDto(saved);
     }
 
     @Transactional(readOnly = true)
@@ -147,7 +161,10 @@ public class AfterSaleService {
         afterSale.setStatus(AfterSaleStatus.CLOSED);
         afterSale.setClosedAt(LocalDateTime.now());
         returnOrderToPreStatus(afterSale);
-        return toDto(afterSaleRepository.save(afterSale));
+        AfterSale saved = afterSaleRepository.save(afterSale);
+        messageService.sendToShop(afterSale.getShopId(), MessageType.AFTER_SALE, "售后申请已撤销",
+                "订单 " + afterSale.getOrderNo() + " 的售后申请已由买家撤销。", "/merchant/after-sales");
+        return toDto(saved);
     }
 
     public AfterSaleDto submitReturnLogistics(String afterSaleNo, ReturnLogisticsRequest request) {
@@ -162,7 +179,11 @@ public class AfterSaleService {
         afterSale.setReturnShippedAt(LocalDateTime.now());
         afterSale.setReceiptDeadline(LocalDateTime.now()
                 .plusMinutes(afterSaleProperties.getReceiptDeadlineMinutes()));
-        return toDto(afterSaleRepository.save(afterSale));
+        AfterSale saved = afterSaleRepository.save(afterSale);
+        messageService.sendToShop(afterSale.getShopId(), MessageType.AFTER_SALE, "买家已寄回商品",
+                "售后单 " + afterSale.getAfterSaleNo() + " 已填写退货物流：" + afterSale.getReturnLogisticsCompany()
+                        + " " + afterSale.getReturnLogisticsNo() + "。", "/merchant/after-sales");
+        return toDto(saved);
     }
 
     @Transactional(readOnly = true)
@@ -215,7 +236,13 @@ public class AfterSaleService {
             afterSale.setReturnAddress(returnAddressFor(afterSale));
             afterSale.setReturnDeadline(now.plusMinutes(afterSaleProperties.getReturnDeadlineMinutes()));
         }
-        return toDto(afterSaleRepository.save(afterSale));
+        AfterSale saved = afterSaleRepository.save(afterSale);
+        messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "售后申请已同意",
+                afterSale.getType() == AfterSaleType.ONLY_REFUND
+                        ? "售后单 " + afterSale.getAfterSaleNo() + " 已同意，正在退款中。"
+                        : "售后单 " + afterSale.getAfterSaleNo() + " 已同意，请填写退货物流。",
+                "/shop/after-sales/" + afterSale.getAfterSaleNo());
+        return toDto(saved);
     }
 
     public AfterSaleDto reject(String afterSaleNo, RejectAfterSaleRequest request) {
@@ -228,7 +255,11 @@ public class AfterSaleService {
         afterSale.setRejectReason(request.reason().trim());
         afterSale.setReviewedAt(LocalDateTime.now());
         returnOrderToPreStatus(afterSale);
-        return toDto(afterSaleRepository.save(afterSale));
+        AfterSale saved = afterSaleRepository.save(afterSale);
+        messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "售后申请被拒绝",
+                "售后单 " + afterSale.getAfterSaleNo() + " 被商家拒绝。原因：" + request.reason().trim(),
+                "/shop/after-sales/" + afterSale.getAfterSaleNo());
+        return toDto(saved);
     }
 
     public AfterSaleDto receive(String afterSaleNo) {
@@ -248,7 +279,13 @@ public class AfterSaleService {
         } else {
             throw new BusinessException("当前售后类型不支持确认收货");
         }
-        return toDto(afterSaleRepository.save(afterSale));
+        AfterSale saved = afterSaleRepository.save(afterSale);
+        messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "商家已确认收到退货",
+                afterSale.getType() == AfterSaleType.RETURN_REFUND
+                        ? "售后单 " + afterSale.getAfterSaleNo() + " 已确认收货，正在退款中。"
+                        : "售后单 " + afterSale.getAfterSaleNo() + " 已确认收货，商家将尽快补发。",
+                "/shop/after-sales/" + afterSale.getAfterSaleNo());
+        return toDto(saved);
     }
 
     public AfterSaleDto reship(String afterSaleNo, ReshipAfterSaleRequest request) {
@@ -270,6 +307,10 @@ public class AfterSaleService {
         if (skuRepository.decrementStock(exchangeSku.getId(), request.quantity()) == 0) {
             throw new BusinessException("换出 SKU 库存不足");
         }
+        Sku updatedSku = skuRepository.findById(exchangeSku.getId()).orElse(exchangeSku);
+        stockLogService.record(updatedSku, updatedSku.getStock() + request.quantity(),
+                updatedSku.getStock(), StockChangeSource.EXCHANGE_RESHIP,
+                "换货补发扣减：" + afterSale.getAfterSaleNo(), SecurityUtils.currentNicknameOrSystem());
 
         LocalDateTime now = LocalDateTime.now();
         afterSale.setExchangeSkuId(exchangeSku.getId());
@@ -284,7 +325,12 @@ public class AfterSaleService {
         OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.COMPLETED);
         order.setStatus(OrderStatus.COMPLETED);
         orderRepository.save(order);
-        return toDto(afterSaleRepository.save(afterSale));
+        AfterSale saved = afterSaleRepository.save(afterSale);
+        messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "换货已补发",
+                "售后单 " + afterSale.getAfterSaleNo() + " 已补发：" + afterSale.getReshipLogisticsCompany()
+                        + " " + afterSale.getReshipLogisticsNo() + "。",
+                "/shop/after-sales/" + afterSale.getAfterSaleNo());
+        return toDto(saved);
     }
 
     public AfterSaleDto completeRefund(String afterSaleNo) {
@@ -310,9 +356,13 @@ public class AfterSaleService {
                 || (afterSale.getType() == AfterSaleType.ONLY_REFUND
                     && afterSale.getPreOrderStatus() == OrderStatus.PENDING_SHIPMENT);
         if (restoreStock) {
-            restoreStock(order);
+            restoreStock(order, afterSale);
         }
-        return toDto(afterSaleRepository.save(afterSale));
+        AfterSale saved = afterSaleRepository.save(afterSale);
+        messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "退款已完成",
+                "售后单 " + afterSale.getAfterSaleNo() + " 已完成退款（模拟）。",
+                "/shop/after-sales/" + afterSale.getAfterSaleNo());
+        return toDto(saved);
     }
 
     public int autoApproveExpired(LocalDateTime now) {
@@ -339,6 +389,11 @@ public class AfterSaleService {
                 afterSale.setReturnDeadline(now.plusMinutes(afterSaleProperties.getReturnDeadlineMinutes()));
             }
             afterSaleRepository.save(afterSale);
+            messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "售后申请已超时自动同意",
+                    afterSale.getType() == AfterSaleType.ONLY_REFUND
+                            ? "售后单 " + afterSale.getAfterSaleNo() + " 超过审核时限，已自动同意并进入退款中。"
+                            : "售后单 " + afterSale.getAfterSaleNo() + " 超过审核时限，已自动同意，请填写退货物流。",
+                    "/shop/after-sales/" + afterSale.getAfterSaleNo());
             count++;
         }
         return count;
@@ -362,6 +417,9 @@ public class AfterSaleService {
             afterSale.setClosedAt(now);
             returnOrderToPreStatus(afterSale);
             afterSaleRepository.save(afterSale);
+            messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "售后单已关闭",
+                    "售后单 " + afterSale.getAfterSaleNo() + " 超过 7 天未填写退货物流，已自动关闭。",
+                    "/shop/after-sales/" + afterSale.getAfterSaleNo());
             count++;
         }
         return count;
@@ -392,6 +450,11 @@ public class AfterSaleService {
                 continue;
             }
             afterSaleRepository.save(afterSale);
+            messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "商家已自动确认收到退货",
+                    afterSale.getType() == AfterSaleType.RETURN_REFUND
+                            ? "售后单 " + afterSale.getAfterSaleNo() + " 已自动确认收货，正在退款中。"
+                            : "售后单 " + afterSale.getAfterSaleNo() + " 已自动确认收货，商家将尽快补发。",
+                    "/shop/after-sales/" + afterSale.getAfterSaleNo());
             count++;
         }
         return count;
@@ -413,6 +476,9 @@ public class AfterSaleService {
             }
             afterSale.setReshipReminded(true);
             afterSaleRepository.save(afterSale);
+            messageService.sendToShop(afterSale.getShopId(), MessageType.AFTER_SALE, "换货补发超时提醒",
+                    "售后单 " + afterSale.getAfterSaleNo() + " 已等待补发超过 48 小时，请尽快处理。",
+                    "/merchant/after-sales");
             log.info("换货补发超时提醒：{}（订单 {}）", afterSale.getAfterSaleNo(), afterSale.getOrderNo());
             count++;
         }
@@ -457,9 +523,16 @@ public class AfterSaleService {
         orderRepository.save(order);
     }
 
-    private void restoreStock(Order order) {
+    private void restoreStock(Order order, AfterSale afterSale) {
         for (OrderItem item : order.getItems()) {
             skuRepository.increaseStock(item.getSkuId(), item.getQuantity());
+            Sku sku = skuRepository.findById(item.getSkuId()).orElse(null);
+            if (sku != null) {
+                stockLogService.record(sku, sku.getStock() - item.getQuantity(), sku.getStock(),
+                        StockChangeSource.AFTER_SALE_RESTORE,
+                        "售后退款回补：" + afterSale.getAfterSaleNo(),
+                        SecurityUtils.currentNicknameOrSystem());
+            }
         }
     }
 
@@ -509,11 +582,12 @@ public class AfterSaleService {
         throw new BusinessException("售后单号生成失败，请重试");
     }
 
-    private AfterSaleDto toDto(AfterSale afterSale) {
+    public AfterSaleDto toDto(AfterSale afterSale) {
         Order order = orderRepository.findById(afterSale.getOrderId())
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
         List<OrderItemDto> items = order.getItems().stream()
                 .map(item -> new OrderItemDto(
+                        item.getId(),
                         item.getSpuId(),
                         item.getSkuId(),
                         item.getSpuTitle(),
@@ -521,7 +595,8 @@ public class AfterSaleService {
                         item.getMainImage(),
                         item.getPriceCents(),
                         item.getQuantity(),
-                        item.getSubtotalCents()))
+                        item.getSubtotalCents(),
+                        item.isReviewed()))
                 .toList();
         return new AfterSaleDto(
                 afterSale.getAfterSaleNo(),

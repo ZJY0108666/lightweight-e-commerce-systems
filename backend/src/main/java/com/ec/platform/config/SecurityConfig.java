@@ -32,9 +32,11 @@ import java.util.List;
 public class SecurityConfig {
 
     private final ObjectMapper objectMapper;
+    private final AccountStatusFilter accountStatusFilter;
 
-    public SecurityConfig(ObjectMapper objectMapper) {
+    public SecurityConfig(ObjectMapper objectMapper, AccountStatusFilter accountStatusFilter) {
         this.objectMapper = objectMapper;
+        this.accountStatusFilter = accountStatusFilter;
     }
 
     @Bean
@@ -74,12 +76,14 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
+                .addFilterBefore(accountStatusFilter,
+                        org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/health", "/api/auth/login", "/api/auth/register",
                                 "/h2-console/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**",
-                                "/favicon.ico", "/products/**").permitAll()
+                                "/favicon.ico", "/products/**", "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/shop",
                                 "/api/products", "/api/products/**").permitAll()
                         .anyRequest().authenticated())

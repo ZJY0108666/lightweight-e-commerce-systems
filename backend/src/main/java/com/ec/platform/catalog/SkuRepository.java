@@ -1,5 +1,7 @@
 package com.ec.platform.catalog;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -24,4 +26,16 @@ public interface SkuRepository extends JpaRepository<Sku, Long> {
 
     @Query("select s from Sku s where s.spu.id in :spuIds and s.active = true order by s.priceCents asc")
     List<Sku> findActiveBySpuIds(@Param("spuIds") Collection<Long> spuIds);
+
+    @Query("""
+            select s from Sku s
+            where s.spu.shop.id = :shopId
+              and (:keyword is null
+                   or lower(s.spu.title) like lower(concat('%', :keyword, '%'))
+                   or lower(s.name) like lower(concat('%', :keyword, '%')))
+            order by s.spu.id desc, s.id asc
+            """)
+    Page<Sku> searchForMerchant(@Param("shopId") Long shopId,
+                                @Param("keyword") String keyword,
+                                Pageable pageable);
 }

@@ -4,9 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Location, Van } from '@element-plus/icons-vue'
 import AfterSaleApplyDialog from '../../components/AfterSaleApplyDialog.vue'
+import ReviewDialog from '../../components/ReviewDialog.vue'
 import { fetchAfterSaleByOrder } from '../../api/afterSale'
 import { cancelOrder, confirmOrder, fetchOrder } from '../../api/order'
-import type { AfterSale, Order } from '../../types'
+import { fetchOrderReviews } from '../../api/review'
+import type { AfterSale, Order, OrderItem, Review } from '../../types'
 import { formatDateTime, formatPrice, orderStatusTagType } from '../../utils/format'
 
 const route = useRoute()
@@ -14,7 +16,10 @@ const router = useRouter()
 
 const order = ref<Order | null>(null)
 const afterSale = ref<AfterSale | null>(null)
+const orderReviews = ref<Review[]>([])
 const applyDialogVisible = ref(false)
+const reviewDialogVisible = ref(false)
+const reviewingItem = ref<OrderItem | null>(null)
 const loading = ref(true)
 const error = ref('')
 
@@ -25,12 +30,40 @@ async function load() {
   error.value = ''
   try {
     order.value = await fetchOrder(route.params.orderNo as string)
-    await loadAfterSale()
+    await Promise.all([loadAfterSale(), loadReviews()])
   } catch (e) {
     error.value = e instanceof Error ? e.message : '订单加载失败'
   } finally {
     loading.value = false
   }
+}
+
+async function loadReviews() {
+  try {
+    orderReviews.value = await fetchOrderReviews(route.params.orderNo as string)
+  } catch {
+    orderReviews.value = []
+  }
+}
+
+function reviewFor(orderItemId: number): Review | undefined {
+  return orderReviews.value.find((review) => review.orderItemId === orderItemId)
+}
+
+function canReview(item: OrderItem): boolean {
+  if (!order.value || order.value.status !== 'COMPLETED') return false
+  if (item.reviewed || reviewFor(item.id)) return false
+  if (!order.value.reviewDeadline) return false
+  return new Date(order.value.reviewDeadline).getTime() > Date.now()
+}
+
+function openReview(item: OrderItem) {
+  reviewingItem.value = item
+  reviewDialogVisible.value = true
+}
+
+async function onReviewSubmitted() {
+  await load()
 }
 
 async function loadAfterSale() {
@@ -229,13 +262,46 @@ async function confirm() {
         <p class="eyebrow">ITEMS</p>
         <h2>商品清单</h2>
         <div class="item-list">
-          <div v-for="item in order.items" :key="`${item.skuId}-${item.spuTitle}`" class="item-row">
-            <img :src="item.mainImage" :alt="item.spuTitle" />
-            <div class="item-main">
-              <strong>{{ item.spuTitle }}</strong>
-              <span>{{ item.skuName }} · {{ formatPrice(item.priceCents) }} × {{ item.quantity }}</span>
+          <div v-for="item in order.items" :key="item.id" class="item-block">
+            <div class="item-row">
+              <img :src="item.mainImage" :alt="item.spuTitle" />
+              <div class="item-main">
+                <strong>{{ item.spuTitle }}</strong>
+                <span>{{ item.skuName }} · {{ formatPrice(item.priceCents) }} × {{ item.quantity }}</span>
+              </div>
+              <span class="item-subtotal">{{ formatPrice(item.subtotalCents) }}</span>
             </div>
-            <span class="item-subtotal">{{ formatPrice(item.subtotalCents) }}</span>
+
+            <div v-if="order.status === 'COMPLETED'" class="item-review-line">
+              <el-button
+                v-if="canReview(item)"
+                text
+                type="primary"
+                size="small"
+                @click="openReview(item)"
+              >
+                评价商品
+              </el-button>
+              <el-tag v-else-if="item.reviewed || reviewFor(item.id)" size="small" effect="plain">
+                已评价
+              </el-tag>
+              <span v-else class="review-note">已超过 30 天评价期限</span>
+            </div>
+
+            <div v-if="reviewFor(item.id)" class="own-review">
+              <div class="own-review-head">
+                <el-rate :model-value="reviewFor(item.id)?.rating" disabled size="small" />
+                <span>{{ formatDateTime(reviewFor(item.id)?.createdAt) }}</span>
+                <el-tag v-if="reviewFor(item.id)?.hidden" size="small" type="info" effect="plain">
+                  已被平台隐藏
+                </el-tag>
+              </div>
+              <p>{{ reviewFor(item.id)?.content }}</p>
+              <div v-if="reviewFor(item.id)?.reply" class="own-reply">
+                <strong>商家回复</strong>
+                {{ reviewFor(item.id)?.reply?.content }}
+              </div>
+            </div>
           </div>
         </div>
         <div class="total-row">
@@ -269,6 +335,14 @@ async function confirm() {
       v-if="order"
       v-model="applyDialogVisible"
       :order="order"
+    />
+
+    <ReviewDialog
+      v-if="order"
+      v-model="reviewDialogVisible"
+      :order-no="order.orderNo"
+      :item="reviewingItem"
+      @submitted="onReviewSubmitted"
     />
   </div>
 </template>
@@ -402,12 +476,73 @@ async function confirm() {
   flex-direction: column;
 }
 
+.item-block {
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(227, 222, 209, 0.6);
+}
+
+.item-block:last-child {
+  border-bottom: 0;
+}
+
 .item-row {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 11px 0;
-  border-bottom: 1px solid rgba(227, 222, 209, 0.6);
+}
+
+.item-review-line {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 22px;
+  padding-top: 4px;
+}
+
+.review-note {
+  font-size: 10px;
+  color: #9a9587;
+}
+
+.own-review {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #fbfaf6;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.own-review-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  color: #9a9587;
+}
+
+.own-review-head span {
+  margin-left: auto;
+}
+
+.own-review p {
+  margin: 7px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+
+.own-reply {
+  margin-top: 8px;
+  padding-top: 8px;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--muted);
+  border-top: 1px dashed var(--line);
+}
+
+.own-reply strong {
+  margin-right: 6px;
+  color: var(--brand);
 }
 
 .item-row img {

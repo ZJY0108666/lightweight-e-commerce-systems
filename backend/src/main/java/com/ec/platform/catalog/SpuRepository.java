@@ -1,5 +1,7 @@
 package com.ec.platform.catalog;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,6 +12,40 @@ import java.util.Optional;
 public interface SpuRepository extends JpaRepository<Spu, Long> {
 
     List<Spu> findByStatusOrderByIdDesc(SpuStatus status);
+
+    @Query("""
+            select s from Spu s
+            where s.shop.id = :shopId
+              and (:status is null or s.status = :status)
+              and (:keyword is null
+                   or lower(s.title) like lower(concat('%', :keyword, '%'))
+                   or lower(s.subtitle) like lower(concat('%', :keyword, '%')))
+            order by s.id desc
+            """)
+    Page<Spu> searchForMerchant(@Param("shopId") Long shopId,
+                                @Param("status") SpuStatus status,
+                                @Param("keyword") String keyword,
+                                Pageable pageable);
+
+    @Query("""
+            select s from Spu s
+            where (:status is null or s.status = :status)
+              and (:keyword is null
+                   or lower(s.title) like lower(concat('%', :keyword, '%'))
+                   or lower(s.shop.name) like lower(concat('%', :keyword, '%')))
+            order by s.id desc
+            """)
+    Page<Spu> searchForAdmin(@Param("status") SpuStatus status,
+                             @Param("keyword") String keyword,
+                             Pageable pageable);
+
+    Optional<Spu> findByIdAndShopId(Long id, Long shopId);
+
+    long countByShopId(Long shopId);
+
+    long countByStatus(SpuStatus status);
+
+    long countByCategoryId(Long categoryId);
 
     List<Spu> findByStatusAndCategoryIdOrderByIdDesc(SpuStatus status, Long categoryId);
 

@@ -19,6 +19,9 @@ public record OrderDto(
         LocalDateTime completedAt,
         LocalDateTime cancelDeadline,
         LocalDateTime autoConfirmDeadline,
-        List<OrderItemDto> items
+        List<OrderItemDto> items,
+        LocalDateTime reviewDeadline,
+        Long userId,
+        Long shopId
 ) {
 }

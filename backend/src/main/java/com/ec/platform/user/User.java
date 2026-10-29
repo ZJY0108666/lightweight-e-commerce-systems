@@ -41,6 +41,12 @@ public class User {
     @Column(name = "shop_id")
     private Long shopId;
 
+    @Column(name = "status_reason", length = 200)
+    private String statusReason;
+
+    @Column(name = "status_changed_at")
+    private LocalDateTime statusChangedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

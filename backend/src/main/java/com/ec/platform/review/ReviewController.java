@@ -1,0 +1,47 @@
+package com.ec.platform.review;
+
+import com.ec.platform.common.ApiResponse;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api")
+public class ReviewController {
+
+    private final ReviewService reviewService;
+
+    public ReviewController(ReviewService reviewService) {
+        this.reviewService = reviewService;
+    }
+
+    @GetMapping("/products/{spuId}/reviews")
+    public ApiResponse<ProductReviewsDto> productReviews(
+            @PathVariable Long spuId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "5") int size) {
+        return ApiResponse.ok(reviewService.productReviews(spuId, page, size));
+    }
+
+    @PostMapping("/orders/{orderNo}/reviews")
+    @PreAuthorize("hasRole('CONSUMER')")
+    public ApiResponse<ReviewDto> submit(@PathVariable String orderNo,
+                                         @Valid @RequestBody SubmitReviewRequest request) {
+        return ApiResponse.ok(reviewService.submit(orderNo, request));
+    }
+
+    @GetMapping("/orders/{orderNo}/reviews")
+    @PreAuthorize("hasRole('CONSUMER')")
+    public ApiResponse<List<ReviewDto>> listForOrder(@PathVariable String orderNo) {
+        return ApiResponse.ok(reviewService.listForOrder(orderNo));
+    }
+
+    @PostMapping("/reviews/{reviewId}/report")
+    @PreAuthorize("hasRole('CONSUMER')")
+    public ApiResponse<ReviewDto> report(@PathVariable Long reviewId,
+                                         @Valid @RequestBody ReportReviewRequest request) {
+        return ApiResponse.ok(reviewService.report(reviewId, request));
+    }
+}

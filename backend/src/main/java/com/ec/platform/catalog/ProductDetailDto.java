@@ -14,6 +14,8 @@ public record ProductDetailDto(
         long priceCents,
         int totalStock,
         boolean soldOut,
-        List<SkuDto> skus
+        List<SkuDto> skus,
+        double averageRating,
+        long reviewCount
 ) {
 }

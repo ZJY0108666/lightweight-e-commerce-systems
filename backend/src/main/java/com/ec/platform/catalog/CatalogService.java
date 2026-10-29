@@ -2,6 +2,7 @@ package com.ec.platform.catalog;
 
 import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.PageResult;
+import com.ec.platform.review.ReviewRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,13 +17,16 @@ public class CatalogService {
     private final ShopRepository shopRepository;
     private final CategoryRepository categoryRepository;
     private final SpuRepository spuRepository;
+    private final ReviewRepository reviewRepository;
 
     public CatalogService(ShopRepository shopRepository,
                           CategoryRepository categoryRepository,
-                          SpuRepository spuRepository) {
+                          SpuRepository spuRepository,
+                          ReviewRepository reviewRepository) {
         this.shopRepository = shopRepository;
         this.categoryRepository = categoryRepository;
         this.spuRepository = spuRepository;
+        this.reviewRepository = reviewRepository;
     }
 
     public List<CategoryDto> listCategories() {
@@ -80,6 +84,8 @@ public class CatalogService {
                 .filter(Sku::isActive)
                 .map(SkuDto::from)
                 .toList();
+        Double average = reviewRepository.averageRating(spu.getId());
+        long reviewCount = reviewRepository.countBySpuIdAndHiddenFalse(spu.getId());
         return new ProductDetailDto(
                 spu.getId(),
                 spu.getTitle(),
@@ -92,7 +98,9 @@ public class CatalogService {
                 minPrice(spu),
                 totalStock(spu),
                 totalStock(spu) <= 0,
-                skus
+                skus,
+                average == null ? 0.0 : Math.round(average * 10) / 10.0,
+                reviewCount
         );
     }
 

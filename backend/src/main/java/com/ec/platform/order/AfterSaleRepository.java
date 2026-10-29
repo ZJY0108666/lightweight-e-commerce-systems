@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,4 +44,20 @@ public interface AfterSaleRepository extends JpaRepository<AfterSale, Long> {
 
     List<AfterSale> findTop100ByStatusAndReshipRemindAtBeforeAndReshipRemindedFalse(
             AfterSaleStatus status, LocalDateTime time);
+
+    long countByShopIdAndStatusIn(Long shopId, Collection<AfterSaleStatus> statuses);
+
+    long countByStatus(AfterSaleStatus status);
+
+    @Query("""
+            select a from AfterSale a
+            where (:status is null or a.status = :status)
+              and (:keyword is null
+                   or lower(a.afterSaleNo) like lower(concat('%', :keyword, '%'))
+                   or lower(a.orderNo) like lower(concat('%', :keyword, '%')))
+            order by a.createdAt desc
+            """)
+    Page<AfterSale> searchForAdmin(@Param("status") AfterSaleStatus status,
+                                   @Param("keyword") String keyword,
+                                   Pageable pageable);
 }

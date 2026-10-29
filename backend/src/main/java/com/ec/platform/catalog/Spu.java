@@ -44,6 +44,19 @@ public class Spu {
     @Column(nullable = false, length = 20)
     private SpuStatus status = SpuStatus.ON_SALE;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pre_force_status", length = 20)
+    private SpuStatus preForceStatus;
+
+    @Column(name = "force_off_reason", length = 300)
+    private String forceOffReason;
+
+    @Column(name = "force_off_at")
+    private LocalDateTime forceOffAt;
+
+    @Column(name = "forced_off_by")
+    private Long forcedOffBy;
+
     @OneToMany(mappedBy = "spu", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id asc")
     private List<Sku> skus = new ArrayList<>();

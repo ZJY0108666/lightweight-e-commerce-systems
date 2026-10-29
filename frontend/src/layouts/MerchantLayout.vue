@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { RouterLink, RouterView, useRouter } from 'vue-router'
-import { ArrowDown, RefreshLeft, Shop, Tickets, User } from '@element-plus/icons-vue'
+import {
+  ArrowDown,
+  Bell,
+  Box,
+  ChatDotRound,
+  Goods,
+  RefreshLeft,
+  Shop,
+  Tickets,
+  User,
+} from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
@@ -29,11 +39,31 @@ async function handleCommand(command: string) {
         <nav class="main-nav">
           <RouterLink to="/merchant/orders">
             <el-icon><Tickets /></el-icon>
-            订单管理
+            订单
           </RouterLink>
           <RouterLink to="/merchant/after-sales">
             <el-icon><RefreshLeft /></el-icon>
-            售后处理
+            售后
+          </RouterLink>
+          <RouterLink to="/merchant/products">
+            <el-icon><Goods /></el-icon>
+            商品
+          </RouterLink>
+          <RouterLink to="/merchant/inventory">
+            <el-icon><Box /></el-icon>
+            库存
+          </RouterLink>
+          <RouterLink to="/merchant/reviews">
+            <el-icon><ChatDotRound /></el-icon>
+            评价
+          </RouterLink>
+          <RouterLink to="/merchant/shop">
+            <el-icon><Shop /></el-icon>
+            店铺
+          </RouterLink>
+          <RouterLink to="/merchant/messages">
+            <el-icon><Bell /></el-icon>
+            消息
           </RouterLink>
         </nav>
 
@@ -115,16 +145,17 @@ async function handleCommand(command: string) {
 
 .main-nav {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 4px;
   margin-right: auto;
 }
 
 .main-nav a {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 12px;
-  font-size: 13px;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
   color: var(--muted);
   border-radius: 8px;
 }
@@ -158,6 +189,19 @@ async function handleCommand(command: string) {
   font-size: 11px;
   color: #9a9587;
   border-top: 1px solid var(--line);
+}
+
+@media (max-width: 980px) {
+  .header-inner {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .main-nav {
+    order: 3;
+    flex-basis: 100%;
+    margin-right: 0;
+  }
 }
 
 @media (max-width: 600px) {

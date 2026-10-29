@@ -1,4 +1,4 @@
-# 订单与售后状态机（M0/M1/M2）
+# 订单、售后与评价状态（M0/M1/M2/M3）
 
 来源：EC-SPEC V1.1 第 4.4/4.5 节、PRD BR-EC-002/003/004/005/006。代码实现：
 
@@ -10,6 +10,8 @@
 - M2 售后业务：`backend/src/main/java/com/ec/platform/order/AfterSaleService.java`
 - M2 售后超时任务：`backend/src/main/java/com/ec/platform/order/AfterSaleTimeoutJob.java`
 - M2 测试：`backend/src/test/java/com/ec/platform/order/M2AfterSaleIntegrationTest.java`
+- M3 评价/举报：`backend/src/main/java/com/ec/platform/review/ReviewService.java`
+- M3 评价/后台测试：`backend/src/test/java/com/ec/platform/m3/`
 
 规则：业务代码不得直接 `setStatus`；所有状态变化必须经过状态机的 `assertTransition(from, to)`。
 
@@ -75,7 +77,7 @@
 | 售后审核超时自动同意 | 48 小时 | 2 分钟 | **M2 已实现** |
 | 待买家退货超时关闭 | 7 天 | 3 分钟 | **M2 已实现** |
 | 商家收货超时自动确认 | 7 天 | 3 分钟 | **M2 已实现** |
-| 换货补发超时提醒 | 48 小时 | 2 分钟 | **M2 已实现**（日志/标记，站内消息 M3） |
+| 换货补发超时提醒 | 48 小时 | 2 分钟 | **M2/M3 已实现**（站内消息提醒商家） |
 
 M1/M2 实现说明：
 
@@ -94,5 +96,22 @@ M2 库存落地：
 - 退货退款商家确认收货后退款完成：回补库存
 - 换货补发：扣换出 SKU 库存；退回原商品不自动回补
 - 售后拒绝/关闭：订单回到申请前状态，库存不变
+
+## 5. 评价与举报（M3）
+
+评价不是订单状态机的状态，不改订单/售后状态；它是订单完成后独立的业务记录。
+
+规则：
+
+- 仅 `COMPLETED` 订单可评价；`REFUNDED`、`AFTER_SALE`、待收货/待发货不可评价
+- 评价窗口：订单完成后 30 天；换货完成的，自换货完成时间起重新计算 30 天
+- 每条订单明细只能评价一次（`reviews.order_item_id` 唯一；订单明细 `reviewed` 标记兜底）
+- 评分 1—5 星，文字 1—500 字；不做图片、追评
+- 商家每条评价只能回复一次；不能删除/修改/隐藏评价
+- 消费者每人对每条评价只能举报一次，不能举报自己；举报不立即隐藏
+- 管理员可直接隐藏评价，或处理举报时隐藏/驳回；隐藏为终态，本期不恢复
+- 隐藏评价：前台不展示、不参与平均分；商家不能回复；同时处理该评价所有待处理举报
+- 举报状态 3 个：`PENDING` 待处理、`HIDDEN` 已隐藏评价、`REJECTED` 已驳回
+- 隐藏评价与处理举报写入操作日志；处理结果通过站内消息通知举报人
 
 另有 2 个业务窗口不是定时任务：完成后 7 天售后窗口、完成后 30 天评价窗口。

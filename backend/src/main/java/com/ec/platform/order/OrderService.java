@@ -11,7 +11,11 @@ import com.ec.platform.catalog.SpuStatus;
 import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.PageResult;
 import com.ec.platform.common.SecurityUtils;
+import com.ec.platform.message.MessageService;
+import com.ec.platform.message.MessageType;
 import com.ec.platform.state.OrderStateMachine;
+import com.ec.platform.stock.StockChangeSource;
+import com.ec.platform.stock.StockLogService;
 import com.ec.platform.state.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -42,6 +46,9 @@ public class OrderService {
     private final AddressRepository addressRepository;
     private final SkuRepository skuRepository;
     private final CartItemRepository cartItemRepository;
+    private final AfterSaleRepository afterSaleRepository;
+    private final MessageService messageService;
+    private final StockLogService stockLogService;
     private final OrderProperties orderProperties;
 
     public OrderService(OrderRepository orderRepository,
@@ -49,12 +56,18 @@ public class OrderService {
                         AddressRepository addressRepository,
                         SkuRepository skuRepository,
                         CartItemRepository cartItemRepository,
+                        AfterSaleRepository afterSaleRepository,
+                        MessageService messageService,
+                        StockLogService stockLogService,
                         OrderProperties orderProperties) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.addressRepository = addressRepository;
         this.skuRepository = skuRepository;
         this.cartItemRepository = cartItemRepository;
+        this.afterSaleRepository = afterSaleRepository;
+        this.messageService = messageService;
+        this.stockLogService = stockLogService;
         this.orderProperties = orderProperties;
     }
 
@@ -202,6 +215,12 @@ public class OrderService {
             if (updated == 0) {
                 throw new BusinessException("商品库存不足，请重新下单");
             }
+            Sku updatedSku = skuRepository.findById(item.getSkuId()).orElse(null);
+            if (updatedSku != null) {
+                stockLogService.record(updatedSku, updatedSku.getStock() + item.getQuantity(),
+                        updatedSku.getStock(), StockChangeSource.ORDER_PAY,
+                        "订单支付扣减：" + order.getOrderNo(), SecurityUtils.currentNicknameOrSystem());
+            }
         }
 
         OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.PENDING_SHIPMENT);
@@ -211,7 +230,13 @@ public class OrderService {
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPaidAt(now);
         paymentRepository.save(payment);
-        return toDto(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+        messageService.sendToUser(order.getUserId(), MessageType.ORDER, "支付成功",
+                "订单 " + order.getOrderNo() + " 已支付，等待商家发货。",
+                "/shop/orders/" + order.getOrderNo());
+        messageService.sendToShop(order.getShopId(), MessageType.ORDER, "新订单待发货",
+                "订单 " + order.getOrderNo() + " 已支付，请及时发货。", "/merchant/orders");
+        return toDto(saved);
     }
 
     public OrderDto confirm(String orderNo) {
@@ -223,7 +248,10 @@ public class OrderService {
         OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.COMPLETED);
         order.setStatus(OrderStatus.COMPLETED);
         order.setCompletedAt(LocalDateTime.now());
-        return toDto(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+        messageService.sendToShop(order.getShopId(), MessageType.ORDER, "订单已完成",
+                "订单 " + order.getOrderNo() + " 已确认收货。", "/merchant/orders");
+        return toDto(saved);
     }
 
     @Transactional(readOnly = true)
@@ -265,7 +293,12 @@ public class OrderService {
         order.setLogisticsNo(request.logisticsNo().trim());
         order.setShippedAt(LocalDateTime.now());
         order.setAutoConfirmDeadline(LocalDateTime.now().plusMinutes(orderProperties.getAutoConfirmMinutes()));
-        return toDto(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+        messageService.sendToUser(order.getUserId(), MessageType.ORDER, "商家已发货",
+                "订单 " + order.getOrderNo() + " 已发货：" + order.getLogisticsCompany()
+                        + " " + order.getLogisticsNo() + "。",
+                "/shop/orders/" + order.getOrderNo());
+        return toDto(saved);
     }
 
     /**
@@ -287,6 +320,9 @@ public class OrderService {
             OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.CANCELLED);
             order.setStatus(OrderStatus.CANCELLED);
             orderRepository.save(order);
+            messageService.sendToUser(order.getUserId(), MessageType.ORDER, "订单已超时取消",
+                    "订单 " + order.getOrderNo() + " 超过支付时限，已自动取消，库存未扣减。",
+                    "/shop/orders/" + order.getOrderNo());
             cancelled++;
         }
         return cancelled;
@@ -312,6 +348,11 @@ public class OrderService {
             order.setStatus(OrderStatus.COMPLETED);
             order.setCompletedAt(now);
             orderRepository.save(order);
+            messageService.sendToUser(order.getUserId(), MessageType.ORDER, "订单已自动确认收货",
+                    "订单 " + order.getOrderNo() + " 超过确认时限，已自动确认收货，可申请售后或评价。",
+                    "/shop/orders/" + order.getOrderNo());
+            messageService.sendToShop(order.getShopId(), MessageType.ORDER, "订单已完成",
+                    "订单 " + order.getOrderNo() + " 已自动确认收货。", "/merchant/orders");
             completed++;
         }
         return completed;
@@ -374,9 +415,10 @@ public class OrderService {
         throw new BusinessException("订单号生成失败，请重试");
     }
 
-    private OrderDto toDto(Order order) {
+    public OrderDto toDto(Order order) {
         List<OrderItemDto> items = order.getItems().stream()
                 .map(item -> new OrderItemDto(
+                        item.getId(),
                         item.getSpuId(),
                         item.getSkuId(),
                         item.getSpuTitle(),
@@ -384,7 +426,8 @@ public class OrderService {
                         item.getMainImage(),
                         item.getPriceCents(),
                         item.getQuantity(),
-                        item.getSubtotalCents()))
+                        item.getSubtotalCents(),
+                        item.isReviewed()))
                 .toList();
 
         return new OrderDto(
@@ -403,7 +446,25 @@ public class OrderService {
                 order.getCompletedAt(),
                 order.getCancelDeadline(),
                 order.getAutoConfirmDeadline(),
-                items
+                items,
+                reviewDeadline(order),
+                order.getUserId(),
+                order.getShopId()
         );
+    }
+
+    private LocalDateTime reviewDeadline(Order order) {
+        LocalDateTime base = order.getCompletedAt();
+        Optional<AfterSale> afterSale = afterSaleRepository.findByOrderId(order.getId());
+        if (afterSale.isPresent()) {
+            AfterSale record = afterSale.get();
+            if (record.getType() == AfterSaleType.EXCHANGE
+                    && record.getStatus() == com.ec.platform.state.AfterSaleStatus.COMPLETED
+                    && record.getCompletedAt() != null
+                    && (base == null || record.getCompletedAt().isAfter(base))) {
+                base = record.getCompletedAt();
+            }
+        }
+        return base == null ? null : base.plusDays(30);
     }
 }

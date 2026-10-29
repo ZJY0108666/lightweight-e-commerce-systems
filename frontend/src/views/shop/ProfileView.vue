@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Location, Plus, Star, User } from '@element-plus/icons-vue'
 import AddressDialog from '../../components/AddressDialog.vue'
+import MessagePanel from '../../components/MessagePanel.vue'
 import ProductCard from '../../components/ProductCard.vue'
 import { deleteAddress as removeAddressApi, fetchAddresses, setDefaultAddress } from '../../api/address'
 import { fetchFavorites, removeFavorite } from '../../api/favorite'
@@ -15,9 +16,19 @@ type TabKey = 'profile' | 'addresses' | 'favorites' | 'messages'
 
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 
-const activeTab = ref<TabKey>('profile')
+const activeTab = ref<TabKey>(route.query.tab === 'messages' ? 'messages' : 'profile')
 const loading = ref(false)
+
+watch(
+  () => route.query.tab,
+  (tab) => {
+    if (tab === 'messages') {
+      activeTab.value = 'messages'
+    }
+  },
+)
 
 const profile = ref<Profile | null>(null)
 const profileForm = reactive({ nickname: '' })
@@ -182,7 +193,7 @@ function switchTab(tab: TabKey) {
       <div>
         <p class="eyebrow">MY ACCOUNT</p>
         <h1>个人中心</h1>
-        <p class="heading-sub">管理个人资料、收货地址和收藏；消息将在后续批次接入。</p>
+        <p class="heading-sub">管理个人资料、收货地址、收藏和站内消息。</p>
       </div>
     </header>
 
@@ -294,9 +305,7 @@ function switchTab(tab: TabKey) {
           <h2>站内消息</h2>
         </div>
       </div>
-      <el-empty description="站内消息将在后续批次接入">
-        <p class="message-hint">后续会接收订单、售后、评价回复和举报处理结果。</p>
-      </el-empty>
+      <MessagePanel />
     </section>
 
     <el-dialog v-model="passwordDialogVisible" title="修改密码" width="440px" destroy-on-close>
@@ -507,12 +516,6 @@ function switchTab(tab: TabKey) {
 
 .favorite-item :deep(.product-card) {
   width: 100%;
-}
-
-.message-hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
 }
 
 @media (max-width: 900px) {

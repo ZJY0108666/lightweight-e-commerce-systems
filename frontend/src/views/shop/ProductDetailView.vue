@@ -2,14 +2,15 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ShoppingCart, Star, StarFilled } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchProduct } from '../../api/catalog'
 import { addCart } from '../../api/cart'
 import { addFavorite, fetchFavorites, removeFavorite } from '../../api/favorite'
+import { fetchProductReviews, reportReview } from '../../api/review'
 import { useAuthStore } from '../../stores/auth'
 import { useCartStore } from '../../stores/cart'
-import type { ProductDetail, SkuInfo } from '../../types'
-import { formatPrice } from '../../utils/format'
+import type { ProductDetail, ProductReviews, Review, SkuInfo } from '../../types'
+import { formatDateTime, formatPrice } from '../../utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -24,6 +25,11 @@ const quantity = ref(1)
 const favorite = ref(false)
 const addLoading = ref(false)
 const favoriteLoading = ref(false)
+
+const reviews = ref<ProductReviews | null>(null)
+const reviewPage = ref(1)
+const reviewsLoading = ref(false)
+const REVIEW_PAGE_SIZE = 5
 
 const currentSku = computed<SkuInfo | undefined>(() =>
   product.value?.skus.find((sku) => sku.id === selectedSkuId.value),
@@ -47,10 +53,52 @@ async function load() {
       const favorites = await fetchFavorites()
       favorite.value = favorites.some((item) => item.id === product.value?.id)
     }
+    await loadReviews(1)
   } catch (e) {
     error.value = e instanceof Error ? e.message : '商品加载失败'
   } finally {
     loading.value = false
+  }
+}
+
+async function loadReviews(page: number) {
+  if (!product.value) return
+  reviewsLoading.value = true
+  try {
+    reviews.value = await fetchProductReviews(product.value.id, page, REVIEW_PAGE_SIZE)
+    reviewPage.value = page
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '评价加载失败')
+  } finally {
+    reviewsLoading.value = false
+  }
+}
+
+async function report(review: Review) {
+  if (!auth.user) {
+    ElMessage.warning('请先登录后再举报')
+    await router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
+  if (auth.user.role !== 'CONSUMER') {
+    ElMessage.warning('只有消费者可以举报评价')
+    return
+  }
+  try {
+    const { value } = await ElMessageBox.prompt('请填写举报原因（300 字以内）', '举报评价', {
+      inputType: 'textarea',
+      inputPlaceholder: '例如：广告内容、辱骂、与商品无关',
+      inputValidator: (input: string) => (input && input.trim() ? true : '举报原因不能为空'),
+      confirmButtonText: '提交举报',
+      cancelButtonText: '取消',
+    })
+    await reportReview(review.id, value.trim())
+    ElMessage.success('举报已提交，等待平台处理')
+    await loadReviews(reviewPage.value)
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close' && error instanceof Error) {
+      ElMessage.error(error.message)
+    }
   }
 }
 
@@ -139,6 +187,11 @@ function changeQuantity(value: number | undefined) {
           <h1>{{ product.title }}</h1>
           <p class="subtitle">{{ product.subtitle }}</p>
 
+          <div v-if="product.reviewCount > 0" class="rating-line">
+            <el-rate :model-value="product.averageRating" disabled allow-half />
+            <span>{{ product.averageRating.toFixed(1) }} 分 · {{ product.reviewCount }} 条已发布评价</span>
+          </div>
+
           <div class="price-row">
             <span class="price">{{ formatPrice(currentSku?.priceCents ?? product.priceCents) }}</span>
             <span class="stock" :class="{ low: (currentSku?.stock ?? 0) <= 5 }">
@@ -206,7 +259,7 @@ function changeQuantity(value: number | undefined) {
           <div class="service-note">
             <span>模拟支付 · 不接真实资金</span>
             <span>下单后由商家发货</span>
-            <span>售后在后续批次接入</span>
+            <span>已完成订单可评价 · 6 步内完成购买</span>
           </div>
         </div>
       </section>
@@ -219,12 +272,68 @@ function changeQuantity(value: number | undefined) {
         <p>{{ product.description }}</p>
       </section>
 
-      <section class="review-placeholder">
-        <div>
-          <p class="eyebrow">REVIEWS</p>
-          <h2>商品评价</h2>
+      <section class="review-section">
+        <div class="review-heading">
+          <div>
+            <p class="eyebrow">REVIEWS</p>
+            <h2>商品评价</h2>
+          </div>
+          <div v-if="reviews && reviews.total > 0" class="review-summary">
+            <el-rate :model-value="reviews.averageRating" disabled allow-half />
+            <strong>{{ reviews.averageRating.toFixed(1) }}</strong>
+            <span>共 {{ reviews.total }} 条</span>
+          </div>
         </div>
-        <p>评价、商家回复与举报将在后续批次接入；当前批次先完成购买闭环。</p>
+
+        <div v-loading="reviewsLoading" class="review-body">
+          <el-empty
+            v-if="!reviewsLoading && (!reviews || reviews.items.length === 0)"
+            description="还没有已发布评价"
+          >
+            <p class="review-empty-hint">完成订单后可以在订单详情中评价；好评与建议都会展示在这里。</p>
+          </el-empty>
+
+          <div v-else class="review-list">
+            <article v-for="review in reviews?.items ?? []" :key="review.id" class="review-card">
+              <header class="review-top">
+                <span class="reviewer">{{ review.reviewerNickname }}</span>
+                <el-rate :model-value="review.rating" disabled />
+                <span class="review-time">{{ formatDateTime(review.createdAt) }}</span>
+              </header>
+              <p class="review-content">{{ review.content }}</p>
+              <div v-if="review.reply" class="reply-box">
+                <span class="reply-label">商家回复</span>
+                <p>{{ review.reply.content }}</p>
+                <time>{{ formatDateTime(review.reply.createdAt) }}</time>
+              </div>
+              <footer class="review-actions">
+                <el-button
+                  v-if="review.canReport"
+                  text
+                  size="small"
+                  type="warning"
+                  @click="report(review)"
+                >
+                  举报评价
+                </el-button>
+                <span v-else-if="review.reportedByMe" class="report-note">
+                  已举报 · {{ review.myReportStatusLabel || '待处理' }}
+                </span>
+              </footer>
+            </article>
+          </div>
+
+          <div v-if="reviews && reviews.total > REVIEW_PAGE_SIZE" class="review-pagination">
+            <el-pagination
+              background
+              layout="prev, pager, next"
+              :page-size="REVIEW_PAGE_SIZE"
+              :total="reviews.total"
+              :current-page="reviewPage"
+              @current-change="loadReviews"
+            />
+          </div>
+        </div>
       </section>
     </template>
   </div>
@@ -313,6 +422,15 @@ h1 {
 .subtitle {
   margin: 12px 0 0;
   font-size: 14px;
+  color: var(--muted);
+}
+
+.rating-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -438,8 +556,7 @@ h1 {
   color: var(--accent);
 }
 
-.description-card,
-.review-placeholder {
+.description-card {
   display: grid;
   grid-template-columns: 220px 1fr;
   gap: 24px;
@@ -457,17 +574,145 @@ h1 {
   color: var(--accent);
 }
 
-.description-card h2,
-.review-placeholder h2 {
+.description-card h2 {
   margin: 0;
   font-size: 20px;
 }
 
-.description-card p:last-child,
-.review-placeholder p:last-child {
+.description-card p:last-child {
   margin: 0;
   font-size: 14px;
   line-height: 1.9;
+  color: var(--muted);
+}
+
+.review-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 26px;
+  background: rgba(255, 255, 255, 0.64);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.review-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.review-heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.review-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.review-summary strong {
+  font-size: 22px;
+  color: var(--accent);
+}
+
+.review-body {
+  min-height: 80px;
+}
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.review-card {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.review-card:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.review-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.reviewer {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.review-time {
+  margin-left: auto;
+  font-size: 10px;
+  color: #9a9587;
+}
+
+.review-content {
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--ink);
+}
+
+.reply-box {
+  padding: 12px 14px;
+  background: #f1f8f5;
+  border-left: 3px solid var(--brand);
+  border-radius: 8px;
+}
+
+.reply-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--brand);
+}
+
+.reply-box p {
+  margin: 6px 0 4px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.reply-box time {
+  font-size: 10px;
+  color: #9a9587;
+}
+
+.review-actions {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 20px;
+  margin-top: 6px;
+}
+
+.report-note {
+  font-size: 10px;
+  color: #9a9587;
+}
+
+.review-pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.review-empty-hint {
+  margin: 0;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -476,10 +721,16 @@ h1 {
     grid-template-columns: 1fr;
   }
 
-  .description-card,
-  .review-placeholder {
+  .description-card {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .review-time {
+    margin-left: 0;
+    flex-basis: 100%;
   }
 }
 </style>

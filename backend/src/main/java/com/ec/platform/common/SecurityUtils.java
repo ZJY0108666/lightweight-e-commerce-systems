@@ -18,11 +18,24 @@ public final class SecurityUtils {
         return principal;
     }
 
+    public static EcUserPrincipal currentUserOrNull() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof EcUserPrincipal principal)) {
+            return null;
+        }
+        return principal;
+    }
+
     public static Long currentUserId() {
         return currentUser().getId();
     }
 
     public static Long currentShopId() {
         return currentUser().getShopId();
+    }
+
+    public static String currentNicknameOrSystem() {
+        EcUserPrincipal principal = currentUserOrNull();
+        return principal == null || principal.getNickname() == null ? "系统" : principal.getNickname();
     }
 }

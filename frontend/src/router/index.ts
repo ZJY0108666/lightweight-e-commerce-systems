@@ -107,13 +107,79 @@ const routes: RouteRecordRaw[] = [
         name: 'merchant-after-sales',
         component: () => import('../views/merchant/MerchantAfterSalesView.vue'),
       },
+      {
+        path: 'products',
+        name: 'merchant-products',
+        component: () => import('../views/merchant/MerchantProductsView.vue'),
+      },
+      {
+        path: 'products/new',
+        name: 'merchant-product-new',
+        component: () => import('../views/merchant/MerchantProductEditView.vue'),
+      },
+      {
+        path: 'products/:id/edit',
+        name: 'merchant-product-edit',
+        component: () => import('../views/merchant/MerchantProductEditView.vue'),
+      },
+      {
+        path: 'inventory',
+        name: 'merchant-inventory',
+        component: () => import('../views/merchant/MerchantInventoryView.vue'),
+      },
+      {
+        path: 'reviews',
+        name: 'merchant-reviews',
+        component: () => import('../views/merchant/MerchantReviewsView.vue'),
+      },
+      {
+        path: 'shop',
+        name: 'merchant-shop',
+        component: () => import('../views/merchant/MerchantShopView.vue'),
+      },
+      {
+        path: 'messages',
+        name: 'merchant-messages',
+        component: () => import('../views/merchant/MerchantMessagesView.vue'),
+      },
     ],
   },
   {
     path: '/admin',
-    name: 'admin-home',
-    component: () => import('../views/AdminHomeView.vue'),
+    component: () => import('../layouts/AdminLayout.vue'),
     meta: { roles: ['ADMIN'] },
+    children: [
+      {
+        path: '',
+        name: 'admin-home',
+        component: () => import('../views/AdminHomeView.vue'),
+      },
+      {
+        path: 'accounts',
+        name: 'admin-accounts',
+        component: () => import('../views/admin/AdminAccountsView.vue'),
+      },
+      {
+        path: 'catalog',
+        name: 'admin-catalog',
+        component: () => import('../views/admin/AdminCatalogView.vue'),
+      },
+      {
+        path: 'orders',
+        name: 'admin-orders',
+        component: () => import('../views/admin/AdminOrdersView.vue'),
+      },
+      {
+        path: 'reviews',
+        name: 'admin-reviews',
+        component: () => import('../views/admin/AdminReviewsView.vue'),
+      },
+      {
+        path: 'insights',
+        name: 'admin-insights',
+        component: () => import('../views/admin/AdminInsightsView.vue'),
+      },
+    ],
   },
   {
     path: '/:pathMatch(.*)*',

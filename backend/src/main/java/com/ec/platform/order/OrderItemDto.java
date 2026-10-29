@@ -1,6 +1,7 @@
 package com.ec.platform.order;
 
 public record OrderItemDto(
+        Long id,
         Long spuId,
         Long skuId,
         String spuTitle,
@@ -8,6 +9,7 @@ public record OrderItemDto(
         String mainImage,
         long priceCents,
         int quantity,
-        long subtotalCents
+        long subtotalCents,
+        boolean reviewed
 ) {
 }
