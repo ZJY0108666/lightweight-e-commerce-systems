@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>轻量级电商系统 · 离线演示兜底</title>
+  <style>
+    :root { --brand:#1f6f5c; --paper:#f6f3ea; --ink:#1c2a27; --muted:#6b7a74; --line:#e3ded1; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:32px; font-family:"Segoe UI","Microsoft YaHei",sans-serif; color:var(--ink); background:var(--paper); }
+    header { max-width:1180px; margin:0 auto 24px; }
+    h1 { margin:0; font-size:34px; letter-spacing:-.03em; }
+    .sub { margin:10px 0 0; color:var(--muted); font-size:13px; line-height:1.8; }
+    .tip { margin-top:14px; padding:12px 14px; font-size:12px; background:#fff; border-left:4px solid var(--brand); border-radius:8px; }
+    section { max-width:1180px; margin:26px auto 0; }
+    h2 { font-size:18px; margin:0 0 12px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+    figure { margin:0; overflow:hidden; background:#fff; border:1px solid var(--line); border-radius:12px; }
+    figure img { display:block; width:100%; height:190px; object-fit:cover; object-position:top; background:#eee; }
+    figcaption { padding:10px 12px; font-size:12px; color:var(--muted); }
+    figcaption strong { display:block; margin-bottom:3px; color:var(--ink); font-size:13px; }
+    footer { max-width:1180px; margin:32px auto 0; padding-top:14px; font-size:11px; color:#9a9587; border-top:1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>轻量级电商系统 · 离线演示兜底</h1>
+    <p class="sub">现场网络/服务异常时，按这组截图讲流程；所有图片来自本机 MySQL 全链路实测。数据全部虚构，模拟支付。</p>
+    <div class="tip">演示顺序建议：消费者购物 → 支付 → 商家发货 → 售后 → 评价/举报 → 管理端治理。配合 <code>docs/m5/demo-script.md</code> 使用。</div>
+  </header>
+
+  <section>
+    <h2>0. 登录与三角色</h2>
+    <div class="grid">
+      <figure><img src="../m0/login.png" alt="登录页"><figcaption><strong>登录页</strong>consumer / merchant / admin 三角色</figcaption></figure>
+      <figure><img src="../m0/consumer.png" alt="消费者首页"><figcaption><strong>消费者入口</strong>浏览、购物车、订单</figcaption></figure>
+      <figure><img src="../m0/merchant.png" alt="商家入口"><figcaption><strong>商家入口</strong>订单、售后、商品、库存</figcaption></figure>
+      <figure><img src="../m0/admin.png" alt="管理端入口"><figcaption><strong>管理员入口</strong>全量只读 + 治理</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>1. 购物、下单与支付</h2>
+    <div class="grid">
+      <figure><img src="../m1/home.png" alt="首页"><figcaption><strong>首页</strong>搜索、分类、商品推荐</figcaption></figure>
+      <figure><img src="../m1/product.png" alt="商品详情"><figcaption><strong>商品详情</strong>SKU、价格、库存、收藏/加购</figcaption></figure>
+      <figure><img src="../m1/cart.png" alt="购物车"><figcaption><strong>购物车</strong>改量、实时校验</figcaption></figure>
+      <figure><img src="../m1/checkout.png" alt="结算"><figcaption><strong>结算</strong>地址、商品快照、金额</figcaption></figure>
+      <figure><img src="../m1/pay-success.png" alt="支付成功"><figcaption><strong>模拟支付</strong>成功/失败/幂等</figcaption></figure>
+      <figure><img src="../m1/order-completed.png" alt="订单完成"><figcaption><strong>订单完成</strong>状态时间线、评价入口</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. 商家发货与售后</h2>
+    <div class="grid">
+      <figure><img src="../m1/merchant-orders.png" alt="商家订单"><figcaption><strong>商家订单</strong>本店订单、发货</figcaption></figure>
+      <figure><img src="../m2/apply-only-refund.png" alt="售后申请"><figcaption><strong>售后申请</strong>三种类型、整单每单一次</figcaption></figure>
+      <figure><img src="../m2/merchant-after-sales.png" alt="商家售后"><figcaption><strong>商家售后</strong>审核/拒绝/收货/补发</figcaption></figure>
+      <figure><img src="../m2/return-logistics.png" alt="退货物流"><figcaption><strong>退货物流</strong>公司/单号必填</figcaption></figure>
+      <figure><img src="../m2/order-refunded.png" alt="已退款"><figcaption><strong>退款完成</strong>库存按规则回补</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. 评价、回复、举报与隐藏</h2>
+    <div class="grid">
+      <figure><img src="../m3/review-submitted.png" alt="评价提交"><figcaption><strong>消费者评价</strong>1—5 星 + 文字</figcaption></figure>
+      <figure><img src="../m3/product-reviews.png" alt="商品评价"><figcaption><strong>商品页评价</strong>平均分、商家回复</figcaption></figure>
+      <figure><img src="../m3/merchant-replied.png" alt="商家回复"><figcaption><strong>商家回复</strong>每条一次</figcaption></figure>
+      <figure><img src="../m3/report-dialog.png" alt="举报"><figcaption><strong>举报评价</strong>不能举报自己/每人一次</figcaption></figure>
+      <figure><img src="../m3/admin-report-handled.png" alt="举报处理"><figcaption><strong>管理员处理</strong>隐藏评价/驳回举报</figcaption></figure>
+      <figure><img src="../m3/consumer-messages.png" alt="站内消息"><figcaption><strong>站内消息</strong>举报结果通知举报人</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. 管理端治理与平台数据</h2>
+    <div class="grid">
+      <figure><img src="../m3/admin-dashboard.png" alt="管理工作台"><figcaption><strong>管理工作台</strong>账号、商品、订单、举报</figcaption></figure>
+      <figure><img src="../m3/admin-orders.png" alt="订单监管"><figcaption><strong>订单/售后监管</strong>只读，无修改入口</figcaption></figure>
+      <figure><img src="../m3/admin-catalog.png" alt="分类/商品监管"><figcaption><strong>分类/商品监管</strong>强制下架/恢复</figcaption></figure>
+      <figure><img src="../m3/admin-insights.png" alt="平台数据/日志"><figcaption><strong>平台数据/日志</strong>治理动作留痕</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>5. 响应式与验收证据</h2>
+    <div class="grid">
+      <figure><img src="../m4/msedge-375x812-consumer-product.png" alt="375 宽商品详情"><figcaption><strong>375 宽</strong>消费者商品页无横向溢出</figcaption></figure>
+      <figure><img src="../m4/msedge-1366x768-admin-insights.png" alt="1366 管理数据"><figcaption><strong>1366×768</strong>管理端数据/日志</figcaption></figure>
+      <figure><img src="../m4/msedge-1920x1080-merchant-products.png" alt="1920 商家商品"><figcaption><strong>1920×1080</strong>商家商品管理</figcaption></figure>
+    </div>
+  </section>
+
+  <footer>
+    离线兜底页 · 相对路径引用 docs/m0—m4 截图 · 若图片不显示，请从 docs 目录整体打开，不要单独移动本文件。
+  </footer>
+</body>
+</html>

@@ -21,7 +21,28 @@ deploy/    开发启动脚本
 docs/      API 契约、状态机说明、M0—M4 截图与验收/追踪表
 ```
 
-## 本地启动
+## 一键演示（推荐）
+
+Windows 下直接双击项目根目录的 `start.bat`：
+
+1. 检查/启动 Windows 服务 `MySQL`
+2. 启动后端 http://127.0.0.1:8081（MySQL profile，`ddl-auto=validate`）
+3. 启动前端 http://127.0.0.1:5173（Vite 代理到 8081）
+4. 等待两端就绪后自动打开浏览器
+
+演示账号：`consumer / Consumer@123`、`merchant / Merchant@123`、`admin / Admin@123`。
+
+```bat
+start.bat                  :: 一键启动
+stop.bat                   :: 停止后端/前端（保留 MySQL 服务）
+deploy\reset-demo-mysql.bat :: 重置演示数据（需要 MySQL root 密码）
+```
+
+首次启动前请确认 `backend\src\main\resources\application-local.yml` 存在并填好 `ec_app` 密码；若 MySQL 服务未启动且 `start.bat` 无权限启动，请右键“以管理员身份运行”。
+
+演示讲稿：`docs/m5/demo-script.md`（15—20 分钟）；彩排记录：`docs/m5/rehearsals.md`；离线截图兜底：`docs/m5/offline.html`。
+
+## 本地启动（开发模式）
 
 ### 后端
 
@@ -152,6 +173,14 @@ npm run layout:check      # 1366/1920/375 响应式走查，结果 docs/m4/layou
 
 课堂演示可让管理员调用 `POST /api/demo/timeouts/run` 手动触发一次扫描，不必现场等待。
 
+## M5 已完成的演示与交付
+
+- `start.bat` 一键启动（MySQL + 后端 8081 + 前端 5173 + 浏览器）、`stop.bat` 停止
+- 15—20 分钟三端演示脚本 `docs/m5/demo-script.md`
+- 两次干净数据彩排：启动 11/13 秒，全流程 37/38 秒，21 个 OK/轮，记录在 `docs/m5/rehearsals.md`
+- 离线截图兜底 `docs/m5/offline.html`（直接双击打开）
+- 交付包：`docs/m5` 与 Gitee tag `m5`；源码包由 `git archive` 生成（不含本地密码/依赖/构建产物）
+
 ## 当前进度
 
 - [x] M0 初始化：仓库、前后端骨架
@@ -161,7 +190,7 @@ npm run layout:check      # 1366/1920/375 响应式走查，结果 docs/m4/layou
 - [x] M2 三种售后（仅退款 / 退货退款 / 换货，8 状态、超时、库存回补/扣减、两端页面）
 - [x] M3 评价治理与两端后台（评价/回复/举报/消息、商品/库存、管理端治理、操作日志）
 - [x] M4 非功能与验收（MySQL/validate、RBAC、幂等并发、响应式、备份恢复、追踪表）
-- [ ] M5 演示与交付
+- [x] M5 演示与交付（一键启动、演示脚本、两次彩排、离线兜底、提交打包）
 
 ## 数据库说明
 
