@@ -128,7 +128,7 @@ async function submit() {
       <div>
         <p class="eyebrow">CHECKOUT</p>
         <h1>确认订单</h1>
-        <p class="heading-sub">核对收货信息和商品快照，提交后在模拟支付页完成支付。</p>
+        <p class="heading-sub">核对收货信息和商品快照，提交后在支付页完成支付。</p>
       </div>
       <el-button text @click="router.back()">返回</el-button>
     </header>

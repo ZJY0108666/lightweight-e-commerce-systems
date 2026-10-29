@@ -41,7 +41,7 @@ public class AfterSaleService {
     private static final DateTimeFormatter NO_TIME =
             DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
     private static final String FALLBACK_RETURN_ADDRESS =
-            "上海市徐汇区漕溪北路 88 号 6 楼 601（轻食小铺退货处，模拟）";
+            "上海市徐汇区漕溪北路 88 号 6 楼 601（轻食小铺退货处）";
 
     private final AfterSaleRepository afterSaleRepository;
     private final OrderRepository orderRepository;
@@ -360,7 +360,7 @@ public class AfterSaleService {
         }
         AfterSale saved = afterSaleRepository.save(afterSale);
         messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "退款已完成",
-                "售后单 " + afterSale.getAfterSaleNo() + " 已完成退款（模拟）。",
+                "售后单 " + afterSale.getAfterSaleNo() + " 已完成退款。",
                 "/shop/after-sales/" + afterSale.getAfterSaleNo());
         return toDto(saved);
     }

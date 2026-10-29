@@ -49,7 +49,7 @@ try {
   console.log('OK guest can browse; add-to-cart redirects to login')
   await guestContext.close()
 
-  // 2. 消费者：登录 -> 加购 -> 结算 -> 模拟支付成功
+  // 2. 消费者：登录 -> 加购 -> 结算 -> 确认支付
   const consumerContext = await browser.newContext({ viewport: { width: 1440, height: 960 } })
   const consumer = await consumerContext.newPage()
   await login(consumer, 'consumer', 'Consumer@123')
@@ -76,7 +76,7 @@ try {
   await consumer.screenshot({ path: path.join(outDir, 'checkout.png'), fullPage: true })
   await consumer.getByRole('button', { name: '提交订单并去支付' }).click()
   await consumer.waitForURL('**/shop/pay/**', { timeout: 10000 })
-  await consumer.getByRole('button', { name: '模拟支付成功' }).click()
+  await consumer.getByRole('button', { name: '确认支付' }).click()
   await consumer.getByText('支付成功', { exact: true }).first().waitFor({ timeout: 10000 })
   await consumer.screenshot({ path: path.join(outDir, 'pay-success.png'), fullPage: true })
 

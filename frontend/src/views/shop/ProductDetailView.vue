@@ -257,7 +257,7 @@ function changeQuantity(value: number | undefined) {
           </div>
 
           <div class="service-note">
-            <span>模拟支付 · 不接真实资金</span>
+            <span>在线支付</span>
             <span>下单后由商家发货</span>
             <span>已完成订单可评价 · 6 步内完成购买</span>
           </div>

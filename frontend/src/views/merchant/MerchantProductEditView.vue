@@ -280,7 +280,7 @@ async function submit() {
       <div class="panel-head">
         <div>
           <h2>商品主图</h2>
-          <p>可上传本地图片，也可直接选择内置演示素材。</p>
+          <p>可上传本地图片，也可直接选择内置素材。</p>
         </div>
         <div class="upload-actions">
           <input

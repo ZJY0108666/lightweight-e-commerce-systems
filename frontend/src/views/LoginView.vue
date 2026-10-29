@@ -4,13 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Lock, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
 
-interface DemoAccount {
-  label: string
-  hint: string
-  username: string
-  password: string
-}
-
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
@@ -20,7 +13,6 @@ const form = reactive({
   password: '',
 })
 const error = ref('')
-const selectedUsername = ref('')
 const registerVisible = ref(false)
 const registerError = ref('')
 const registering = ref(false)
@@ -31,19 +23,6 @@ const registerForm = reactive({
   confirm: '',
   phone: '',
 })
-
-const demoAccounts: DemoAccount[] = [
-  { label: '消费者', hint: '购物 / 售后 / 评价', username: 'consumer', password: 'Consumer@123' },
-  { label: '商家', hint: '商品 / 发货 / 售后处理', username: 'merchant', password: 'Merchant@123' },
-  { label: '管理员', hint: '账号 / 监管 / 审核', username: 'admin', password: 'Admin@123' },
-]
-
-function fillDemo(account: DemoAccount) {
-  form.username = account.username
-  form.password = account.password
-  selectedUsername.value = account.username
-  error.value = ''
-}
 
 async function handleLogin() {
   error.value = ''
@@ -123,21 +102,19 @@ function goShop() {
           从下单到评价，每一步都能追踪。
         </p>
         <ul class="brand-points">
-          <li>单商家演示，三角色权限隔离</li>
+          <li>单商家店铺，三角色权限隔离</li>
           <li>三种售后：仅退款 / 退货退款 / 换货</li>
-          <li>模拟支付，不接真实资金</li>
+          <li>订单、售后与评价全链路可追踪</li>
         </ul>
       </div>
-
-      <div class="brand-footer">课程演示系统 · 数据均为虚构 · M0 骨架</div>
     </section>
 
     <section class="login-panel">
       <div class="login-card">
         <div class="login-heading">
-          <p class="eyebrow">COURSE DEMO · M0</p>
+          <p class="eyebrow">SIGN IN</p>
           <h2>登录工作台</h2>
-          <p class="login-subtitle">使用课程演示账号进入对应角色端。</p>
+          <p class="login-subtitle">请输入账号密码，进入对应角色端。</p>
         </div>
 
         <form class="login-form" @submit.prevent="handleLogin">
@@ -192,28 +169,6 @@ function goShop() {
           <button type="button" class="text-button" @click="goShop">游客先逛逛</button>
         </div>
 
-        <div class="demo-block">
-          <div class="demo-title">
-            <span>演示账号</span>
-            <span class="demo-note">点击自动填充</span>
-          </div>
-          <div class="demo-list">
-            <button
-              v-for="account in demoAccounts"
-              :key="account.username"
-              type="button"
-              class="demo-account"
-              :class="{ active: selectedUsername === account.username }"
-              @click="fillDemo(account)"
-            >
-              <span class="demo-role">{{ account.label }}</span>
-              <span class="demo-hint">{{ account.hint }}</span>
-              <span class="demo-user">{{ account.username }}</span>
-            </button>
-          </div>
-        </div>
-
-        <p class="login-footer">仅用于课程演示，禁止用于真实交易环境。</p>
       </div>
     </section>
 
@@ -284,8 +239,7 @@ function goShop() {
 }
 
 .brand-top,
-.brand-copy,
-.brand-footer {
+.brand-copy {
   position: relative;
   z-index: 1;
 }
@@ -361,12 +315,6 @@ function goShop() {
   border-radius: 50%;
   background: #e8b27a;
   box-shadow: 0 0 0 4px rgba(232, 178, 122, 0.12);
-}
-
-.brand-footer {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  color: rgba(246, 241, 230, 0.48);
 }
 
 .login-panel {
@@ -467,80 +415,6 @@ function goShop() {
   gap: 14px;
 }
 
-.demo-block {
-  margin-top: 28px;
-  padding-top: 22px;
-  border-top: 1px solid var(--line);
-}
-
-.demo-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-
-.demo-note {
-  font-weight: 400;
-  color: #9a9587;
-}
-
-.demo-list {
-  display: grid;
-  gap: 8px;
-}
-
-.demo-account {
-  display: grid;
-  grid-template-columns: 64px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  font: inherit;
-  text-align: left;
-  color: var(--ink);
-  background: #fbfaf6;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
-}
-
-.demo-account:hover,
-.demo-account.active {
-  background: #f2f8f5;
-  border-color: var(--brand);
-  transform: translateY(-1px);
-}
-
-.demo-role {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.demo-hint {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.demo-user {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--brand);
-}
-
-.login-footer {
-  margin: 22px 0 0;
-  font-size: 12px;
-  text-align: center;
-  color: #9a9587;
-}
-
 :deep(.el-input__wrapper) {
   padding: 4px 14px;
   border-radius: 10px;
@@ -571,8 +445,7 @@ function goShop() {
   }
 
   .brand-copy > p:not(.eyebrow),
-  .brand-points,
-  .brand-footer {
+  .brand-points {
     display: none;
   }
 

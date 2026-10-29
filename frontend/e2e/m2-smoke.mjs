@@ -68,7 +68,7 @@ try {
 
   const { mainSku, altSku, address } = await setupProductAndAddress(consumerContext)
 
-  // 1. 仅退款：待发货订单 -> UI 申请 -> 商家同意 -> 模拟退款完成
+  // 1. 仅退款：待发货订单 -> UI 申请 -> 商家同意 -> 确认退款完成
   const onlyOrder = await createPaidOrder(consumerContext, address.id, mainSku.id, 'only')
   await consumer.goto(`${baseUrl}/shop/orders/${onlyOrder}`)
   await consumer.getByRole('button', { name: '申请售后' }).waitFor({ timeout: 10000 })
@@ -90,7 +90,7 @@ try {
     .getByText('退款中', { exact: true }).first().waitFor({ timeout: 10000 })
   await merchant.screenshot({ path: path.join(outDir, 'merchant-after-sales.png'), fullPage: true })
   await merchant.locator('.sale-card', { hasText: onlySaleNo })
-    .getByRole('button', { name: '模拟退款完成' }).click()
+    .getByRole('button', { name: '确认退款完成' }).click()
   const refundBox = merchant.locator('.el-message-box')
   await refundBox.getByRole('button', { name: '完成退款' }).click()
   await merchant.locator('.sale-card', { hasText: onlySaleNo })
@@ -143,7 +143,7 @@ try {
   await merchant.locator('.sale-card', { hasText: returnSaleNo })
     .getByText('退款中', { exact: true }).first().waitFor({ timeout: 10000 })
   await merchant.locator('.sale-card', { hasText: returnSaleNo })
-    .getByRole('button', { name: '模拟退款完成' }).click()
+    .getByRole('button', { name: '确认退款完成' }).click()
   const returnRefundBox = merchant.locator('.el-message-box')
   await returnRefundBox.getByRole('button', { name: '完成退款' }).click()
   await merchant.locator('.sale-card', { hasText: returnSaleNo })

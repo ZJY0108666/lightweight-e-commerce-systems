@@ -1,5 +1,5 @@
 -- EC Platform MySQL schema (M4)
--- 课程演示用；数据库名默认 ec_platform。
+-- EC Platform 数据库结构；数据库名默认 ec_platform。
 CREATE DATABASE IF NOT EXISTS ec_platform DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE ec_platform;
 

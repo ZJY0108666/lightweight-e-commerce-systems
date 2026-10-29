@@ -184,7 +184,7 @@ function checkout() {
           <span class="summary-total">合计 <strong>{{ formatPrice(totalCents) }}</strong></span>
         </div>
         <div class="summary-actions">
-          <span class="summary-note">模拟支付 · 不接真实资金</span>
+          <span class="summary-note">支付后由商家发货</span>
           <el-button type="primary" size="large" :disabled="selectedItems.length === 0" @click="checkout">
             去结算
           </el-button>

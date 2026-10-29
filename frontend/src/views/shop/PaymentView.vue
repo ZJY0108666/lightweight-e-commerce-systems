@@ -49,9 +49,9 @@ async function pay(result: 'SUCCESS' | 'FAILURE') {
     lastResult.value = result
     if (result === 'SUCCESS') {
       await cartStore.refresh()
-      ElMessage.success('模拟支付成功')
+      ElMessage.success('支付成功')
     } else {
-      ElMessage.warning('模拟支付失败，订单仍待支付，可重试')
+      ElMessage.warning('支付失败，订单仍待支付，可重试')
     }
   } catch (e) {
     ElMessage.error(e instanceof Error ? e.message : '支付请求失败')
@@ -106,9 +106,9 @@ function goDetail() {
       <template v-else>
         <header class="page-heading">
           <div>
-            <p class="eyebrow">MOCK PAYMENT</p>
-            <h1>模拟支付</h1>
-            <p class="heading-sub">课程演示环境，不接入真实支付渠道，不会产生真实扣款。</p>
+            <p class="eyebrow">PAYMENT</p>
+            <h1>订单支付</h1>
+            <p class="heading-sub">请确认订单信息并完成支付。</p>
           </div>
           <el-tag effect="plain" type="warning">{{ order.statusLabel }}</el-tag>
         </header>
@@ -148,22 +148,22 @@ function goDetail() {
             :closable="false"
             show-icon
             class="pay-alert"
-            title="上一次模拟支付失败，订单仍在待支付状态，可以重试。"
+            title="上一次支付失败，订单仍在待支付状态，可以重试。"
           />
 
           <div class="pay-actions">
             <el-button type="primary" size="large" :loading="paying" @click="pay('SUCCESS')">
               <el-icon><CircleCheck /></el-icon>
-              模拟支付成功
+              确认支付
             </el-button>
             <el-button size="large" :loading="paying" @click="pay('FAILURE')">
-              模拟支付失败
+              支付遇到问题
             </el-button>
             <el-button text @click="goOrders">稍后再付</el-button>
           </div>
 
           <p class="pay-note">
-            演示模式：待支付订单 2 分钟后由系统自动取消；生产口径为 30 分钟。
+            待支付订单超过支付时限将自动取消。
           </p>
         </section>
       </template>

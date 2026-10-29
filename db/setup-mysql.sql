@@ -3,7 +3,7 @@
 -- 1. 把下面的 CHANGE_ME_EC_APP_PASSWORD 换成你自己的本地密码；
 -- 2. 整段执行；
 -- 3. 把同一个密码写进 backend/src/main/resources/application-local.yml（该文件已被 .gitignore 忽略）。
--- 仅用于本地课程演示，不要用于真实环境。
+-- 仅用于本地开发/演示，不要用于真实环境。
 
 CREATE DATABASE IF NOT EXISTS ec_platform
   DEFAULT CHARACTER SET utf8mb4

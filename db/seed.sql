@@ -1,5 +1,5 @@
 -- EC Platform MySQL seed data (M4 demo)
--- 仅用于课程演示：1 个店铺、5 个分类、8 个商品、12 个 SKU、3 个演示账号、1 个默认地址。
+-- 演示种子数据：1 个店铺、5 个分类、8 个商品、12 个 SKU、3 个账号、1 个默认地址。
 USE ec_platform;
 SET FOREIGN_KEY_CHECKS=0;
 
@@ -16,7 +16,7 @@ SET FOREIGN_KEY_CHECKS=0;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
 /*!40000 ALTER TABLE `shops` DISABLE KEYS */;
-INSERT INTO `shops` (`id`, `name`, `contact`, `intro`, `return_address`) VALUES (1,'轻食小铺','营业时间 10:00–20:00 · 课程演示店铺','新鲜、轻负担的日常餐食，适合工作日午间与下午茶。','上海市徐汇区漕溪北路 88 号 6 楼 601（轻食小铺退货处，模拟）');
+INSERT INTO `shops` (`id`, `name`, `contact`, `intro`, `return_address`) VALUES (1,'轻食小铺','营业时间 10:00–20:00','新鲜、轻负担的日常餐食，适合工作日午间与下午茶。','上海市徐汇区漕溪北路 88 号 6 楼 601（轻食小铺退货处）');
 /*!40000 ALTER TABLE `shops` ENABLE KEYS */;
 
 /*!40000 ALTER TABLE `categories` DISABLE KEYS */;

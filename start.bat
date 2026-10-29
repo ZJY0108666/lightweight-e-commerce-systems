@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ============================================
-echo  Lightweight E-Commerce - Demo Launcher
+echo  Lightweight E-Commerce - Store Launcher
 echo ============================================
 echo.
 
@@ -42,12 +42,12 @@ if errorlevel 1 (
 start "" "http://127.0.0.1:5173/"
 
 echo.
-echo Demo accounts:
+echo Accounts:
 echo   consumer / Consumer@123
 echo   merchant / Merchant@123
 echo   admin    / Admin@123
 echo.
 echo Stop with: stop.bat
-echo Reset demo data: deploy\reset-demo-mysql.bat
+echo Reset data: deploy\reset-demo-mysql.bat
 echo.
 endlocal

@@ -102,7 +102,7 @@ function clearKeyword() {
         <p class="eyebrow">MENU</p>
         <h1>{{ keyword ? `搜索：${keyword}` : '全部商品' }}</h1>
         <p class="heading-sub">
-          {{ total }} 款商品 · 单商家演示店铺 · 下单后模拟支付
+          {{ total }} 款商品 · 单商家店铺 · 下单后在线支付
         </p>
       </div>
       <div class="sort-box">

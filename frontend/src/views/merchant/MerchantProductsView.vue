@@ -137,7 +137,7 @@ async function toggleStatus(product: MerchantProductSummary) {
     </div>
 
     <section class="panel" v-loading="loading">
-      <el-empty v-if="!loading && products.length === 0" description="暂无商品">
+      <el-empty v-if="!loading && products.length === 0" description="本店暂无商品">
         <el-button type="primary" plain @click="router.push({ name: 'merchant-product-new' })">
           新增第一个商品
         </el-button>

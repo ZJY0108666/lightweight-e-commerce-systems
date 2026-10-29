@@ -51,7 +51,7 @@ const quickLinks = [
         </p>
       </div>
       <div class="hero-note">
-        <span>单商家演示平台</span>
+        <span>单商家平台</span>
         <span>治理动作全部写入操作日志</span>
       </div>
     </section>

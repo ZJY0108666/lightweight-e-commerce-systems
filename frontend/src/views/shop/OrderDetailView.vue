@@ -232,7 +232,7 @@ async function confirm() {
           <el-step title="确认收货" :description="formatDateTime(order.completedAt)" />
         </el-steps>
         <p v-if="order.status === 'PENDING_PAYMENT'" class="deadline">
-          支付截止：{{ formatDateTime(order.cancelDeadline) }}（演示模式 2 分钟）
+          支付截止：{{ formatDateTime(order.cancelDeadline) }}
         </p>
       </section>
 

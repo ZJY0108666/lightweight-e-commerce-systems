@@ -67,8 +67,6 @@ watch(
 
 <template>
   <div class="shop-shell">
-    <div class="announcement">课程演示店铺 · 模拟支付 · 数据均为虚构</div>
-
     <header class="shop-header">
       <div class="header-inner">
         <RouterLink to="/shop" class="brand">
@@ -134,9 +132,9 @@ watch(
     <footer class="shop-footer">
       <div>
         <strong>轻食小铺</strong>
-        <span>课程演示系统 · 三角色电商闭环</span>
+        <span>新鲜、轻负担的日常餐食</span>
       </div>
-      <span>模拟支付，不接真实资金 · 商品图为本项目自制素材</span>
+      <span>© 2026 轻食小铺</span>
     </footer>
   </div>
 </template>
@@ -147,15 +145,6 @@ watch(
   display: flex;
   flex-direction: column;
   background: var(--paper);
-}
-
-.announcement {
-  padding: 8px 20px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-align: center;
-  color: rgba(246, 241, 230, 0.76);
-  background: var(--brand-deep);
 }
 
 .shop-header {

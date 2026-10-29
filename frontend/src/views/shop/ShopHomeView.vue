@@ -70,7 +70,7 @@ function goPrimaryAction() {
         <div class="hero-points">
           <span><el-icon><CircleCheck /></el-icon> 现做出餐</span>
           <span><el-icon><CircleCheck /></el-icon> 酱汁分装</span>
-          <span><el-icon><CircleCheck /></el-icon> 模拟支付</span>
+          <span><el-icon><CircleCheck /></el-icon> 在线支付</span>
         </div>
       </div>
 
@@ -130,11 +130,11 @@ function goPrimaryAction() {
     <section class="promise-strip">
       <div>
         <strong>01</strong>
-        <span>单商家演示店铺</span>
+        <span>单商家店铺</span>
       </div>
       <div>
         <strong>02</strong>
-        <span>下单后模拟支付</span>
+        <span>下单后在线支付</span>
       </div>
       <div>
         <strong>03</strong>
@@ -142,7 +142,7 @@ function goPrimaryAction() {
       </div>
       <div>
         <strong>04</strong>
-        <span>售后与评价在后续批次接入</span>
+        <span>支持售后与评价</span>
       </div>
     </section>
   </div>

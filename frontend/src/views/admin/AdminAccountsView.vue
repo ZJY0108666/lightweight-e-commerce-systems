@@ -297,7 +297,7 @@ async function submitCreateMerchant() {
         type="info"
         show-icon
         :closable="false"
-        title="单商家演示：新商家账号自动绑定当前唯一店铺。"
+        title="单商家：新商家账号自动绑定当前唯一店铺。"
       />
       <template #footer>
         <el-button @click="createDialogVisible = false">取消</el-button>

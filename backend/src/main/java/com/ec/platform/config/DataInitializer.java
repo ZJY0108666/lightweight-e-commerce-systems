@@ -32,7 +32,7 @@ import java.util.Map;
 public class DataInitializer implements CommandLineRunner {
 
     private static final String DEFAULT_RETURN_ADDRESS =
-            "上海市徐汇区漕溪北路 88 号 6 楼 601（轻食小铺退货处，模拟）";
+            "上海市徐汇区漕溪北路 88 号 6 楼 601（轻食小铺退货处）";
 
     private final UserRepository userRepository;
     private final ShopRepository shopRepository;
@@ -74,7 +74,7 @@ public class DataInitializer implements CommandLineRunner {
             Shop shop = new Shop();
             shop.setName("轻食小铺");
             shop.setIntro("新鲜、轻负担的日常餐食，适合工作日午间与下午茶。");
-            shop.setContact("营业时间 10:00–20:00 · 课程演示店铺");
+            shop.setContact("营业时间 10:00–20:00");
             shop.setReturnAddress(DEFAULT_RETURN_ADDRESS);
             Shop saved = shopRepository.save(shop);
             log.info("Seeded demo shop: {}", saved.getName());

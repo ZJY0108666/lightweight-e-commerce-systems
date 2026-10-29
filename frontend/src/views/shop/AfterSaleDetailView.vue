@@ -54,7 +54,7 @@ const guidance = computed(() => {
     case 'PENDING_RESHIP':
       return '商家已确认收到退货，等待换货补发。'
     case 'REFUNDING':
-      return '商家正在处理模拟退款，完成后订单会变为已退款。'
+      return '商家正在处理退款，完成后订单会变为已退款。'
     case 'COMPLETED':
       return '售后已完成。'
     case 'REJECTED':

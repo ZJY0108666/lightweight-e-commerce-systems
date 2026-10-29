@@ -168,7 +168,7 @@ async function submitReship() {
 
 async function completeRefund(item: AfterSale) {
   try {
-    await ElMessageBox.confirm('确认完成模拟退款吗？订单将变为已退款。', '完成退款', {
+    await ElMessageBox.confirm('确认完成退款吗？订单将变为已退款。', '完成退款', {
       type: 'warning',
       confirmButtonText: '完成退款',
       cancelButtonText: '再等等',
@@ -190,7 +190,7 @@ async function completeRefund(item: AfterSale) {
       <div>
         <p class="eyebrow">AFTER-SALES</p>
         <h1>售后处理</h1>
-        <p class="heading-sub">审核售后、确认退货、换货补发和模拟退款。</p>
+        <p class="heading-sub">审核售后、确认退货、换货补发和退款。</p>
       </div>
       <el-button text :loading="loading" @click="load">
         <el-icon><Refresh /></el-icon>
@@ -300,7 +300,7 @@ async function completeRefund(item: AfterSale) {
               type="primary"
               @click="completeRefund(item)"
             >
-              模拟退款完成
+              确认退款完成
             </el-button>
             <span v-else class="action-note">
               {{ item.status === 'COMPLETED' ? '售后已完成' : '等待后续操作' }}
