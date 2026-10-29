@@ -108,7 +108,7 @@ npm run dev
 - **响应式**：28 个页面组合走查 1366×768 / 1920×1080 / 375×812，横向溢出 0，控制台错误 0，首屏 p95 **205ms**
 - **可靠性与备份**：超时任务、支付失败重试、状态机终态测试；MySQL 备份 0.08s / 恢复 0.25s 演练通过
 - **追踪与验收**：`docs/m4/traceability.md`（41 FR 全覆盖）、`docs/m4/acceptance.md`（AC-EC-N1—N5 实测值）
-- 残余风险：本机未安装 Chrome，仅 Edge 156 实测；答辩机安装 Chrome 后可复跑 `EC_CHANNEL=chrome npm run layout:check`
+- 浏览器覆盖：Edge 156 + Chrome 156.0.8078.74 均实测 28 个页面/视口，0 溢出、0 控制台错误；Chrome 结果在 `docs/m4/layout-results-chrome.json`
 
 ## 验证
 
@@ -133,7 +133,7 @@ npm run concurrency       # 50 并发读写/防超卖，结果 docs/m4/concurren
 npm run layout:check      # 1366/1920/375 响应式走查，结果 docs/m4/layout-results.json
 ```
 
-`smoke:m1` 需要后端和前端 dev server 都在运行，使用本机 Edge 无头模式跑完整链路：
+`smoke:m1` 需要后端和前端 dev server 都在运行，默认使用本机 Edge 无头模式跑完整链路（Chrome 走查见 `layout:check`）：
 
 1. 游客浏览商品，加购跳登录
 2. 消费者登录 → 加购 → 结算 → 模拟支付成功

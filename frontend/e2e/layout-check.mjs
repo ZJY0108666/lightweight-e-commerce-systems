@@ -122,5 +122,5 @@ const summary = {
   createdAt: new Date().toISOString(),
   results,
 }
-await writeFile(path.join(outDir, 'layout-results.json'), JSON.stringify(summary, null, 2))
+await writeFile(path.join(outDir, `layout-results-${channel}.json`), JSON.stringify(summary, null, 2))
 console.log(JSON.stringify({ ...summary, results: undefined }, null, 2))
