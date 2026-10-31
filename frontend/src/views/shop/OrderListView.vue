@@ -51,6 +51,20 @@ function goDetail(order: Order) {
   router.push({ name: 'shop-order-detail', params: { orderNo: order.orderNo } })
 }
 
+function canReviewOrder(order: Order): boolean {
+  if (order.status !== 'COMPLETED' || !order.reviewDeadline) return false
+  if (new Date(order.reviewDeadline).getTime() <= Date.now()) return false
+  return order.items.some((item) => !item.reviewed)
+}
+
+function goReview(order: Order) {
+  router.push({
+    name: 'shop-order-detail',
+    params: { orderNo: order.orderNo },
+    query: { review: '1' },
+  })
+}
+
 function goPay(order: Order) {
   router.push({ name: 'shop-pay', params: { orderNo: order.orderNo } })
 }
@@ -151,6 +165,14 @@ async function confirm(order: Order) {
           </div>
           <div class="order-actions">
             <el-button text @click="goDetail(order)">查看详情</el-button>
+            <el-button
+              v-if="canReviewOrder(order)"
+              type="primary"
+              plain
+              @click="goReview(order)"
+            >
+              评价商品
+            </el-button>
             <template v-if="order.status === 'PENDING_PAYMENT'">
               <el-button text type="danger" @click="cancel(order)">取消订单</el-button>
               <el-button type="primary" @click="goPay(order)">去支付</el-button>

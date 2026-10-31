@@ -83,9 +83,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/health", "/api/auth/login", "/api/auth/register",
                                 "/h2-console/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**",
-                                "/favicon.ico", "/products/**", "/uploads/**").permitAll()
+                                "/favicon.ico", "/favicon.svg", "/icons.svg",
+                                "/products/**", "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/shop",
                                 "/api/products", "/api/products/**").permitAll()
+                        .requestMatchers("/api/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint((request, response, exception) ->

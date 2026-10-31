@@ -78,9 +78,11 @@ try {
   const address = (await api(consumerContext, 'GET', '/api/addresses'))[0]
   const orderNo = await createCompletedOrder(consumerContext, merchantContext, address.id, sku.id, 'review')
 
-  await consumer.goto(`${baseUrl}/shop/orders/${orderNo}`)
-  await consumer.getByRole('button', { name: '评价商品' }).waitFor({ timeout: 10000 })
-  await consumer.getByRole('button', { name: '评价商品' }).click()
+  await consumer.goto(`${baseUrl}/shop/orders`)
+  const completedCard = consumer.locator('.order-card', { hasText: orderNo })
+  await completedCard.getByRole('button', { name: '评价商品' }).waitFor({ timeout: 10000 })
+  await completedCard.getByRole('button', { name: '评价商品' }).click()
+  await consumer.waitForURL(/\/shop\/orders\//, { timeout: 10000 })
   const reviewDialog = consumer.locator('.el-dialog').last()
   await reviewDialog.locator('textarea').fill(reviewContent)
   await consumer.screenshot({ path: path.join(outDir, 'review-dialog.png'), fullPage: true })

@@ -268,6 +268,30 @@ class M3ReviewGovernanceIntegrationTest extends M3TestSupport {
                 Map.of("reason", "消费者隐藏"), consumer).getResponse().getStatus());
     }
 
+    @Test
+    void activeAfterSaleBlocksReviewAndRejectedAfterSaleAllowsIt() throws Exception {
+        MockHttpSession consumer = login("consumer", "Consumer@123");
+        MockHttpSession merchant = login("merchant", "Merchant@123");
+        long addressId = addressId(consumer);
+        String orderNo = completeOrder(consumer, merchant, addressId, mainSkuId(), "after-sale-review");
+        long itemId = firstOrderItemId(consumer, orderNo);
+
+        JsonNode afterSale = postOk("/api/orders/" + orderNo + "/after-sales",
+                Map.of("type", "ONLY_REFUND", "reason", "测试售后中"), consumer).path("data");
+        String afterSaleNo = afterSale.path("afterSaleNo").asText();
+        assertEquals("AFTER_SALE", getJson("/api/orders/" + orderNo, consumer)
+                .path("data").path("status").asText());
+        MvcResultAssertions.assertBadRequest(postJson("/api/orders/" + orderNo + "/reviews",
+                Map.of("orderItemId", itemId, "rating", 5, "content", "售后中评价"), consumer));
+
+        postOk("/api/merchant/after-sales/" + afterSaleNo + "/reject",
+                Map.of("reason", "不符合售后条件"), merchant);
+        assertEquals("COMPLETED", getJson("/api/orders/" + orderNo, consumer)
+                .path("data").path("status").asText());
+        JsonNode review = submitReview(consumer, orderNo, itemId, 4, "售后被拒后评价");
+        assertEquals(4, review.path("rating").asInt());
+    }
+
     private static final class MvcResultAssertions {
         private static void assertBadRequest(org.springframework.test.web.servlet.MvcResult result) {
             assertEquals(400, result.getResponse().getStatus());

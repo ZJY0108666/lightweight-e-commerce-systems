@@ -70,7 +70,9 @@ public class ReviewService {
 
     public ReviewDto submit(String orderNo, SubmitReviewRequest request) {
         EcUserPrincipal principal = SecurityUtils.currentUser();
-        Order order = orderRepository.findByOrderNoAndUserId(orderNo, principal.getId())
+        // 锁住订单行：并发评价、评价与售后同时提交时串行化，避免重复评价或状态竞态
+        Order order = orderRepository.findForUpdateByOrderNo(orderNo)
+                .filter(candidate -> candidate.getUserId().equals(principal.getId()))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
         if (order.getStatus() != OrderStatus.COMPLETED) {
             throw new BusinessException("只有已完成且未退款的订单可以评价");

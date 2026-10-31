@@ -4,6 +4,33 @@
 
 需求基线来自课程小组的 PRD / SRS / EC-SPEC。本仓库是实现代码仓库，需求文档在小组仓库 `gitee-99996666/docs/电商系统需求文档/`。
 
+## 产品预览
+
+| 消费者首页 | 商品详情 |
+| --- | --- |
+| ![消费者首页](docs/m1/home.png) | ![商品详情](docs/m1/product.png) |
+| 购物车与结算 | 订单完成 |
+| ![购物车](docs/m1/cart.png) | ![订单完成](docs/m1/order-completed.png) |
+| 商家后台 | 管理后台 |
+| ![商家后台](docs/m3/merchant-products.png) | ![管理后台](docs/m3/admin-dashboard.png) |
+| 售后处理 | 商品评价 |
+| ![售后处理](docs/m2/merchant-after-sales.png) | ![商品评价](docs/m3/review-dialog.png) |
+
+更多截图见 `docs/m1`、`docs/m2`、`docs/m3`。
+
+## 下载即用（免安装，推荐给浏览者）
+
+无需安装 Java / MySQL / Node，也不需要联网：
+
+1. 打开 [发行版页面](https://gitee.com/zjy20060108/lightweight-e-commerce-systems/releases)
+2. 下载 `电商系统_Gitee下载版.zip`（约 90MB）
+3. 解压到桌面或 D 盘，双击 `启动演示.bat`
+4. 浏览器访问 <http://127.0.0.1:8090/>
+
+演示账号：`consumer / Consumer@123`、`merchant / Merchant@123`、`admin / Admin@123`。
+
+> 这是本地离线演示版：每个人在本机运行一份，数据互不相通；Gitee 本身不运行系统。
+
 ## 技术栈
 
 - 前端：Vue 3 + TypeScript + Vite + Pinia + Vue Router + Element Plus

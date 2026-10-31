@@ -31,6 +31,17 @@ async function load() {
   try {
     order.value = await fetchOrder(route.params.orderNo as string)
     await Promise.all([loadAfterSale(), loadReviews()])
+    if (route.query.review === '1' && order.value) {
+      const target = order.value.items.find((item) => canReview(item))
+      if (target) {
+        openReview(target)
+      } else {
+        ElMessage.info('暂无可评价的商品')
+      }
+      const query = { ...route.query }
+      delete query.review
+      await router.replace({ query })
+    }
   } catch (e) {
     error.value = e instanceof Error ? e.message : '订单加载失败'
   } finally {
@@ -61,6 +72,23 @@ function openReview(item: OrderItem) {
   reviewingItem.value = item
   reviewDialogVisible.value = true
 }
+
+const reviewHint = computed(() => {
+  if (!order.value) return ''
+  switch (order.value.status) {
+    case 'PENDING_PAYMENT':
+      return '支付并确认收货后可评价商品'
+    case 'PENDING_SHIPMENT':
+    case 'PENDING_RECEIPT':
+      return '确认收货后可评价商品'
+    case 'AFTER_SALE':
+      return '售后处理中，暂不能评价商品'
+    case 'REFUNDED':
+      return '订单已退款，不能评价商品'
+    default:
+      return ''
+  }
+})
 
 async function onReviewSubmitted() {
   await load()
@@ -285,6 +313,7 @@ async function confirm() {
               <el-tag v-else-if="item.reviewed || reviewFor(item.id)" size="small" effect="plain">
                 已评价
               </el-tag>
+              <span v-else-if="!order.reviewDeadline" class="review-note">暂不能评价</span>
               <span v-else class="review-note">已超过 30 天评价期限</span>
             </div>
 
@@ -304,6 +333,7 @@ async function confirm() {
             </div>
           </div>
         </div>
+        <p v-if="reviewHint" class="review-hint">{{ reviewHint }}</p>
         <div class="total-row">
           <span>订单合计</span>
           <strong>{{ formatPrice(order.totalCents) }}</strong>
@@ -502,6 +532,12 @@ async function confirm() {
 .review-note {
   font-size: 10px;
   color: #9a9587;
+}
+
+.review-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .own-review {
