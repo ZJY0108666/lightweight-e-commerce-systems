@@ -27,15 +27,27 @@ public class MerchantInventoryService {
     }
 
     @Transactional(readOnly = true)
-    public PageResult<MerchantInventoryDto> list(String keyword, int page, int size) {
+    public PageResult<MerchantInventoryDto> list(String keyword, String stockState, int page, int size) {
         Long shopId = requireShopId();
         int safePage = Math.max(1, page);
         int safeSize = Math.min(50, Math.max(1, size));
         Pageable pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "spu.id"));
         String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
-        Page<Sku> result = skuRepository.searchForMerchant(shopId, normalizedKeyword, pageable);
+        String normalizedState = normalizeStockState(stockState);
+        Page<Sku> result = skuRepository.searchForMerchant(shopId, normalizedKeyword, normalizedState, pageable);
         return PageResult.of(result.map(MerchantInventoryDto::from).getContent(),
                 result.getTotalElements(), safePage, safeSize);
+    }
+
+    private String normalizeStockState(String stockState) {
+        if (stockState == null || stockState.isBlank()) {
+            return null;
+        }
+        String normalized = stockState.trim().toUpperCase();
+        if (!normalized.equals("LOW") && !normalized.equals("OUT")) {
+            throw new BusinessException("库存筛选条件不正确");
+        }
+        return normalized;
     }
 
     public MerchantInventoryDto adjustStock(Long skuId, UpdateStockRequest request) {

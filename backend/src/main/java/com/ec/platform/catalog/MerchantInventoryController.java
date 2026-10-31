@@ -21,9 +21,10 @@ public class MerchantInventoryController {
     @GetMapping
     public ApiResponse<PageResult<MerchantInventoryDto>> list(
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String stockState,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(merchantInventoryService.list(keyword, page, size));
+        return ApiResponse.ok(merchantInventoryService.list(keyword, stockState, page, size));
     }
 
     @PostMapping("/{skuId}/stock")

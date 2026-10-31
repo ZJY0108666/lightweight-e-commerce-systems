@@ -6,9 +6,22 @@ const http = axios.create({
   timeout: 10000,
 })
 
+const authPaths = ['/auth/login', '/auth/register', '/auth/me', '/auth/logout']
+
 http.interceptors.response.use(
   (response) => response,
   (error) => {
+    const status = error?.response?.status
+    const requestUrl = String(error?.config?.url ?? '')
+    const isAuthRequest = authPaths.some((path) => requestUrl.startsWith(path))
+    const onLoginPage = window.location.pathname.startsWith('/login')
+
+    if (status === 401 && !isAuthRequest && !onLoginPage) {
+      const redirect = window.location.pathname + window.location.search
+      window.location.assign(`/login?redirect=${encodeURIComponent(redirect)}`)
+      return Promise.reject(new Error('登录已过期，请重新登录'))
+    }
+
     const message =
       error?.response?.data?.message ??
       (error?.code === 'ECONNABORTED' ? '请求超时，请稍后重试' : '网络异常，请稍后重试')

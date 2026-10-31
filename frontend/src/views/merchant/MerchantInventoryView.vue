@@ -11,6 +11,7 @@ import type { MerchantInventoryItem, StockLog } from '../../types'
 import { formatDateTime, formatPrice } from '../../utils/format'
 
 const keyword = ref('')
+const stockState = ref<'' | 'LOW' | 'OUT'>('')
 const page = ref(1)
 const total = ref(0)
 const items = ref<MerchantInventoryItem[]>([])
@@ -35,6 +36,7 @@ async function load() {
   try {
     const result = await fetchMerchantInventory({
       keyword: keyword.value.trim(),
+      stockState: stockState.value || undefined,
       page: page.value,
       size: PAGE_SIZE,
     })
@@ -60,6 +62,11 @@ async function loadLogs() {
 }
 
 function search() {
+  page.value = 1
+  load()
+}
+
+function changeStockState() {
   page.value = 1
   load()
 }
@@ -122,6 +129,15 @@ async function submitAdjust() {
         </el-input>
         <el-button plain @click="search">搜索</el-button>
       </div>
+      <el-select
+        v-model="stockState"
+        style="width: 150px"
+        @change="changeStockState"
+      >
+        <el-option label="全部库存" value="" />
+        <el-option label="低库存（1—5）" value="LOW" />
+        <el-option label="已售罄" value="OUT" />
+      </el-select>
       <el-button text :loading="loading" @click="load">
         <el-icon><Refresh /></el-icon>
         刷新
@@ -129,7 +145,10 @@ async function submitAdjust() {
     </div>
 
     <section class="panel" v-loading="loading">
-      <el-empty v-if="!loading && items.length === 0" description="暂无 SKU 库存数据" />
+      <el-empty
+        v-if="!loading && items.length === 0"
+        :description="stockState ? '暂无符合筛选条件的 SKU' : '暂无 SKU 库存数据'"
+      />
       <el-table v-else :data="items" row-key="skuId">
         <el-table-column label="商品" min-width="240">
           <template #default="{ row }">

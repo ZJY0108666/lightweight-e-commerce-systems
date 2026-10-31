@@ -15,6 +15,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -37,6 +38,37 @@ class M4RbacIntegrationTest extends M3TestSupport {
 
     @Autowired
     private org.springframework.core.env.Environment environment;
+
+    @Test
+    void adminLogsSupportDateFilterAndCsvExport() throws Exception {
+        MockHttpSession admin = login("admin", "Admin@123");
+        MockHttpSession consumer = login("consumer", "Consumer@123");
+
+        JsonNode empty = getJson("/api/admin/logs?from=2099-01-01&to=2099-12-31", admin).path("data");
+        assertEquals(0, empty.path("total").asLong());
+
+        MvcResult export = getResult("/api/admin/logs/export?from=2099-01-01&to=2099-12-31", admin);
+        assertEquals(200, export.getResponse().getStatus());
+        assertTrue(export.getResponse().getContentType().startsWith("text/csv"));
+        assertTrue(export.getResponse().getContentAsString(StandardCharsets.UTF_8)
+                .contains("时间,操作人,动作,对象类型,对象,原因"));
+
+        assertEquals(400, getResult("/api/admin/logs?from=not-a-date", admin).getResponse().getStatus());
+        assertEquals(403, getResult("/api/admin/logs/export", consumer).getResponse().getStatus());
+    }
+
+    @Test
+    void allRolesCanReachOwnPasswordChange() throws Exception {
+        MockHttpSession consumer = login("consumer", "Consumer@123");
+        MockHttpSession merchant = login("merchant", "Merchant@123");
+        MockHttpSession admin = login("admin", "Admin@123");
+        Map<String, String> wrongOld = Map.of("oldPassword", "not-the-password", "newPassword", "NewPass@123");
+
+        assertEquals(401, putJson("/api/profile/password", wrongOld, null).getResponse().getStatus());
+        assertEquals(400, putJson("/api/profile/password", wrongOld, consumer).getResponse().getStatus());
+        assertEquals(400, putJson("/api/profile/password", wrongOld, merchant).getResponse().getStatus());
+        assertEquals(400, putJson("/api/profile/password", wrongOld, admin).getResponse().getStatus());
+    }
 
     @Test
     void guestAndConsumerMatrix() throws Exception {

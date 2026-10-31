@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { CircleCheck, Wallet } from '@element-plus/icons-vue'
@@ -17,8 +17,21 @@ const loading = ref(true)
 const paying = ref(false)
 const lastResult = ref<'SUCCESS' | 'FAILURE' | null>(null)
 const error = ref('')
+const now = ref(Date.now())
+let countdownTimer: number | undefined
 
-onMounted(load)
+onMounted(() => {
+  load()
+  countdownTimer = window.setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
+})
+
+onUnmounted(() => {
+  if (countdownTimer !== undefined) {
+    window.clearInterval(countdownTimer)
+  }
+})
 
 async function load() {
   loading.value = true
@@ -41,8 +54,32 @@ const isPaid = computed(
 )
 const isCancelled = computed(() => order.value?.status === 'CANCELLED')
 
+const remainingMs = computed(() => {
+  const deadline = order.value?.cancelDeadline
+  if (!deadline) return null
+  return new Date(deadline).getTime() - now.value
+})
+
+const isExpired = computed(() => remainingMs.value !== null && remainingMs.value <= 0)
+
+const countdownLabel = computed(() => {
+  const remaining = remainingMs.value
+  if (remaining === null) return '—'
+  if (remaining <= 0) return '已超时'
+  const totalSeconds = Math.ceil(remaining / 1000)
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`
+})
+
 async function pay(result: 'SUCCESS' | 'FAILURE') {
   if (!order.value) return
+  if (isExpired.value) {
+    ElMessage.warning('支付时间已过，订单可能已取消，请刷新订单状态')
+    return
+  }
   paying.value = true
   try {
     order.value = await payOrder(order.value.orderNo, result)
@@ -129,6 +166,8 @@ function goDetail() {
               <strong>{{ order.receiver }} · {{ order.phone }}</strong>
               <span>支付截止</span>
               <strong>{{ formatDateTime(order.cancelDeadline) }}</strong>
+              <span>剩余时间</span>
+              <strong :class="{ expired: isExpired }">{{ countdownLabel }}</strong>
             </div>
           </div>
 
@@ -143,7 +182,17 @@ function goDetail() {
           </div>
 
           <el-alert
-            v-if="lastResult === 'FAILURE'"
+            v-if="isExpired"
+            type="error"
+            :closable="false"
+            show-icon
+            class="pay-alert"
+            title="支付时间已过，订单即将自动取消"
+            description="请返回订单列表刷新状态；如订单已取消，请重新下单。"
+          />
+
+          <el-alert
+            v-else-if="lastResult === 'FAILURE'"
             type="warning"
             :closable="false"
             show-icon
@@ -152,11 +201,22 @@ function goDetail() {
           />
 
           <div class="pay-actions">
-            <el-button type="primary" size="large" :loading="paying" @click="pay('SUCCESS')">
+            <el-button
+              type="primary"
+              size="large"
+              :loading="paying"
+              :disabled="isExpired"
+              @click="pay('SUCCESS')"
+            >
               <el-icon><CircleCheck /></el-icon>
               确认支付
             </el-button>
-            <el-button size="large" :loading="paying" @click="pay('FAILURE')">
+            <el-button
+              size="large"
+              :loading="paying"
+              :disabled="isExpired"
+              @click="pay('FAILURE')"
+            >
               支付遇到问题
             </el-button>
             <el-button text @click="goOrders">稍后再付</el-button>
@@ -269,6 +329,10 @@ function goDetail() {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink);
+}
+
+.pay-meta strong.expired {
+  color: #c0392b;
 }
 
 .item-strip {

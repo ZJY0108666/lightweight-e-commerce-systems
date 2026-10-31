@@ -27,6 +27,7 @@ public class ProfileController {
     }
 
     @PutMapping("/password")
+    @PreAuthorize("isAuthenticated()")
     public ApiResponse<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         profileService.changePassword(request);
         return ApiResponse.ok();

@@ -33,9 +33,13 @@ public interface SkuRepository extends JpaRepository<Sku, Long> {
               and (:keyword is null
                    or lower(s.spu.title) like lower(concat('%', :keyword, '%'))
                    or lower(s.name) like lower(concat('%', :keyword, '%')))
+              and (:stockState is null
+                   or (:stockState = 'LOW' and s.stock > 0 and s.stock <= 5)
+                   or (:stockState = 'OUT' and s.stock <= 0))
             order by s.spu.id desc, s.id asc
             """)
     Page<Sku> searchForMerchant(@Param("shopId") Long shopId,
                                 @Param("keyword") String keyword,
+                                @Param("stockState") String stockState,
                                 Pageable pageable);
 }

@@ -18,6 +18,7 @@ import com.ec.platform.user.UserStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,7 +91,12 @@ public class AdminOverviewService {
         );
     }
 
-    public PageResult<OperationLogDto> logs(String action, int page, int size) {
-        return operationLogService.list(action, page, size);
+    public PageResult<OperationLogDto> logs(String action, LocalDate from,
+                                            LocalDate to, int page, int size) {
+        return operationLogService.list(action, from, to, page, size);
+    }
+
+    public List<OperationLogDto> logsForExport(String action, LocalDate from, LocalDate to) {
+        return operationLogService.listAll(action, from, to, 5000);
     }
 }

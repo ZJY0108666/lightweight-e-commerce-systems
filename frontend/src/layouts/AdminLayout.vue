@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import {
   ArrowDown,
@@ -9,12 +10,18 @@ import {
   Tickets,
   UserFilled,
 } from '@element-plus/icons-vue'
+import ChangePasswordDialog from '../components/ChangePasswordDialog.vue'
 import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
+const passwordVisible = ref(false)
 
 async function handleCommand(command: string) {
+  if (command === 'password') {
+    passwordVisible.value = true
+    return
+  }
   if (command === 'logout') {
     await auth.logout()
     await router.replace('/login')
@@ -68,7 +75,8 @@ async function handleCommand(command: string) {
           </span>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item command="logout">退出登录</el-dropdown-item>
+              <el-dropdown-item command="password">修改密码</el-dropdown-item>
+              <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
@@ -82,6 +90,8 @@ async function handleCommand(command: string) {
     <footer class="admin-footer">
       轻量级电商系统 · 管理端 · 全量只读 + 治理动作；不改订单金额/状态、售后状态和评价原文
     </footer>
+
+    <ChangePasswordDialog v-model="passwordVisible" />
   </div>
 </template>
 

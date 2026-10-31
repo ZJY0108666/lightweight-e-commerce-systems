@@ -136,9 +136,20 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
 
 export async function fetchOperationLogs(params: {
   action?: string
+  from?: string
+  to?: string
   page?: number
   size?: number
 }): Promise<PageResult<OperationLog>> {
   const response = await http.get<ApiEnvelope<PageResult<OperationLog>>>('/admin/logs', { params })
   return response.data.data
+}
+
+export async function exportOperationLogs(params: {
+  action?: string
+  from?: string
+  to?: string
+}): Promise<Blob> {
+  const response = await http.get('/admin/logs/export', { params, responseType: 'blob' })
+  return response.data
 }

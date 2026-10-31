@@ -90,6 +90,7 @@ export async function uploadProductImage(file: File): Promise<string> {
 
 export async function fetchMerchantInventory(params: {
   keyword?: string
+  stockState?: 'LOW' | 'OUT'
   page?: number
   size?: number
 }): Promise<PageResult<MerchantInventoryItem>> {

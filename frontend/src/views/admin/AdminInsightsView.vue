@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Refresh } from '@element-plus/icons-vue'
-import { fetchAdminOverview, fetchOperationLogs } from '../../api/admin'
+import { Download, Refresh } from '@element-plus/icons-vue'
+import { exportOperationLogs, fetchAdminOverview, fetchOperationLogs } from '../../api/admin'
 import type { AdminOverview, OperationLog } from '../../types'
 import {
   afterSaleStatusLabels,
@@ -15,10 +15,12 @@ const overview = ref<AdminOverview | null>(null)
 const loading = ref(false)
 
 const action = ref('')
+const dateRange = ref<[string, string] | null>(null)
 const page = ref(1)
 const total = ref(0)
 const logs = ref<OperationLog[]>([])
 const logsLoading = ref(false)
+const exporting = ref(false)
 const PAGE_SIZE = 20
 
 const actionOptions = [
@@ -63,7 +65,7 @@ onMounted(() => {
   loadLogs()
 })
 
-watch(action, () => {
+watch([action, dateRange], () => {
   page.value = 1
   loadLogs()
 })
@@ -84,6 +86,8 @@ async function loadLogs() {
   try {
     const result = await fetchOperationLogs({
       action: action.value,
+      from: dateRange.value?.[0],
+      to: dateRange.value?.[1],
       page: page.value,
       size: PAGE_SIZE,
     })
@@ -99,6 +103,29 @@ async function loadLogs() {
 function changeLogPage(next: number) {
   page.value = next
   loadLogs()
+}
+
+async function exportLogs() {
+  exporting.value = true
+  try {
+    const blob = await exportOperationLogs({
+      action: action.value,
+      from: dateRange.value?.[0],
+      to: dateRange.value?.[1],
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `operation-logs-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '导出失败')
+  } finally {
+    exporting.value = false
+  }
 }
 </script>
 
@@ -196,6 +223,19 @@ function changeLogPage(next: number) {
               :value="option.value"
             />
           </el-select>
+          <el-date-picker
+            v-model="dateRange"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            style="width: 250px"
+          />
+          <el-button text :loading="exporting" @click="exportLogs">
+            <el-icon><Download /></el-icon>
+            导出 CSV
+          </el-button>
           <el-button text :loading="logsLoading" @click="loadLogs">
             <el-icon><Refresh /></el-icon>
           </el-button>
@@ -377,7 +417,9 @@ function changeLogPage(next: number) {
 
 .log-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
 }
 
@@ -426,6 +468,11 @@ function changeLogPage(next: number) {
   .panel-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .log-tools {
+    width: 100%;
+    justify-content: flex-start;
   }
 }
 </style>
