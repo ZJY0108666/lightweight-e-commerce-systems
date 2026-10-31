@@ -25,11 +25,21 @@ if errorlevel 1 (
 )
 echo [OK] MySQL service is running.
 
-echo [..] Starting backend on http://127.0.0.1:8081
-start "EC Backend 8081" "%~dp0deploy\start-backend-mysql.bat"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { if((Invoke-WebRequest 'http://127.0.0.1:8081/api/health' -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200){exit 0} } catch {}; exit 1"
+if errorlevel 1 (
+  echo [..] Starting backend on http://127.0.0.1:8081
+  start "EC Backend 8081" "%~dp0deploy\start-backend-mysql.bat"
+) else (
+  echo [OK] Backend already running on 8081.
+)
 
-echo [..] Starting frontend on http://127.0.0.1:5173
-start "EC Frontend 5173" "%~dp0deploy\start-frontend.bat"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { if((Invoke-WebRequest 'http://127.0.0.1:5173/' -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200){exit 0} } catch {}; exit 1"
+if errorlevel 1 (
+  echo [..] Starting frontend on http://127.0.0.1:5173
+  start "EC Frontend 5173" "%~dp0deploy\start-frontend.bat"
+) else (
+  echo [OK] Frontend already running on 5173.
+)
 
 echo [..] Waiting for backend and frontend...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$end=(Get-Date).AddSeconds(90); while((Get-Date) -lt $end){ $b=$false; $f=$false; try{$b=((Invoke-WebRequest 'http://127.0.0.1:8081/api/health' -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200)}catch{}; try{$f=((Invoke-WebRequest 'http://127.0.0.1:5173/' -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200)}catch{}; if($b -and $f){exit 0}; Start-Sleep -Seconds 2 }; exit 1"

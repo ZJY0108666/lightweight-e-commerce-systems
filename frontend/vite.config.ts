@@ -113,6 +113,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    strictPort: true,
     proxy: {
       '/api': {
         target: process.env.EC_API_TARGET ?? 'http://localhost:8080',
@@ -122,6 +123,7 @@ export default defineConfig({
   },
   preview: {
     port: 4173,
+    strictPort: true,
     proxy: {
       '/api': {
         target: process.env.EC_API_TARGET ?? 'http://localhost:8080',

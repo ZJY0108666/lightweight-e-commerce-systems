@@ -1,0 +1,59 @@
+{
+  "baseUrl": "http://127.0.0.1:5173",
+  "channel": "msedge",
+  "checks": 10,
+  "pass": 10,
+  "fail": 0,
+  "results": [
+    {
+      "name": "merchant /reviews 回复评价按钮可用",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "merchant /ai AI 写回复按钮可用",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "merchant /menu 刷新图标可用",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "merchant /subscriptions 刷新图标可用",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "admin /reviews 隐藏评价按钮可用",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "admin /insights 刷新趋势图标可用",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "admin /insights 刷新日志图标可用",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "admin /insights 刷新登录审计图标可用",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "consumer /menu 空状态“去商品列表”可用",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "consumer 移动端筛选抽屉 + 应用筛选可用",
+      "status": "PASS",
+      "detail": ""
+    }
+  ]
+}

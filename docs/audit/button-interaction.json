@@ -1,0 +1,473 @@
+{
+  "baseUrl": "http://127.0.0.1:5173",
+  "channel": "msedge",
+  "checks": 66,
+  "pass": 61,
+  "skip": 5,
+  "fail": 0,
+  "failures": [],
+  "results": [
+    {
+      "page": "/shop",
+      "label": "开始选购",
+      "expect": "url",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop",
+      "label": "我的订单",
+      "expect": "url",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/menu",
+      "label": "订阅午餐",
+      "expect": "dialog",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/menu",
+      "label": "刷新菜单",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/shop/menu",
+      "label": "去商品列表",
+      "expect": "url",
+      "status": "SKIP",
+      "detail": "button not present"
+    },
+    {
+      "page": "/shop/products",
+      "label": "应用",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=3"
+    },
+    {
+      "page": "/shop/products/9",
+      "label": "返回",
+      "expect": "any",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/orders",
+      "label": "查询",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/shop/orders",
+      "label": "重置",
+      "expect": "any",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/orders",
+      "label": "查看详情",
+      "expect": "url",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/profile",
+      "label": "修改密码",
+      "expect": "dialog",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/profile",
+      "label": "收货地址",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/profile",
+      "label": "新增地址",
+      "expect": "dialog",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/profile",
+      "label": "我的收藏",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/profile",
+      "label": "我的评价",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/profile",
+      "label": "我的订阅",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/profile",
+      "label": "站内消息",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/profile",
+      "label": "个人资料",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/after-sales",
+      "label": "刷新",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/shop/after-sales",
+      "label": "查看进度",
+      "expect": "url",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/shop/after-sales/AS202610311929496871",
+      "label": "查看订单",
+      "expect": "url",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/merchant/overview",
+      "label": "刷新数据",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=3"
+    },
+    {
+      "page": "/merchant/menu",
+      "label": "刷新",
+      "expect": "network",
+      "status": "SKIP",
+      "detail": "button not present"
+    },
+    {
+      "page": "/merchant/ai",
+      "label": "AI 写回复",
+      "expect": "dialog",
+      "status": "SKIP",
+      "detail": "button not present"
+    },
+    {
+      "page": "/merchant/customers",
+      "label": "新客",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/merchant/customers",
+      "label": "全部顾客",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/merchant/orders",
+      "label": "查询",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/merchant/orders",
+      "label": "重置",
+      "expect": "any",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/merchant/after-sales",
+      "label": "查询",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/merchant/after-sales",
+      "label": "重置",
+      "expect": "any",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/merchant/products",
+      "label": "新增商品",
+      "expect": "url",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/merchant/products",
+      "label": "编辑",
+      "expect": "url",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/merchant/products/new",
+      "label": "新增 SKU",
+      "expect": "count",
+      "status": "PASS",
+      "detail": "1 -> 2"
+    },
+    {
+      "page": "/merchant/products/new",
+      "label": "返回商品管理",
+      "expect": "url",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/merchant/inventory",
+      "label": "搜索",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/merchant/inventory",
+      "label": "调整库存",
+      "expect": "dialog",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/merchant/reviews",
+      "label": "回复评价",
+      "expect": "dialog",
+      "status": "SKIP",
+      "detail": "button not present"
+    },
+    {
+      "page": "/merchant/shop",
+      "label": "重新读取",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/merchant/products/9/edit",
+      "label": "返回商品管理",
+      "expect": "url",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/accounts",
+      "label": "商家账号",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/accounts",
+      "label": "查询",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/admin/accounts",
+      "label": "刷新",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/admin/accounts",
+      "label": "新增商家",
+      "expect": "dialog",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/accounts",
+      "label": "重置密码",
+      "expect": "dialog",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/accounts",
+      "label": "禁用账号",
+      "expect": "dialog",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/accounts",
+      "label": "消费者账号",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/catalog",
+      "label": "新增分类",
+      "expect": "dialog",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/catalog",
+      "label": "编辑",
+      "expect": "dialog",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/catalog",
+      "label": "商品监管",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/catalog",
+      "label": "查询",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/admin/catalog",
+      "label": "强制下架",
+      "expect": "dialog",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/catalog",
+      "label": "一级分类",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/orders",
+      "label": "全量售后",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/orders",
+      "label": "查询",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/admin/orders",
+      "label": "刷新",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/admin/orders",
+      "label": "查看",
+      "expect": "dialog",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/orders",
+      "label": "全量订单",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/reviews",
+      "label": "查询",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/admin/reviews",
+      "label": "刷新",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/admin/reviews",
+      "label": "隐藏评价",
+      "expect": "dialog",
+      "status": "SKIP",
+      "detail": "button not present"
+    },
+    {
+      "page": "/admin/reviews",
+      "label": "举报处理",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/reviews",
+      "label": "刷新",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/admin/reviews",
+      "label": "全量评价",
+      "expect": "active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "page": "/admin/insights",
+      "label": "刷新数据",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/admin/insights",
+      "label": "查询",
+      "expect": "network",
+      "status": "PASS",
+      "detail": "api requests=1"
+    },
+    {
+      "page": "/admin/insights",
+      "label": "导出 CSV",
+      "expect": "download",
+      "status": "PASS",
+      "detail": ""
+    }
+  ]
+}

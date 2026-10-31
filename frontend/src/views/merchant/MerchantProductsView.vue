@@ -130,7 +130,7 @@ async function toggleStatus(product: MerchantProductSummary) {
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
         <el-button plain @click="search">搜索</el-button>
-        <el-button text :loading="loading" @click="load">
+        <el-button text :loading="loading" aria-label="刷新" @click="load">
           <el-icon><Refresh /></el-icon>
         </el-button>
       </div>

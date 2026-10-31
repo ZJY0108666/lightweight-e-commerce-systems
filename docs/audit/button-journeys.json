@@ -1,0 +1,54 @@
+{
+  "baseUrl": "http://127.0.0.1:5173",
+  "channel": "msedge",
+  "checks": 9,
+  "pass": 9,
+  "fail": 0,
+  "results": [
+    {
+      "name": "页头搜索跳转商品列表",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "我的订单分页下一页/上一页",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "地址新增→删除",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "商品收藏→取消收藏",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "店铺设置保存（原值）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "今日菜单保存（原值）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "工作台快捷入口跳转",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "404 返回登录",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "登录页游客先逛逛",
+      "status": "PASS",
+      "detail": ""
+    }
+  ]
+}

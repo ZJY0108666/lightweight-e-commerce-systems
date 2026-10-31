@@ -131,7 +131,7 @@ async function save() {
           <el-icon><Dish /></el-icon>
           保存菜单
         </el-button>
-        <el-button text :loading="loading" @click="load">
+        <el-button text :loading="loading" aria-label="刷新" @click="load">
           <el-icon><Refresh /></el-icon>
         </el-button>
       </div>

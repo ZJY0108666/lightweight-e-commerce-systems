@@ -280,7 +280,7 @@ async function exportLogs() {
             :clearable="false"
             style="width: 250px"
           />
-          <el-button text :loading="trendLoading" @click="loadTrends">
+          <el-button text :loading="trendLoading" aria-label="刷新趋势" @click="loadTrends">
             <el-icon><Refresh /></el-icon>
           </el-button>
         </div>
@@ -394,7 +394,7 @@ async function exportLogs() {
             <el-icon><Download /></el-icon>
             导出 CSV
           </el-button>
-          <el-button text :loading="logsLoading" @click="loadLogs">
+          <el-button text :loading="logsLoading" aria-label="刷新日志" @click="loadLogs">
             <el-icon><Refresh /></el-icon>
           </el-button>
         </div>
@@ -465,7 +465,7 @@ async function exportLogs() {
             style="width: 250px"
           />
           <el-button plain @click="searchAudits">查询</el-button>
-          <el-button text :loading="auditsLoading" @click="loadAudits">
+          <el-button text :loading="auditsLoading" aria-label="刷新登录审计" @click="loadAudits">
             <el-icon><Refresh /></el-icon>
           </el-button>
         </div>

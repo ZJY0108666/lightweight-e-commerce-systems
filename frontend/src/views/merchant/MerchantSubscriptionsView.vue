@@ -72,7 +72,7 @@ async function load() {
           :clearable="false"
           style="width: 150px"
         />
-        <el-button text :loading="loading" @click="load">
+        <el-button text :loading="loading" aria-label="刷新" @click="load">
           <el-icon><Refresh /></el-icon>
         </el-button>
       </div>

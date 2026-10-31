@@ -32,3 +32,9 @@ Thumbs.db
 
 # Local MySQL backups
 backups/
+
+# Local Claude session data / worktrees
+.claude/
+
+# Generated audit screenshots (JSON reports are committed)
+docs/audit/*.png
