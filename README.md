@@ -129,7 +129,7 @@ npm run dev
 
 ## M4 已完成的非功能与验收
 
-- **MySQL 切库**：`db/schema.sql` + `db/seed.sql`（18 表、干净演示数据）；`application-mysql.yml` 固定 8081、`ddl-auto=validate`；MySQL 8081 上 m1/m2/m3 三条 UI 冒烟全部通过
+- **MySQL 切库**：`db/schema.sql` + `db/seed.sql`（19 表、干净演示数据；M5.6 新增 `login_audits`）；`application-mysql.yml` 固定 8081、`ddl-auto=validate`；MySQL 8081 上 m1/m2/m3 三条 UI 冒烟全部通过
 - **RBAC 与数据范围**：消费者本人、商家本店、管理员全量只读+治理；跨用户/跨店 404，管理员交易写接口 403/不存在
 - **幂等/并发**：重复下单/支付/售后/评价/回复/举报有测试；50 并发实测读 p95 **135ms**、写 p95 **352ms / 250ms**，库存 10 只成功 10 笔、最终 0 不为负
 - **响应式**：28 个页面组合走查 1366×768 / 1920×1080 / 375×812，横向溢出 0，控制台错误 0，首屏 p95 **205ms**
@@ -220,6 +220,7 @@ npm run layout:check      # 1366/1920/375 响应式走查，结果 docs/m4/layou
 - [x] M5 演示与交付（一键启动、演示脚本、两次彩排、离线兜底、提交打包）
 - [x] M5.4 体验补强（登录过期跳转、支付倒计时、商家/管理员改密、库存筛选、未读徽标、日志筛选导出）
 - [x] M5.5 批次 B（商家经营概览、订单/售后筛选、我的评价、商品价格/有货筛选、管理员重置密码）
+- [x] M5.6 批次 C（登录锁定/审计、会话失效、平台趋势、前端拆包、CI、Docker Compose、OpenAPI、Vitest）
 
 ## M5.4 体验补强（2026-10-31）
 
@@ -241,11 +242,35 @@ npm run layout:check      # 1366/1920/375 响应式走查，结果 docs/m4/layou
 - 管理端账号管理支持重置消费者/商家密码，操作写入日志；日志动作筛选新增“重置密码”。
 - 新增批次 B 集成测试后，后端测试共 54 项。
 
+## M5.6 批次 C（2026-10-31）
+
+- 登录安全：同一用户名连续失败 5 次锁定 5 分钟；登录成功/失败均写入 `login_audits`，管理端“数据 / 日志”可按账号、结果、日期筛选查看。
+- 密码策略统一为 8—30 位且必须同时包含字母和数字（注册、改密、创建商家、管理员重置）。
+- 会话安全：修改密码或管理员重置密码后，目标账号已有会话在下一次请求时立即 `401`，前端统一回到登录页。
+- 平台趋势：管理端新增近 7 天（可自定义，最多 90 天）逐日订单/成交/新增用户/售后趋势与热销商品 TOP5。
+- 前端拆包：`element-plus`、`vue` 全家桶、`axios` 拆为独立缓存 chunk，业务入口从约 878KB 降到约 13KB。
+- OpenAPI：启动后端后访问 `http://127.0.0.1:8081/swagger-ui/index.html` 查看 Swagger UI，JSON 契约为 `/v3/api-docs`。
+- 前端单测：Vitest 覆盖密码策略与角色首页路由，共 9 项。
+- CI：`.github/workflows/ci.yml` 跑后端测试 + 前端构建/单测；本地等价脚本 `scripts/verify-local.sh`。
+- Docker Compose：`docker-compose.yml` 起 MySQL 8.4 + 后端 + Nginx 前端，首次启动自动导入 schema/seed。
+- 后端测试共 59 项。
+- 未纳入本批：Flyway（继续以 `db/schema.sql` 为唯一建表来源，避免与现有演示库迁移路径冲突）。
+
+### Docker Compose 一键部署（可选）
+
+```bash
+cp .env.example .env          # 按需修改数据库密码
+docker compose up -d --build
+# 浏览器访问 http://127.0.0.1:8091/
+```
+
+后端 API 在 `http://127.0.0.1:8081`，MySQL 映射到宿主机 `3307`。首次启动 MySQL 会执行 `db/schema.sql` + `db/seed.sql`；需要重置演示数据时执行 `docker compose down -v && docker compose up -d`。
+
 ## 数据库说明
 
 开发默认 H2 文件库（`backend/data/ecdb`），JPA `ddl-auto=update` 自动建表，`DataInitializer` 写入演示店铺、分类、8 个商品、演示账号和默认地址。
 
-**M4 起 MySQL 为验收库**：`db/schema.sql` 管 18 张表，`db/seed.sql` 管干净演示数据；`application-mysql.yml` 与 `application-local.yml` 均为 `ddl-auto=validate`，端口 8081。建号与导入步骤见 `db/README.md`。
+**M4 起 MySQL 为验收库**：`db/schema.sql` 管 19 张表（18 张业务表 + `login_audits`），`db/seed.sql` 管干净演示数据；`application-mysql.yml` 与 `application-local.yml` 均为 `ddl-auto=validate`，端口 8081。建号与导入步骤见 `db/README.md`。
 
 ```bat
 deploy\reset-demo-mysql.bat     :: schema + seed（root 密码提示）
@@ -254,7 +279,7 @@ deploy\backup-mysql.bat         :: 备份到 backups/
 deploy\restore-mysql.bat backups\xxx.sql
 ```
 
-MySQL 8081 实测：schema 18 表、seed 3 用户/8 商品/12 SKU；`smoke:m1/m2/m3` 全通过；备份 16,010B/0.08s，恢复 0.25s。详见 `docs/m4/acceptance.md`。
+MySQL 8081 实测：schema 19 表、seed 3 用户/8 商品/12 SKU；`smoke:m1/m2/m3` 全通过；备份 16,010B/0.08s，恢复 0.25s。详见 `docs/m4/acceptance.md`。
 
 ## 需求口径
 

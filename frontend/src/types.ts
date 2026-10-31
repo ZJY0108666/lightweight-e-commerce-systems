@@ -500,3 +500,39 @@ export interface OperationLog {
   reason: string | null
   createdAt: string
 }
+
+export interface AdminDailyTrend {
+  date: string
+  orders: number
+  revenueCents: number
+  newUsers: number
+  afterSales: number
+}
+
+export interface AdminTopProduct {
+  title: string
+  quantity: number
+  revenueCents: number
+}
+
+export interface AdminTrend {
+  from: string
+  to: string
+  totalOrders: number
+  revenueCents: number
+  newUsers: number
+  totalAfterSales: number
+  daily: AdminDailyTrend[]
+  topProducts: AdminTopProduct[]
+}
+
+export interface LoginAudit {
+  id: number
+  username: string
+  userId: number | null
+  success: boolean
+  ip: string | null
+  userAgent: string | null
+  failureReason: string | null
+  createdAt: string
+}

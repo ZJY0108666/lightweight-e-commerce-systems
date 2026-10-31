@@ -4,8 +4,10 @@ import type {
   AdminOverview,
   AdminProduct,
   AdminUser,
+  AdminTrend,
   AfterSale,
   ApiEnvelope,
+  LoginAudit,
   OperationLog,
   Order,
   PageResult,
@@ -163,4 +165,26 @@ export async function exportOperationLogs(params: {
 }): Promise<Blob> {
   const response = await http.get('/admin/logs/export', { params, responseType: 'blob' })
   return response.data
+}
+
+export async function fetchAdminTrends(params: {
+  from?: string
+  to?: string
+}): Promise<AdminTrend> {
+  const response = await http.get<ApiEnvelope<AdminTrend>>('/admin/trends', { params })
+  return response.data.data
+}
+
+export async function fetchLoginAudits(params: {
+  username?: string
+  success?: boolean
+  from?: string
+  to?: string
+  page?: number
+  size?: number
+}): Promise<PageResult<LoginAudit>> {
+  const response = await http.get<ApiEnvelope<PageResult<LoginAudit>>>('/admin/login-audits', {
+    params,
+  })
+  return response.data.data
 }

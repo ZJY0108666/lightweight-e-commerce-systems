@@ -37,18 +37,27 @@ public class AccountStatusFilter extends OncePerRequestFilter {
         if (authentication != null && authentication.getPrincipal() instanceof EcUserPrincipal principal) {
             User user = userRepository.findById(principal.getId()).orElse(null);
             if (user == null || user.getStatus() != UserStatus.ACTIVE) {
-                SecurityContextHolder.clearContext();
-                HttpSession session = request.getSession(false);
-                if (session != null) {
-                    session.invalidate();
-                }
-                response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                response.setContentType("application/json;charset=UTF-8");
-                objectMapper.writeValue(response.getWriter(),
-                        ApiResponse.error(HttpStatus.UNAUTHORIZED.value(), "账号已被禁用，请联系管理员"));
+                reject(request, response, "账号已被禁用，请联系管理员");
+                return;
+            }
+            if (!user.getPasswordHash().equals(principal.getPassword())) {
+                reject(request, response, "密码已变更，请重新登录");
                 return;
             }
         }
         filterChain.doFilter(request, response);
+    }
+
+    private void reject(HttpServletRequest request, HttpServletResponse response, String message)
+            throws IOException {
+        SecurityContextHolder.clearContext();
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        response.setStatus(HttpStatus.UNAUTHORIZED.value());
+        response.setContentType("application/json;charset=UTF-8");
+        objectMapper.writeValue(response.getWriter(),
+                ApiResponse.error(HttpStatus.UNAUTHORIZED.value(), message));
     }
 }

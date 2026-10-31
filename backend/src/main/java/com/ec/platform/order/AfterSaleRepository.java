@@ -45,6 +45,9 @@ public interface AfterSaleRepository extends JpaRepository<AfterSale, Long> {
     List<AfterSale> findTop100ByStatusAndReshipRemindAtBeforeAndReshipRemindedFalse(
             AfterSaleStatus status, LocalDateTime time);
 
+    List<AfterSale> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(
+            LocalDateTime from, LocalDateTime to);
+
     long countByShopIdAndStatusIn(Long shopId, Collection<AfterSaleStatus> statuses);
 
     long countByStatus(AfterSaleStatus status);

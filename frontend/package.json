@@ -11,7 +11,8 @@
     "smoke:m2": "node e2e/m2-smoke.mjs",
     "smoke:m3": "node e2e/m3-smoke.mjs",
     "concurrency": "node e2e/concurrency.mjs",
-    "layout:check": "node e2e/layout-check.mjs"
+    "layout:check": "node e2e/layout-check.mjs",
+    "test:unit": "vitest run"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
@@ -28,6 +29,7 @@
     "playwright-core": "^1.64.1",
     "typescript": "~6.0.3",
     "vite": "^8.3.5",
+    "vitest": "^5.0.5",
     "vue-tsc": "^3.3.13"
   }
 }

@@ -40,6 +40,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findTop100ByStatusAndAutoConfirmDeadlineBefore(OrderStatus status, LocalDateTime time);
 
+    List<Order> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(
+            LocalDateTime from, LocalDateTime to);
+
     long countByShopId(Long shopId);
 
     long countByShopIdAndStatus(Long shopId, OrderStatus status);

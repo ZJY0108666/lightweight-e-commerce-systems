@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { changePassword } from '../api/profile'
+import { useAuthStore } from '../stores/auth'
+import { passwordError } from '../utils/password'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
+const router = useRouter()
+const auth = useAuthStore()
 
 const form = reactive({
   oldPassword: '',
@@ -33,8 +38,9 @@ async function submit() {
     ElMessage.warning('请填写旧密码和新密码')
     return
   }
-  if (form.newPassword.length < 6) {
-    ElMessage.warning('新密码至少 6 位')
+  const pwdError = passwordError(form.newPassword)
+  if (pwdError) {
+    ElMessage.warning(pwdError)
     return
   }
   if (form.oldPassword === form.newPassword) {
@@ -49,8 +55,10 @@ async function submit() {
   submitting.value = true
   try {
     await changePassword(form.oldPassword, form.newPassword)
-    ElMessage.success('密码已修改，下次登录请使用新密码')
+    ElMessage.success('密码已修改，请使用新密码重新登录')
     close()
+    await auth.logout()
+    await router.replace({ name: 'login' })
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '修改密码失败')
   } finally {
@@ -82,7 +90,7 @@ async function submit() {
           type="password"
           show-password
           autocomplete="new-password"
-          placeholder="6—30 位"
+          placeholder="8—30 位，含字母和数字"
         />
       </el-form-item>
       <el-form-item label="确认新密码">

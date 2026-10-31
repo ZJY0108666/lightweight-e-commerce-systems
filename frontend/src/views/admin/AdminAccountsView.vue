@@ -10,6 +10,7 @@ import {
 } from '../../api/admin'
 import type { AdminUser } from '../../types'
 import { formatDateTime } from '../../utils/format'
+import { passwordError } from '../../utils/password'
 
 type RoleTab = 'CONSUMER' | 'MERCHANT'
 
@@ -125,8 +126,9 @@ async function submitReset() {
     ElMessage.warning('请填写新密码')
     return
   }
-  if (resetForm.newPassword.length < 6) {
-    ElMessage.warning('新密码至少 6 位')
+  const pwdError = passwordError(resetForm.newPassword)
+  if (pwdError) {
+    ElMessage.warning(pwdError)
     return
   }
   if (resetForm.newPassword !== resetForm.confirm) {
@@ -136,7 +138,7 @@ async function submitReset() {
   resetting.value = true
   try {
     await resetAdminUserPassword(resetTarget.value.id, resetForm.newPassword)
-    ElMessage.success('密码已重置，请通知用户使用新密码登录')
+    ElMessage.success('密码已重置，旧会话已失效；请通知用户使用新密码登录')
     resetDialogVisible.value = false
     await load()
   } catch (error) {
@@ -157,6 +159,11 @@ function openCreateMerchant() {
 async function submitCreateMerchant() {
   if (!createForm.username.trim() || !createForm.password || !createForm.nickname.trim()) {
     ElMessage.warning('用户名、密码和昵称不能为空')
+    return
+  }
+  const pwdError = passwordError(createForm.password)
+  if (pwdError) {
+    ElMessage.warning(pwdError)
     return
   }
   creating.value = true
@@ -327,7 +334,7 @@ async function submitCreateMerchant() {
         <strong>{{ resetTarget.roleLabel }}</strong>
       </div>
       <el-form label-position="top">
-        <el-form-item label="新密码（6—30 位）">
+        <el-form-item label="新密码（8—30 位，含字母和数字）">
           <el-input
             v-model="resetForm.newPassword"
             type="password"
@@ -361,7 +368,7 @@ async function submitCreateMerchant() {
         <el-form-item label="用户名（4—20 位字母/数字/下划线）">
           <el-input v-model="createForm.username" maxlength="20" />
         </el-form-item>
-        <el-form-item label="初始密码（6—30 位）">
+        <el-form-item label="初始密码（8—30 位，含字母和数字）">
           <el-input v-model="createForm.password" type="password" show-password maxlength="30" />
         </el-form-item>
         <el-form-item label="昵称">

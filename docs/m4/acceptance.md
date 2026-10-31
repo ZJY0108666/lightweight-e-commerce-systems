@@ -48,7 +48,7 @@
 |---|---|
 | 备份旧 `ec_platform` | 16,010 B，0.08s |
 | 恢复到临时库 | 0.25s；11 表、1 订单、8 商品一致 |
-| M4 新库 | 18 表；schema + seed 导入 0.45s + 0.07s |
+| M4 新库 | 18 表（M5.6 新增 `login_audits` 后共 19 表）；schema + seed 导入 0.45s + 0.07s |
 | 恢复后清理 | 临时库已删除；旧库已被 M4 schema/seed 重置（备份保留在桌面） |
 
 - 一键重置：`deploy\reset-demo-mysql.bat`（H2 仍用 `deploy\reset-demo.bat`）。
@@ -73,7 +73,7 @@
 
 ## 6. MySQL 切库验收
 
-- 表结构：18 张表（`users/shops/categories/spus/skus/favorites/cart_items/addresses/orders/order_items/payments/after_sales/reviews/review_replies/review_reports/messages/stock_logs/operation_logs`）。
+- 表结构：18 张业务表（`users/shops/categories/spus/skus/favorites/cart_items/addresses/orders/order_items/payments/after_sales/reviews/review_replies/review_reports/messages/stock_logs/operation_logs`）；M5.6 新增 `login_audits`，共 19 表。
 - seed：3 个演示账号、1 个店铺、5 个分类、8 个商品、12 个 SKU、1 个默认地址；业务数据为空。
 - `application-mysql.yml`：端口 8081、`ddl-auto=validate`；启动成功，`/api/health` 3 秒内 200。
 - 全链路：MySQL 8081 上 `smoke:m1`、`smoke:m2`、`smoke:m3` 全部通过（购物→售后→评价/举报/后台）。

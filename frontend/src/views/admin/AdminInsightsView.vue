@@ -2,8 +2,14 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Download, Refresh } from '@element-plus/icons-vue'
-import { exportOperationLogs, fetchAdminOverview, fetchOperationLogs } from '../../api/admin'
-import type { AdminOverview, OperationLog } from '../../types'
+import {
+  exportOperationLogs,
+  fetchAdminOverview,
+  fetchAdminTrends,
+  fetchLoginAudits,
+  fetchOperationLogs,
+} from '../../api/admin'
+import type { AdminOverview, AdminTrend, LoginAudit, OperationLog } from '../../types'
 import {
   afterSaleStatusLabels,
   formatDateTime,
@@ -14,6 +20,32 @@ import {
 const overview = ref<AdminOverview | null>(null)
 const loading = ref(false)
 
+function isoDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+const trendEnd = new Date()
+const trendStart = new Date(trendEnd)
+trendStart.setDate(trendEnd.getDate() - 6)
+const trendRange = ref<[string, string]>([isoDate(trendStart), isoDate(trendEnd)])
+const trend = ref<AdminTrend | null>(null)
+const trendLoading = ref(false)
+
+const trendMaxOrders = computed(() =>
+  Math.max(1, ...(trend.value?.daily.map((day) => day.orders) ?? [0])),
+)
+
+function barHeight(orders: number): string {
+  return `${Math.max(4, Math.round((orders / trendMaxOrders.value) * 100))}%`
+}
+
+function chartDateLabel(date: string): string {
+  return date.slice(5)
+}
+
 const action = ref('')
 const dateRange = ref<[string, string] | null>(null)
 const page = ref(1)
@@ -22,6 +54,15 @@ const logs = ref<OperationLog[]>([])
 const logsLoading = ref(false)
 const exporting = ref(false)
 const PAGE_SIZE = 20
+
+const auditUsername = ref('')
+const auditResult = ref<'' | 'true' | 'false'>('')
+const auditRange = ref<[string, string] | null>(null)
+const auditPage = ref(1)
+const auditTotal = ref(0)
+const audits = ref<LoginAudit[]>([])
+const auditsLoading = ref(false)
+const AUDIT_PAGE_SIZE = 10
 
 const actionOptions = [
   { value: '', label: '全部治理动作' },
@@ -63,12 +104,23 @@ const afterSaleDistribution = computed(() => {
 
 onMounted(() => {
   loadOverview()
+  loadTrends()
   loadLogs()
+  loadAudits()
+})
+
+watch(trendRange, () => {
+  loadTrends()
 })
 
 watch([action, dateRange], () => {
   page.value = 1
   loadLogs()
+})
+
+watch([auditResult, auditRange], () => {
+  auditPage.value = 1
+  loadAudits()
 })
 
 async function loadOverview() {
@@ -79,6 +131,20 @@ async function loadOverview() {
     ElMessage.error(error instanceof Error ? error.message : '平台数据加载失败')
   } finally {
     loading.value = false
+  }
+}
+
+async function loadTrends() {
+  trendLoading.value = true
+  try {
+    trend.value = await fetchAdminTrends({
+      from: trendRange.value?.[0],
+      to: trendRange.value?.[1],
+    })
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '经营趋势加载失败')
+  } finally {
+    trendLoading.value = false
   }
 }
 
@@ -104,6 +170,36 @@ async function loadLogs() {
 function changeLogPage(next: number) {
   page.value = next
   loadLogs()
+}
+
+async function loadAudits() {
+  auditsLoading.value = true
+  try {
+    const result = await fetchLoginAudits({
+      username: auditUsername.value.trim() || undefined,
+      success: auditResult.value === '' ? undefined : auditResult.value === 'true',
+      from: auditRange.value?.[0],
+      to: auditRange.value?.[1],
+      page: auditPage.value,
+      size: AUDIT_PAGE_SIZE,
+    })
+    audits.value = result.items
+    auditTotal.value = result.total
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '登录审计加载失败')
+  } finally {
+    auditsLoading.value = false
+  }
+}
+
+function searchAudits() {
+  auditPage.value = 1
+  loadAudits()
+}
+
+function changeAuditPage(next: number) {
+  auditPage.value = next
+  loadAudits()
 }
 
 async function exportLogs() {
@@ -165,6 +261,67 @@ async function exportLogs() {
         <strong>{{ overview.totalReviews }} / {{ overview.pendingReports }}</strong>
         <small>已隐藏评价 {{ overview.hiddenReviews }} 条</small>
       </article>
+    </section>
+
+    <section class="panel" v-loading="trendLoading">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">BUSINESS TREND</p>
+          <h2>经营趋势</h2>
+        </div>
+        <div class="log-tools">
+          <el-date-picker
+            v-model="trendRange"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            :clearable="false"
+            style="width: 250px"
+          />
+          <el-button text :loading="trendLoading" @click="loadTrends">
+            <el-icon><Refresh /></el-icon>
+          </el-button>
+        </div>
+      </div>
+
+      <template v-if="trend">
+        <div class="trend-summary">
+          <div><span>订单</span><strong>{{ trend.totalOrders }}</strong></div>
+          <div><span>成交金额</span><strong>{{ formatPrice(trend.revenueCents) }}</strong></div>
+          <div><span>新增用户</span><strong>{{ trend.newUsers }}</strong></div>
+          <div><span>售后单</span><strong>{{ trend.totalAfterSales }}</strong></div>
+        </div>
+
+        <div class="trend-grid">
+          <div class="trend-chart">
+            <div
+              v-for="day in trend.daily"
+              :key="day.date"
+              class="trend-col"
+              :title="`${day.date}：订单 ${day.orders} · 成交 ${formatPrice(day.revenueCents)} · 新增用户 ${day.newUsers} · 售后 ${day.afterSales}`"
+            >
+              <span class="trend-value">{{ day.orders }}</span>
+              <div class="trend-bar-wrap">
+                <div class="trend-bar" :style="{ height: barHeight(day.orders) }"></div>
+              </div>
+              <span class="trend-date">{{ chartDateLabel(day.date) }}</span>
+            </div>
+          </div>
+
+          <div class="top-products">
+            <h3>热销商品 TOP5</h3>
+            <el-empty v-if="trend.topProducts.length === 0" description="区间内暂无成交" :image-size="60" />
+            <ol v-else>
+              <li v-for="item in trend.topProducts" :key="item.title">
+                <span>{{ item.title }}</span>
+                <em>{{ item.quantity }} 件 · {{ formatPrice(item.revenueCents) }}</em>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </template>
     </section>
 
     <div class="distribution-grid">
@@ -277,6 +434,76 @@ async function exportLogs() {
         />
       </div>
     </section>
+
+    <section class="panel" v-loading="auditsLoading">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">LOGIN AUDIT</p>
+          <h2>登录审计</h2>
+        </div>
+        <div class="log-tools">
+          <el-input
+            v-model="auditUsername"
+            placeholder="搜索用户名"
+            clearable
+            style="width: 180px"
+            @keyup.enter="searchAudits"
+            @clear="searchAudits"
+          />
+          <el-select v-model="auditResult" style="width: 130px">
+            <el-option label="全部结果" value="" />
+            <el-option label="成功" value="true" />
+            <el-option label="失败" value="false" />
+          </el-select>
+          <el-date-picker
+            v-model="auditRange"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            style="width: 250px"
+          />
+          <el-button plain @click="searchAudits">查询</el-button>
+          <el-button text :loading="auditsLoading" @click="loadAudits">
+            <el-icon><Refresh /></el-icon>
+          </el-button>
+        </div>
+      </div>
+
+      <el-empty v-if="!auditsLoading && audits.length === 0" description="暂无登录记录" />
+      <el-table v-else :data="audits" row-key="id" size="small">
+        <el-table-column label="时间" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+        </el-table-column>
+        <el-table-column prop="username" label="账号" min-width="140" />
+        <el-table-column label="结果" width="90">
+          <template #default="{ row }">
+            <el-tag :type="row.success ? 'success' : 'danger'" size="small" effect="plain">
+              {{ row.success ? '成功' : '失败' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="失败原因" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.failureReason || '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="ip" label="IP" width="140" />
+        <el-table-column label="User-Agent" min-width="220" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.userAgent || '—' }}</template>
+        </el-table-column>
+      </el-table>
+
+      <div v-if="auditTotal > AUDIT_PAGE_SIZE" class="pagination">
+        <el-pagination
+          background
+          layout="prev, pager, next"
+          :page-size="AUDIT_PAGE_SIZE"
+          :total="auditTotal"
+          :current-page="auditPage"
+          @current-change="changeAuditPage"
+        />
+      </div>
+    </section>
   </div>
 </template>
 
@@ -343,6 +570,111 @@ async function exportLogs() {
 .stat small {
   font-size: 10px;
   color: #9a9587;
+}
+
+.trend-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.trend-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background: #fbfaf6;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.trend-summary span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.trend-summary strong {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.trend-grid {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr;
+  gap: 18px;
+}
+
+.trend-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 200px;
+  padding: 12px 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.trend-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 180px;
+}
+
+.trend-value {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.trend-bar-wrap {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 28px;
+  height: 140px;
+}
+
+.trend-bar {
+  width: 100%;
+  min-height: 3px;
+  background: linear-gradient(180deg, var(--brand), #7fb3a2);
+  border-radius: 5px 5px 0 0;
+  transition: height 0.3s ease;
+}
+
+.trend-date {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.top-products h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.top-products ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+
+.top-products li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.top-products em {
+  font-style: normal;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .distribution-grid {
@@ -451,8 +783,13 @@ async function exportLogs() {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .distribution-grid {
+  .distribution-grid,
+  .trend-grid {
     grid-template-columns: 1fr;
+  }
+
+  .trend-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -462,7 +799,8 @@ async function exportLogs() {
     flex-direction: column;
   }
 
-  .stat-grid {
+  .stat-grid,
+  .trend-summary {
     grid-template-columns: 1fr;
   }
 

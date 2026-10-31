@@ -25,6 +25,8 @@ public class SpaForwardFilter extends OncePerRequestFilter {
                 && !path.startsWith("/api/")
                 && !path.startsWith("/h2-console")
                 && !path.startsWith("/uploads/")
+                && !path.startsWith("/v3/")
+                && !path.startsWith("/swagger-ui")
                 && !"/error".equals(path);
         if (pageRequest) {
             request.getRequestDispatcher("/index.html").forward(request, response);

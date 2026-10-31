@@ -13,6 +13,7 @@ import { fetchMyReviews } from '../../api/review'
 import { useAuthStore } from '../../stores/auth'
 import type { Address, ProductSummary, Profile, Review } from '../../types'
 import { formatDateTime } from '../../utils/format'
+import { passwordError } from '../../utils/password'
 
 type TabKey = 'profile' | 'addresses' | 'favorites' | 'messages' | 'reviews'
 
@@ -117,6 +118,11 @@ async function submitPassword() {
     ElMessage.warning('请填写旧密码和新密码')
     return
   }
+  const pwdError = passwordError(passwordForm.newPassword)
+  if (pwdError) {
+    ElMessage.warning(pwdError)
+    return
+  }
   if (passwordForm.newPassword !== passwordForm.confirm) {
     ElMessage.warning('两次输入的新密码不一致')
     return
@@ -124,8 +130,10 @@ async function submitPassword() {
   changingPassword.value = true
   try {
     await changePassword(passwordForm.oldPassword, passwordForm.newPassword)
-    ElMessage.success('密码已修改，下次登录请使用新密码')
+    ElMessage.success('密码已修改，请使用新密码重新登录')
     passwordDialogVisible.value = false
+    await auth.logout()
+    await router.replace({ name: 'login' })
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '修改密码失败')
   } finally {

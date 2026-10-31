@@ -22,6 +22,9 @@ server:
         same-site: lax
 
 ec:
+  auth:
+    max-login-failures: 5
+    lock-minutes: 5
   order:
     pay-timeout-minutes: 30
     auto-confirm-minutes: 10080

@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Lock, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
+import { passwordError } from '../utils/password'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -56,8 +57,9 @@ async function handleRegister() {
     registerError.value = '请填写用户名、昵称和密码'
     return
   }
-  if (registerForm.password.length < 6) {
-    registerError.value = '密码至少 6 位'
+  const pwdError = passwordError(registerForm.password)
+  if (pwdError) {
+    registerError.value = pwdError
     return
   }
   if (registerForm.password !== registerForm.confirm) {
@@ -188,7 +190,7 @@ function goShop() {
         </div>
         <div class="field">
           <span class="field-label">密码</span>
-          <el-input v-model="registerForm.password" type="password" size="large" show-password placeholder="至少 6 位" />
+          <el-input v-model="registerForm.password" type="password" size="large" show-password placeholder="8—30 位，含字母和数字" />
         </div>
         <div class="field">
           <span class="field-label">确认密码</span>

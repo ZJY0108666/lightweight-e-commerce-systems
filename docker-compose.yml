@@ -1,0 +1,54 @@
+name: ec-platform
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ec_root_2026}
+      MYSQL_DATABASE: ec_platform
+      MYSQL_USER: ${MYSQL_USER:-ec_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ec_app_2026}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      EC_DB_URL: jdbc:mysql://mysql:3306/ec_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      EC_DB_USER: ${MYSQL_USER:-ec_app}
+      EC_DB_PASSWORD: ${MYSQL_PASSWORD:-ec_app_2026}
+      TZ: Asia/Shanghai
+    volumes:
+      - ec-uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+
+  web:
+    build:
+      context: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "8091:80"
+
+volumes:
+  mysql-data:
+  ec-uploads:

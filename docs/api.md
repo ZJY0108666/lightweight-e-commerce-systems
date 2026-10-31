@@ -1,9 +1,10 @@
-# API 契约 v0.6（M1—M5.5）
+# API 契约 v0.7（M1—M5.6）
 
 - Base URL：`/api`
 - 请求/响应：`application/json; charset=UTF-8`
 - 认证：服务端 Session，浏览器自动携带 `JSESSIONID`；前端请求必须 `withCredentials`
 - 金额：全部为**整数分**（`priceCents`、`totalCents`、`subtotalCents`），前端负责格式化
+- OpenAPI：启动后访问 `/swagger-ui/index.html`，JSON 契约在 `/v3/api-docs`
 - 统一响应：
 
 ```json
@@ -74,7 +75,7 @@ Query：
 ```
 
 - `username`：4—20 位字母/数字/下划线
-- `password`：6—30 位
+- `password`：8—30 位，必须同时包含字母和数字
 - `phone`：可选
 - 注册成功自动登录，返回 `AuthUserDto`；重复用户名返回 `409`
 
@@ -97,7 +98,8 @@ Query：
 }
 ```
 
-失败：`401`（用户名/密码错误、账号禁用）。
+失败：`401`（用户名/密码错误、账号禁用）；同一用户名连续失败 5 次后锁定 5 分钟，锁定期间返回 `429`。
+每次登录成功/失败都会写入登录审计（账号、结果、原因、IP、User-Agent、时间）。
 
 ### GET `/api/auth/me`
 
@@ -113,6 +115,7 @@ Query：
 |---|---|---|
 | GET | `/api/profile` | 昵称、脱敏手机号、角色 |
 | PUT | `/api/profile` | 请求 `{ "nickname": "新昵称" }` |
+| PUT | `/api/profile/password` | 任意已登录角色：`{ oldPassword, newPassword }`；新密码需 8—30 位且含字母数字；修改后旧会话立即失效 |
 | PUT | `/api/profile/password` | `{ "oldPassword": "...", "newPassword": "..." }` |
 
 ## 4. 收货地址（CONSUMER）
@@ -209,10 +212,11 @@ Query：
 | HTTP | 场景 |
 |---:|---|
 | 400 | 参数错误、状态不允许、库存不足、重复/非法操作 |
-| 401 | 未登录、会话失效、用户名密码错误、账号禁用 |
+| 401 | 未登录、会话失效、密码已变更、用户名密码错误、账号禁用 |
 | 403 | 角色不匹配、越权访问 |
 | 404 | 商品/订单/地址不存在，或不属于当前用户 |
 | 409 | 用户名已存在 |
+| 429 | 登录失败次数过多，账号临时锁定 |
 | 500 | 未预期异常 |
 
 ## 10. 售后（CONSUMER）
@@ -489,7 +493,7 @@ Query：
 |---|---|---|
 | GET | `/api/admin/accounts?role=CONSUMER\|MERCHANT&keyword=&status=ACTIVE\|DISABLED&page=1&size=10` | 消费者/商家账号 |
 | POST | `/api/admin/accounts/{id}/status` | `{ "status": "ACTIVE\|DISABLED", "reason": "..." }` |
-| POST | `/api/admin/accounts/{id}/reset-password` | 重置消费者/商家密码：`{ "newPassword": "..." }`，写操作日志 |
+| POST | `/api/admin/accounts/{id}/reset-password` | 重置消费者/商家密码：`{ "newPassword": "..." }`（8—30 位含字母数字），写操作日志，目标账号旧会话立即失效 |
 | POST | `/api/admin/accounts/merchants` | 创建商家：`{ username, password, nickname, phone? }` |
 
 - 管理员账号不在治理范围（404）；禁用后已登录会话立即失效（401）
@@ -523,8 +527,10 @@ Query：
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/admin/overview` | 账号、商品、订单/售后状态分布、评价/举报、成交金额聚合 |
+| GET | `/api/admin/trends?from=YYYY-MM-DD&to=YYYY-MM-DD` | 经营趋势：逐日订单/成交/新增用户/售后、区间汇总、热销商品 TOP5；默认近 7 天，最多 90 天 |
 | GET | `/api/admin/logs?action=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=1&size=20` | 治理动作日志，只读；对象/操作者/原因/时间；`from`/`to` 按创建日期闭区间 |
 | GET | `/api/admin/logs/export?action=&from=&to=` | 按当前筛选导出 CSV（UTF-8 BOM，最多 5000 条） |
+| GET | `/api/admin/login-audits?username=&success=true\|false&from=&to=&page=1&size=20` | 登录审计：账号、结果、失败原因、IP、User-Agent、时间 |
 
 治理动作：禁用账号、恢复账号、重置密码、创建商家、新增/编辑分类、强制下架/恢复商品、隐藏评价、处理举报。日志不可删除或修改。
 
@@ -534,3 +540,4 @@ Query：
 - `OrderItemDto` 增加 `id`（订单明细 ID，评价用）、`reviewed`
 - `ProductDetail` 增加 `averageRating`、`reviewCount`
 - 新增 `ReviewDto`、`ProductReviewsDto`、`ReportDto`、`MessageDto`、`MerchantProduct*`、`MerchantInventoryDto`、`StockLogDto`、`AdminUserDto`、`AdminCategoryDto`、`AdminProductDto`、`AdminOverviewDto`、`OperationLogDto`
+- M5.4—M5.6 新增 `LoginAuditDto`、`AdminTrendDto`（含 `AdminDailyTrendDto`、`AdminTopProductDto`）；订单/售后/商品/库存/日志接口增加筛选参数；密码策略统一为 8—30 位含字母与数字

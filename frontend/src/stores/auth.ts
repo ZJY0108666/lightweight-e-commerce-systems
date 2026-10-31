@@ -55,6 +55,8 @@ export const useAuthStore = defineStore('auth', () => {
   async function logout(): Promise<void> {
     try {
       await logoutApi()
+    } catch {
+      // 会话可能已因改密/禁用而失效，本地状态仍需清理
     } finally {
       user.value = null
       initialized.value = true

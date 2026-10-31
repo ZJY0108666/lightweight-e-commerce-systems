@@ -10,7 +10,8 @@ public record RegisterRequest(
         String username,
 
         @NotBlank(message = "密码不能为空")
-        @Size(min = 6, max = 30, message = "密码长度需为 6—30 位")
+        @Size(min = 8, max = 30, message = "密码长度需为 8—30 位")
+        @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).+$", message = "密码需同时包含字母和数字")
         String password,
 
         @NotBlank(message = "昵称不能为空")

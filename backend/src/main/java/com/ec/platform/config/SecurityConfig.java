@@ -81,7 +81,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/health", "/api/auth/login", "/api/auth/register",
-                                "/h2-console/**", "/error").permitAll()
+                                "/h2-console/**", "/error", "/v3/api-docs/**",
+                                "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**",
                                 "/favicon.ico", "/favicon.svg", "/icons.svg",
                                 "/products/**", "/uploads/**").permitAll()

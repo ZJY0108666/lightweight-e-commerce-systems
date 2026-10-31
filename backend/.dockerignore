@@ -1,0 +1,7 @@
+target
+uploads
+data
+src/main/resources/application-local.yml
+.git
+.idea
+*.log

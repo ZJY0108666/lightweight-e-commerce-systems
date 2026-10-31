@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
 
+import java.time.LocalDate;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -46,6 +47,32 @@ class MBatchIntegrationTest extends M3TestSupport {
                 .path("data").path("total").asLong());
         assertEquals(0, getJson("/api/after-sales?from=2099-01-01&to=2099-12-31", consumer)
                 .path("data").path("total").asLong());
+    }
+
+    @Test
+    void adminTrendsAggregateDailyOrdersRevenueUsersAndAfterSales() throws Exception {
+        MockHttpSession consumer = login("consumer", "Consumer@123");
+        MockHttpSession merchant = login("merchant", "Merchant@123");
+        MockHttpSession admin = login("admin", "Admin@123");
+        long addressId = addressId(consumer);
+        String orderNo = createPaidOrder(consumer, addressId, mainSkuId(), "trend");
+        postOk("/api/orders/" + orderNo + "/after-sales",
+                Map.of("type", "ONLY_REFUND", "reason", "趋势统计验证"), consumer);
+
+        String today = LocalDate.now().toString();
+        JsonNode trend = getJson("/api/admin/trends?from=" + today + "&to=" + today, admin).path("data");
+        assertEquals(today, trend.path("from").asText());
+        assertEquals(1, trend.path("daily").size());
+        assertTrue(trend.path("totalOrders").asLong() >= 1);
+        assertTrue(trend.path("revenueCents").asLong() > 0);
+        assertTrue(trend.path("totalAfterSales").asLong() >= 1);
+        assertTrue(trend.path("topProducts").size() >= 1);
+
+        JsonNode defaultTrend = getJson("/api/admin/trends", admin).path("data");
+        assertEquals(7, defaultTrend.path("daily").size());
+        assertEquals(400, getResult("/api/admin/trends?from=2099-12-31&to=2099-01-01", admin)
+                .getResponse().getStatus());
+        assertEquals(403, getResult("/api/admin/trends", consumer).getResponse().getStatus());
     }
 
     @Test
@@ -103,18 +130,30 @@ class MBatchIntegrationTest extends M3TestSupport {
     }
 
     @Test
-    void adminCanResetConsumerPassword() throws Exception {
+    void adminCanResetConsumerPasswordAndOldSessionIsInvalidated() throws Exception {
         String username = "mbpass" + System.nanoTime() % 100000;
         Registered target = register(username);
         MockHttpSession admin = login("admin", "Admin@123");
 
         postOk("/api/admin/accounts/" + target.id() + "/reset-password",
                 Map.of("newPassword", "NewPass@123"), admin);
-        login(username, "NewPass@123");
+        assertEquals(401, getResult("/api/messages", target.session()).getResponse().getStatus());
+        MockHttpSession targetNewSession = login(username, "NewPass@123");
 
         assertEquals(403, postJson("/api/admin/accounts/" + target.id() + "/reset-password",
-                Map.of("newPassword", "OtherPass@123"), target.session()).getResponse().getStatus());
+                Map.of("newPassword", "OtherPass@123"), targetNewSession).getResponse().getStatus());
         assertEquals(400, postJson("/api/admin/accounts/" + target.id() + "/reset-password",
                 Map.of("newPassword", "123"), admin).getResponse().getStatus());
+    }
+
+    @Test
+    void selfPasswordChangeInvalidatesExistingSession() throws Exception {
+        String username = "mbself" + System.nanoTime() % 100000;
+        Registered target = register(username);
+
+        putOk("/api/profile/password",
+                Map.of("oldPassword", "Passw0rd!", "newPassword", "NewSelf@123"), target.session());
+        assertEquals(401, getResult("/api/messages", target.session()).getResponse().getStatus());
+        login(username, "NewSelf@123");
     }
 }
