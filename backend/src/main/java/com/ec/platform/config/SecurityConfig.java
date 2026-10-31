@@ -87,7 +87,7 @@ public class SecurityConfig {
                                 "/favicon.ico", "/favicon.svg", "/icons.svg",
                                 "/products/**", "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/shop",
-                                "/api/products", "/api/products/**").permitAll()
+                                "/api/products", "/api/products/**", "/api/daily-menu").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/**").permitAll()
                         .anyRequest().authenticated())

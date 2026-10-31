@@ -30,6 +30,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     Page<Order> findByShopIdOrderByCreatedAtDesc(Long shopId, Pageable pageable);
 
+    List<Order> findByShopId(Long shopId);
+
     Page<Order> findByShopIdAndStatusOrderByCreatedAtDesc(Long shopId, OrderStatus status, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -42,6 +44,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(
             LocalDateTime from, LocalDateTime to);
+
+    List<Order> findByShopIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(
+            Long shopId, LocalDateTime from, LocalDateTime to);
 
     long countByShopId(Long shopId);
 

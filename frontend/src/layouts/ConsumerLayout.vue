@@ -44,6 +44,8 @@ async function handleCommand(command: string) {
     await router.push({ name: 'shop-after-sales' })
   } else if (command === 'reviews') {
     await router.push({ name: 'shop-profile', query: { tab: 'reviews' } })
+  } else if (command === 'subscriptions') {
+    await router.push({ name: 'shop-profile', query: { tab: 'subscriptions' } })
   } else if (command === 'messages') {
     await router.push({ name: 'shop-profile', query: { tab: 'messages' } })
   } else if (command === 'logout') {
@@ -78,6 +80,7 @@ watch(
 
         <nav class="main-nav">
           <RouterLink to="/shop">首页</RouterLink>
+          <RouterLink to="/shop/menu">今日菜单</RouterLink>
           <RouterLink to="/shop/products">全部商品</RouterLink>
         </nav>
 
@@ -115,6 +118,7 @@ watch(
                 <el-dropdown-item command="orders">我的订单</el-dropdown-item>
                 <el-dropdown-item command="after-sales">我的售后</el-dropdown-item>
                 <el-dropdown-item command="reviews">我的评价</el-dropdown-item>
+                <el-dropdown-item command="subscriptions">我的订阅</el-dropdown-item>
                 <el-dropdown-item command="messages">
                   站内消息{{ unread > 0 ? `（${unread}）` : '' }}
                 </el-dropdown-item>

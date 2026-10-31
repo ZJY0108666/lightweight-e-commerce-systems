@@ -129,7 +129,7 @@ npm run dev
 
 ## M4 已完成的非功能与验收
 
-- **MySQL 切库**：`db/schema.sql` + `db/seed.sql`（19 表、干净演示数据；M5.6 新增 `login_audits`）；`application-mysql.yml` 固定 8081、`ddl-auto=validate`；MySQL 8081 上 m1/m2/m3 三条 UI 冒烟全部通过
+- **MySQL 切库**：`db/schema.sql` + `db/seed.sql`（22 表、干净演示数据；M5.6 新增 `login_audits`，M6 新增菜单/订阅 3 表）；`application-mysql.yml` 固定 8081、`ddl-auto=validate`；MySQL 8081 上 m1/m2/m3 三条 UI 冒烟全部通过
 - **RBAC 与数据范围**：消费者本人、商家本店、管理员全量只读+治理；跨用户/跨店 404，管理员交易写接口 403/不存在
 - **幂等/并发**：重复下单/支付/售后/评价/回复/举报有测试；50 并发实测读 p95 **135ms**、写 p95 **352ms / 250ms**，库存 10 只成功 10 笔、最终 0 不为负
 - **响应式**：28 个页面组合走查 1366×768 / 1920×1080 / 375×812，横向溢出 0，控制台错误 0，首屏 p95 **205ms**
@@ -221,6 +221,7 @@ npm run layout:check      # 1366/1920/375 响应式走查，结果 docs/m4/layou
 - [x] M5.4 体验补强（登录过期跳转、支付倒计时、商家/管理员改密、库存筛选、未读徽标、日志筛选导出）
 - [x] M5.5 批次 B（商家经营概览、订单/售后筛选、我的评价、商品价格/有货筛选、管理员重置密码）
 - [x] M5.6 批次 C（登录锁定/审计、会话失效、平台趋势、前端拆包、CI、Docker Compose、OpenAPI、Vitest）
+- [x] M6 产品化 MVP（今日菜单限量/截单、营养与目标筛选、午餐订阅、AI 店长、顾客分层提醒）
 
 ## M5.4 体验补强（2026-10-31）
 
@@ -266,11 +267,34 @@ docker compose up -d --build
 
 后端 API 在 `http://127.0.0.1:8081`，MySQL 映射到宿主机 `3307`。首次启动 MySQL 会执行 `db/schema.sql` + `db/seed.sql`；需要重置演示数据时执行 `docker compose down -v && docker compose up -d`。
 
+## M6 产品化 MVP（2026-10-31）
+
+从“课程电商”向“独立轻食小店经营系统”推进的一版 MVP：
+
+- **今日菜单**：商家每天选择 6—8 款在售商品、设置份数/截单时间/自提说明并发布；消费者首页与 `/shop/menu` 显示剩余份数、截单倒计时和营养标签；支付成功时原子扣减菜单份数，售罄后禁止继续下单。
+- **营养与目标**：SPU 增加热量、蛋白质、碳水、脂肪、过敏原、饮食标签（高蛋白/低卡/素食/无麸质/无乳制品）与目标标签（减脂/增肌/均衡）；商品列表可按目标/饮食筛选，详情页展示营养卡，商家编辑页可维护。
+- **午餐订阅（预约自提 MVP）**：消费者从今日菜单订阅商品、取餐日、自提时段与份数；可暂停/恢复/取消；商家“订阅备餐”按日期汇总总份数、分时段和分商品备餐量。当前为预约制、线下结算，不自动扣款。
+- **AI 店长**：基于订单、菜单、库存、评价生成经营简报、备货建议、热销 TOP5、低分评价优先回复和今日菜单海报文案；可对评价生成回复草稿。未配置大模型时使用规则洞察；设置 `EC_AI_ENABLED=true`、`EC_AI_API_KEY`、`EC_AI_BASE_URL`、`EC_AI_MODEL` 后调用 OpenAI 兼容接口润色。
+- **顾客运营**：按订单自动分新客/常客/沉睡客/高价值，支持选择顾客或一键唤醒沉睡客，发送站内“今日菜单已更新”提醒。
+- 新增后端集成测试后，后端测试共 **63 项**；前端 Vitest 共 **15 项**；`smoke:m1/m2/m3` 全过。
+
+### AI 店长配置（可选）
+
+```bash
+# 例：DeepSeek / 其他 OpenAI 兼容服务
+EC_AI_ENABLED=true
+EC_AI_API_KEY=your-key
+EC_AI_BASE_URL=https://api.deepseek.com
+EC_AI_MODEL=deepseek-chat
+```
+
+不配置也能使用规则版经营简报、备货建议和回复模板；不会把密钥暴露到前端。
+
 ## 数据库说明
 
 开发默认 H2 文件库（`backend/data/ecdb`），JPA `ddl-auto=update` 自动建表，`DataInitializer` 写入演示店铺、分类、8 个商品、演示账号和默认地址。
 
-**M4 起 MySQL 为验收库**：`db/schema.sql` 管 19 张表（18 张业务表 + `login_audits`），`db/seed.sql` 管干净演示数据；`application-mysql.yml` 与 `application-local.yml` 均为 `ddl-auto=validate`，端口 8081。建号与导入步骤见 `db/README.md`。
+**M4 起 MySQL 为验收库**：`db/schema.sql` 管 22 张表（18 张业务表 + `login_audits` + 今日菜单 2 表 + 午餐订阅表），`db/seed.sql` 管干净演示数据；`application-mysql.yml` 与 `application-local.yml` 均为 `ddl-auto=validate`，端口 8081。建号与导入步骤见 `db/README.md`。
 
 ```bat
 deploy\reset-demo-mysql.bat     :: schema + seed（root 密码提示）
@@ -279,7 +303,7 @@ deploy\backup-mysql.bat         :: 备份到 backups/
 deploy\restore-mysql.bat backups\xxx.sql
 ```
 
-MySQL 8081 实测：schema 19 表、seed 3 用户/8 商品/12 SKU；`smoke:m1/m2/m3` 全通过；备份 16,010B/0.08s，恢复 0.25s。详见 `docs/m4/acceptance.md`。
+MySQL 8081 实测：schema 22 表、seed 3 用户/8 商品/12 SKU/今日菜单 6 款；`smoke:m1/m2/m3` 全通过；备份 16,010B/0.08s，恢复 0.25s。详见 `docs/m4/acceptance.md`。
 
 ## 需求口径
 

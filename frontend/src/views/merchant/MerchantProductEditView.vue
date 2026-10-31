@@ -11,6 +11,7 @@ import {
 } from '../../api/merchantCatalog'
 import { fetchCategories } from '../../api/catalog'
 import type { Category, SaveSkuPayload, SpuStatus } from '../../types'
+import { dietOptions, goalOptions, splitTags } from '../../utils/food'
 
 interface SkuForm {
   id?: number
@@ -37,6 +38,13 @@ const form = reactive({
   description: '',
   categoryId: null as number | null,
   mainImage: '',
+  calories: 0,
+  proteinGrams: 0,
+  carbsGrams: 0,
+  fatGrams: 0,
+  allergens: '',
+  dietTags: [] as string[],
+  goalTags: [] as string[],
   status: 'ON_SALE' as Extract<SpuStatus, 'ON_SALE' | 'OFF_SALE'>,
 })
 const skus = ref<SkuForm[]>([])
@@ -74,6 +82,13 @@ async function load() {
       form.description = product.description ?? ''
       form.categoryId = product.categoryId
       form.mainImage = product.mainImage
+      form.calories = product.calories
+      form.proteinGrams = product.proteinGrams
+      form.carbsGrams = product.carbsGrams
+      form.fatGrams = product.fatGrams
+      form.allergens = product.allergens ?? ''
+      form.dietTags = splitTags(product.dietTags)
+      form.goalTags = splitTags(product.goalTags)
       form.status = product.status === 'FORCED_OFF' ? 'OFF_SALE' : product.status
       forcedReason.value = product.forceOffReason ?? ''
       if (!categories.value.some((category) => category.id === product.categoryId)) {
@@ -94,6 +109,13 @@ async function load() {
       form.description = ''
       form.categoryId = categories.value[0]?.id ?? null
       form.mainImage = imagePresets[0]
+      form.calories = 0
+      form.proteinGrams = 0
+      form.carbsGrams = 0
+      form.fatGrams = 0
+      form.allergens = ''
+      form.dietTags = []
+      form.goalTags = []
       form.status = 'ON_SALE'
       skus.value = [{ name: '标准份', priceYuan: '', stock: 0, active: true }]
     }
@@ -200,6 +222,13 @@ async function submit() {
       description: form.description.trim(),
       categoryId: form.categoryId,
       mainImage: form.mainImage,
+      calories: form.calories,
+      proteinGrams: form.proteinGrams,
+      carbsGrams: form.carbsGrams,
+      fatGrams: form.fatGrams,
+      allergens: form.allergens.trim(),
+      dietTags: form.dietTags.join(','),
+      goalTags: form.goalTags.join(','),
       status: forcedReason.value ? ('FORCED_OFF' as const) : form.status,
       skus: payloadSkus,
     }
@@ -272,6 +301,39 @@ async function submit() {
         </div>
         <el-form-item label="商品介绍">
           <el-input v-model="form.description" type="textarea" :rows="3" maxlength="2000" show-word-limit />
+        </el-form-item>
+      </el-form>
+    </section>
+
+    <section class="panel">
+      <h2>营养与食用标签</h2>
+      <el-form label-position="top" class="base-form">
+        <div class="form-grid">
+          <el-form-item label="热量（kcal）">
+            <el-input-number v-model="form.calories" :min="0" :max="5000" controls-position="right" />
+          </el-form-item>
+          <el-form-item label="蛋白质（g）">
+            <el-input-number v-model="form.proteinGrams" :min="0" :max="500" controls-position="right" />
+          </el-form-item>
+          <el-form-item label="碳水（g）">
+            <el-input-number v-model="form.carbsGrams" :min="0" :max="500" controls-position="right" />
+          </el-form-item>
+          <el-form-item label="脂肪（g）">
+            <el-input-number v-model="form.fatGrams" :min="0" :max="500" controls-position="right" />
+          </el-form-item>
+        </div>
+        <el-form-item label="饮食标签">
+          <el-select v-model="form.dietTags" multiple placeholder="选择饮食标签" style="width: 100%">
+            <el-option v-for="option in dietOptions" :key="option.value" :label="option.label" :value="option.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="适用目标">
+          <el-select v-model="form.goalTags" multiple placeholder="选择适用目标" style="width: 100%">
+            <el-option v-for="option in goalOptions" :key="option.value" :label="option.label" :value="option.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="过敏原（逗号分隔，可留空）">
+          <el-input v-model="form.allergens" maxlength="200" placeholder="例如：麸质,乳制品,坚果" />
         </el-form-item>
       </el-form>
     </section>

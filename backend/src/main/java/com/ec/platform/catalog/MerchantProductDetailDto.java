@@ -15,6 +15,13 @@ public record MerchantProductDetailDto(
         String statusLabel,
         String forceOffReason,
         LocalDateTime createdAt,
+        int calories,
+        int proteinGrams,
+        int carbsGrams,
+        int fatGrams,
+        String allergens,
+        String dietTags,
+        String goalTags,
         List<MerchantSkuDto> skus
 ) {
 }

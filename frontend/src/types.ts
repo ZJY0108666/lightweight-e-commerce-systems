@@ -65,6 +65,10 @@ export interface ProductSummary {
   valid: boolean
   categoryId: number
   categoryName: string
+  calories: number
+  proteinGrams: number
+  dietTags: string | null
+  goalTags: string | null
 }
 
 export interface ProductDetail {
@@ -82,6 +86,13 @@ export interface ProductDetail {
   skus: SkuInfo[]
   averageRating: number
   reviewCount: number
+  calories: number
+  proteinGrams: number
+  carbsGrams: number
+  fatGrams: number
+  allergens: string | null
+  dietTags: string | null
+  goalTags: string | null
 }
 
 export interface CartItem {
@@ -358,6 +369,13 @@ export interface MerchantProductDetail {
   statusLabel: string
   forceOffReason: string | null
   createdAt: string
+  calories: number
+  proteinGrams: number
+  carbsGrams: number
+  fatGrams: number
+  allergens: string | null
+  dietTags: string | null
+  goalTags: string | null
   skus: MerchantSku[]
 }
 
@@ -375,6 +393,13 @@ export interface SaveProductPayload {
   description?: string
   categoryId: number
   mainImage: string
+  calories?: number
+  proteinGrams?: number
+  carbsGrams?: number
+  fatGrams?: number
+  allergens?: string
+  dietTags?: string
+  goalTags?: string
   status?: SpuStatus
   skus: SaveSkuPayload[]
 }
@@ -524,6 +549,180 @@ export interface AdminTrend {
   totalAfterSales: number
   daily: AdminDailyTrend[]
   topProducts: AdminTopProduct[]
+}
+
+export interface DailyMenuItem {
+  spuId: number
+  title: string
+  subtitle: string | null
+  mainImage: string
+  priceCents: number
+  defaultSkuId: number | null
+  calories: number
+  proteinGrams: number
+  dietTags: string | null
+  goalTags: string | null
+  quota: number
+  soldCount: number
+  remaining: number
+  soldOut: boolean
+  totalStock: number
+}
+
+export interface DailyMenu {
+  date: string
+  cutoffAt: string | null
+  pickupNote: string | null
+  published: boolean
+  cutoffPassed: boolean
+  items: DailyMenuItem[]
+}
+
+export interface MerchantDailyMenuItem {
+  id: number
+  spuId: number
+  title: string
+  mainImage: string
+  priceCents: number
+  quota: number
+  soldCount: number
+  remaining: number
+  sortOrder: number
+}
+
+export interface DailyMenuCandidate {
+  spuId: number
+  title: string
+  mainImage: string
+  priceCents: number
+  calories: number
+  proteinGrams: number
+  dietTags: string | null
+  goalTags: string | null
+  totalStock: number
+  selected: boolean
+  quota: number
+}
+
+export interface MerchantDailyMenu {
+  date: string
+  cutoffAt: string
+  pickupNote: string | null
+  published: boolean
+  items: MerchantDailyMenuItem[]
+  candidates: DailyMenuCandidate[]
+}
+
+export type SubscriptionStatus = 'ACTIVE' | 'PAUSED' | 'CANCELLED'
+
+export interface Subscription {
+  id: number
+  spuId: number
+  spuTitle: string
+  pickupSlot: string
+  weekdays: string[]
+  startDate: string
+  quantity: number
+  status: SubscriptionStatus
+  statusLabel: string
+  createdAt: string
+}
+
+export interface MerchantSubscription {
+  id: number
+  userNickname: string
+  userPhone: string
+  spuId: number
+  spuTitle: string
+  pickupSlot: string
+  weekdays: string[]
+  startDate: string
+  quantity: number
+  status: SubscriptionStatus
+  statusLabel: string
+}
+
+export interface MerchantSubscriptionList {
+  date: string
+  totalPortions: number
+  subscriptions: MerchantSubscription[]
+}
+
+export type CustomerSegment = 'NEW' | 'REGULAR' | 'DORMANT' | 'VIP'
+
+export interface CustomerSegmentItem {
+  userId: number
+  nickname: string
+  phone: string
+  orderCount: number
+  totalSpentCents: number
+  lastOrderAt: string
+  daysSinceLastOrder: number
+  segment: CustomerSegment
+  segmentLabel: string
+}
+
+export interface CustomerSegmentList {
+  counts: Record<CustomerSegment, number>
+  customers: CustomerSegmentItem[]
+}
+
+export interface AiPrepSuggestion {
+  spuId: number
+  title: string
+  avgDailyPortions: number
+  subscriptionPortions: number
+  suggestedPortions: number
+  quota: number
+  soldToday: number
+  remaining: number
+}
+
+export interface AiTopItem {
+  title: string
+  quantity: number
+  revenueCents: number
+}
+
+export interface AiReviewInsight {
+  id: number
+  spuTitle: string
+  rating: number
+  content: string
+  createdAt: string
+}
+
+export interface AiDailyBrief {
+  date: string
+  todayOrders: number
+  todayRevenueCents: number
+  yesterdayOrders: number
+  yesterdayRevenueCents: number
+  menuItems: number
+  soldPortions: number
+  subscriptionPortions: number
+  lowStockCount: number
+  negativeReviews: number
+  averageRating: number
+  prepSuggestions: AiPrepSuggestion[]
+  topItems: AiTopItem[]
+  priorityReviews: AiReviewInsight[]
+  summary: string
+  aiPolished: boolean
+}
+
+export interface AiReviewReply {
+  reviewId: number
+  draft: string
+  aiPolished: boolean
+}
+
+export interface AiPoster {
+  date: string
+  title: string
+  lines: string[]
+  copyText: string
+  aiPolished: boolean
 }
 
 export interface LoginAudit {

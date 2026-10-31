@@ -2,6 +2,7 @@
 import { RouterLink } from 'vue-router'
 import type { ProductSummary } from '../types'
 import { formatPrice } from '../utils/format'
+import { dietLabels, goalLabels } from '../utils/food'
 
 defineProps<{ product: ProductSummary }>()
 </script>
@@ -21,6 +22,16 @@ defineProps<{ product: ProductSummary }>()
     <div class="product-body">
       <h3>{{ product.title }}</h3>
       <p>{{ product.subtitle }}</p>
+      <div class="food-tags">
+        <span v-if="product.calories > 0" class="food-tag nutrition">{{ product.calories }} kcal</span>
+        <span v-if="product.proteinGrams > 0" class="food-tag nutrition">蛋白 {{ product.proteinGrams }}g</span>
+        <span v-for="label in goalLabels(product.goalTags).slice(0, 2)" :key="label" class="food-tag goal">
+          {{ label }}
+        </span>
+        <span v-for="label in dietLabels(product.dietTags).slice(0, 2)" :key="label" class="food-tag diet">
+          {{ label }}
+        </span>
+      </div>
       <div class="product-meta">
         <span class="price">{{ formatPrice(product.priceCents) }}<small> 起</small></span>
         <span class="stock">{{ product.totalStock > 0 ? `库存 ${product.totalStock}` : '已售罄' }}</span>
@@ -118,6 +129,37 @@ p {
   font-size: 12px;
   line-height: 1.5;
   color: var(--muted);
+}
+
+.food-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 18px;
+}
+
+.food-tag {
+  padding: 2px 6px;
+  font-size: 9px;
+  line-height: 1.4;
+  color: var(--muted);
+  background: #f2efe7;
+  border-radius: 999px;
+}
+
+.food-tag.nutrition {
+  color: var(--brand);
+  background: #e8f1ee;
+}
+
+.food-tag.goal {
+  color: #9a5b22;
+  background: #f7eadb;
+}
+
+.food-tag.diet {
+  color: #4f6b3f;
+  background: #edf3e5;
 }
 
 .product-meta {

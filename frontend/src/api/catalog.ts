@@ -18,6 +18,8 @@ export async function fetchProducts(params: {
   minPriceCents?: number
   maxPriceCents?: number
   inStock?: boolean
+  goal?: string
+  dietTag?: string
   page?: number
   size?: number
 }): Promise<PageResult<ProductSummary>> {

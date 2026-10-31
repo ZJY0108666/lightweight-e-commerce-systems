@@ -49,6 +49,8 @@ public class CatalogService {
                                                       Long minPriceCents,
                                                       Long maxPriceCents,
                                                       Boolean inStock,
+                                                      String goal,
+                                                      String dietTag,
                                                       int page,
                                                       int size) {
         if ((minPriceCents != null && minPriceCents < 0)
@@ -68,11 +70,14 @@ public class CatalogService {
             products = spuRepository.searchByKeyword(SpuStatus.ON_SALE, normalizedKeyword, categoryId);
         }
 
-        if (minPriceCents != null || maxPriceCents != null || Boolean.TRUE.equals(inStock)) {
+        if (minPriceCents != null || maxPriceCents != null || Boolean.TRUE.equals(inStock)
+                || hasText(goal) || hasText(dietTag)) {
             products = new ArrayList<>(products.stream()
                     .filter(spu -> minPriceCents == null || minPrice(spu) >= minPriceCents)
                     .filter(spu -> maxPriceCents == null || minPrice(spu) <= maxPriceCents)
                     .filter(spu -> !Boolean.TRUE.equals(inStock) || totalStock(spu) > 0)
+                    .filter(spu -> matchesTag(spu.getGoalTags(), goal))
+                    .filter(spu -> matchesTag(spu.getDietTags(), dietTag))
                     .toList());
         }
 
@@ -117,7 +122,14 @@ public class CatalogService {
                 totalStock(spu) <= 0,
                 skus,
                 average == null ? 0.0 : Math.round(average * 10) / 10.0,
-                reviewCount
+                reviewCount,
+                spu.getCalories(),
+                spu.getProteinGrams(),
+                spu.getCarbsGrams(),
+                spu.getFatGrams(),
+                spu.getAllergens(),
+                spu.getDietTags(),
+                spu.getGoalTags()
         );
     }
 
@@ -133,8 +145,27 @@ public class CatalogService {
                 stock <= 0,
                 spu.getStatus() == SpuStatus.ON_SALE,
                 spu.getCategory().getId(),
-                spu.getCategory().getName()
+                spu.getCategory().getName(),
+                spu.getCalories(),
+                spu.getProteinGrams(),
+                spu.getDietTags(),
+                spu.getGoalTags()
         );
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private boolean matchesTag(String csv, String tag) {
+        if (!hasText(tag)) {
+            return true;
+        }
+        if (csv == null || csv.isBlank()) {
+            return false;
+        }
+        String normalizedCsv = "," + csv.replace(" ", "").toUpperCase() + ",";
+        return normalizedCsv.contains("," + tag.trim().toUpperCase() + ",");
     }
 
     private long minPrice(Spu spu) {

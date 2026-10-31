@@ -14,6 +14,7 @@ import com.ec.platform.common.PageResult;
 import com.ec.platform.common.SecurityUtils;
 import com.ec.platform.message.MessageService;
 import com.ec.platform.message.MessageType;
+import com.ec.platform.menu.DailyMenuService;
 import com.ec.platform.state.OrderStateMachine;
 import com.ec.platform.stock.StockChangeSource;
 import com.ec.platform.stock.StockLogService;
@@ -52,6 +53,7 @@ public class OrderService {
     private final MessageService messageService;
     private final StockLogService stockLogService;
     private final OrderProperties orderProperties;
+    private final DailyMenuService dailyMenuService;
 
     public OrderService(OrderRepository orderRepository,
                         PaymentRepository paymentRepository,
@@ -61,7 +63,8 @@ public class OrderService {
                         AfterSaleRepository afterSaleRepository,
                         MessageService messageService,
                         StockLogService stockLogService,
-                        OrderProperties orderProperties) {
+                        OrderProperties orderProperties,
+                        DailyMenuService dailyMenuService) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.addressRepository = addressRepository;
@@ -71,6 +74,7 @@ public class OrderService {
         this.messageService = messageService;
         this.stockLogService = stockLogService;
         this.orderProperties = orderProperties;
+        this.dailyMenuService = dailyMenuService;
     }
 
     public OrderDto create(CreateOrderRequest request) {
@@ -127,6 +131,8 @@ public class OrderService {
             orderItems.add(orderItem);
             totalCents += subtotalCents;
         }
+
+        dailyMenuService.assertOrderable(orderItems, LocalDateTime.now());
 
         Order order = new Order();
         order.setOrderNo(generateOrderNo());
@@ -226,6 +232,8 @@ public class OrderService {
                         "订单支付扣减：" + order.getOrderNo(), SecurityUtils.currentNicknameOrSystem());
             }
         }
+
+        dailyMenuService.reserveForOrder(order);
 
         OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.PENDING_SHIPMENT);
         LocalDateTime now = LocalDateTime.now();

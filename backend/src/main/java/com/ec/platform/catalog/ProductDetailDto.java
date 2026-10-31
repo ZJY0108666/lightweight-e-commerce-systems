@@ -16,6 +16,13 @@ public record ProductDetailDto(
         boolean soldOut,
         List<SkuDto> skus,
         double averageRating,
-        long reviewCount
+        long reviewCount,
+        int calories,
+        int proteinGrams,
+        int carbsGrams,
+        int fatGrams,
+        String allergens,
+        String dietTags,
+        String goalTags
 ) {
 }

@@ -25,6 +25,13 @@ ec:
   auth:
     max-login-failures: 5
     lock-minutes: 5
+  ai:
+    # 配置 EC_AI_ENABLED=true 与 EC_AI_API_KEY 后，会调用 OpenAI 兼容接口润色；
+    # 未配置时使用规则化洞察，功能仍可用。
+    enabled: ${EC_AI_ENABLED:false}
+    base-url: ${EC_AI_BASE_URL:https://api.deepseek.com}
+    api-key: ${EC_AI_API_KEY:}
+    model: ${EC_AI_MODEL:deepseek-chat}
   order:
     pay-timeout-minutes: 30
     auto-confirm-minutes: 10080

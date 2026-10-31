@@ -11,6 +11,7 @@ import { useAuthStore } from '../../stores/auth'
 import { useCartStore } from '../../stores/cart'
 import type { ProductDetail, ProductReviews, Review, SkuInfo } from '../../types'
 import { formatDateTime, formatPrice } from '../../utils/format'
+import { dietLabels, goalLabels, splitTags } from '../../utils/food'
 
 const route = useRoute()
 const router = useRouter()
@@ -270,6 +271,30 @@ function changeQuantity(value: number | undefined) {
           <h2>商品介绍</h2>
         </div>
         <p>{{ product.description }}</p>
+      </section>
+
+      <section class="nutrition-card">
+        <div>
+          <p class="eyebrow">NUTRITION</p>
+          <h2>营养与标签</h2>
+        </div>
+        <div class="nutrition-grid">
+          <div><span>热量</span><strong>{{ product.calories }}<small> kcal</small></strong></div>
+          <div><span>蛋白质</span><strong>{{ product.proteinGrams }}<small> g</small></strong></div>
+          <div><span>碳水</span><strong>{{ product.carbsGrams }}<small> g</small></strong></div>
+          <div><span>脂肪</span><strong>{{ product.fatGrams }}<small> g</small></strong></div>
+        </div>
+        <div class="nutrition-tags">
+          <span v-for="label in goalLabels(product.goalTags)" :key="`goal-${label}`" class="nutrition-tag goal">
+            {{ label }}
+          </span>
+          <span v-for="label in dietLabels(product.dietTags)" :key="`diet-${label}`" class="nutrition-tag diet">
+            {{ label }}
+          </span>
+          <span v-if="splitTags(product.allergens).length" class="allergen-note">
+            过敏原：{{ splitTags(product.allergens).join('、') }}
+          </span>
+        </div>
       </section>
 
       <section class="review-section">
@@ -584,6 +609,99 @@ h1 {
   font-size: 14px;
   line-height: 1.9;
   color: var(--muted);
+}
+
+.nutrition-card {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 24px;
+  padding: 26px;
+  background: rgba(255, 255, 255, 0.64);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.nutrition-card h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.nutrition-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  grid-column: 2;
+}
+
+.nutrition-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background: #fbfaf6;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.nutrition-grid span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.nutrition-grid strong {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.nutrition-grid small {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.nutrition-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  grid-column: 2;
+}
+
+.nutrition-tag {
+  padding: 4px 10px;
+  font-size: 11px;
+  border-radius: 999px;
+}
+
+.nutrition-tag.goal {
+  color: #9a5b22;
+  background: #f7eadb;
+}
+
+.nutrition-tag.diet {
+  color: #4f6b3f;
+  background: #edf3e5;
+}
+
+.allergen-note {
+  margin-left: auto;
+  font-size: 11px;
+  color: #a05b52;
+}
+
+@media (max-width: 760px) {
+  .nutrition-card {
+    grid-template-columns: 1fr;
+  }
+
+  .nutrition-grid,
+  .nutrition-tags {
+    grid-column: 1;
+  }
+
+  .nutrition-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .review-section {

@@ -40,6 +40,27 @@ public class Spu {
     @Column(name = "main_image", length = 300)
     private String mainImage;
 
+    @Column(nullable = false)
+    private int calories;
+
+    @Column(name = "protein_grams", nullable = false)
+    private int proteinGrams;
+
+    @Column(name = "carbs_grams", nullable = false)
+    private int carbsGrams;
+
+    @Column(name = "fat_grams", nullable = false)
+    private int fatGrams;
+
+    @Column(length = 200)
+    private String allergens;
+
+    @Column(name = "diet_tags", length = 200)
+    private String dietTags;
+
+    @Column(name = "goal_tags", length = 200)
+    private String goalTags;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private SpuStatus status = SpuStatus.ON_SALE;

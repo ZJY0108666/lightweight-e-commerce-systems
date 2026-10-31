@@ -16,6 +16,13 @@ public record SaveProductRequest(
         @NotNull(message = "商品分类不能为空") Long categoryId,
         @NotBlank(message = "商品主图不能为空")
         @Size(max = 300, message = "主图地址最多 300 字") String mainImage,
+        Integer calories,
+        Integer proteinGrams,
+        Integer carbsGrams,
+        Integer fatGrams,
+        @Size(max = 200, message = "过敏原最多 200 字") String allergens,
+        @Size(max = 200, message = "饮食标签最多 200 字") String dietTags,
+        @Size(max = 200, message = "目标标签最多 200 字") String goalTags,
         String status,
         @NotEmpty(message = "至少需要一个 SKU")
         @Valid List<SaveSkuRequest> skus

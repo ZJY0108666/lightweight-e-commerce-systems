@@ -30,6 +30,16 @@ public interface SkuRepository extends JpaRepository<Sku, Long> {
     @Query("""
             select s from Sku s
             where s.spu.shop.id = :shopId
+              and s.active = true
+              and s.stock <= :maxStock
+            order by s.stock asc, s.id asc
+            """)
+    List<Sku> findLowStockByShop(@Param("shopId") Long shopId,
+                                 @Param("maxStock") int maxStock);
+
+    @Query("""
+            select s from Sku s
+            where s.spu.shop.id = :shopId
               and (:keyword is null
                    or lower(s.spu.title) like lower(concat('%', :keyword, '%'))
                    or lower(s.name) like lower(concat('%', :keyword, '%')))

@@ -1,4 +1,4 @@
-# API 契约 v0.7（M1—M5.6）
+# API 契约 v0.8（M1—M6）
 
 - Base URL：`/api`
 - 请求/响应：`application/json; charset=UTF-8`
@@ -35,6 +35,8 @@ Query：
 | `minPriceCents` | 最低价（分），按商品最低规格价筛选，可空 |
 | `maxPriceCents` | 最高价（分），按商品最低规格价筛选，可空 |
 | `inStock` | `true` 时只返回至少一个有效 SKU 有库存的商品 |
+| `goal` | 目标标签：`FAT_LOSS` / `MUSCLE_GAIN` / `BALANCED`，可空 |
+| `dietTag` | 饮食标签：`HIGH_PROTEIN` / `LOW_CALORIE` / `VEGETARIAN` / `GLUTEN_FREE` / `DAIRY_FREE`，可空 |
 | `page` | 1 起 |
 | `size` | 1—50，默认 12 |
 
@@ -534,6 +536,48 @@ Query：
 
 治理动作：禁用账号、恢复账号、重置密码、创建商家、新增/编辑分类、强制下架/恢复商品、隐藏评价、处理举报。日志不可删除或修改。
 
+## 21. 今日菜单、午餐订阅与 AI 店长（M6）
+
+### 今日菜单
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/daily-menu?date=YYYY-MM-DD` | 公开今日菜单：截单时间、自提说明、每款剩余份数/售罄、默认 SKU、营养/目标标签 |
+| GET | `/api/merchant/daily-menu?date=` | 商家菜单编辑数据：已选商品、份数、已售、候选在售商品 |
+| PUT | `/api/merchant/daily-menu` | `{ date, cutoffAt, pickupNote?, published, items:[{spuId,quota,sortOrder}] }`；今日起 7 天内，最多 12 款 |
+
+支付成功时以原子更新扣减当日菜单份数；份数不足返回 `400`。菜单份数是独立于 SKU 库存的“今日限量”。
+
+### 午餐订阅（预约自提 MVP）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/subscriptions/mine` | 我的订阅 |
+| POST | `/api/subscriptions` | `{ spuId, pickupSlot, weekdays:[MON..SUN], startDate, quantity }` |
+| POST | `/api/subscriptions/{id}/pause` | 暂停 |
+| POST | `/api/subscriptions/{id}/resume` | 恢复 |
+| POST | `/api/subscriptions/{id}/cancel` | 取消 |
+| GET | `/api/merchant/subscriptions?date=` | 商家按日备餐汇总与取餐名单 |
+
+自提时段：`11:30-12:00` / `12:00-12:30` / `12:30-13:00`。当前为预约制、线下结算。
+
+### AI 店长（MERCHANT）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/merchant/ai/daily-brief?date=` | 今日/昨日订单成交、菜单已售、订阅备餐、低库存、低分评价、备货建议、热销榜、经营简报 |
+| POST | `/api/merchant/ai/review-reply` | `{ reviewId }` → 评价回复草稿 |
+| GET | `/api/merchant/ai/poster?date=` | 今日菜单海报文案 |
+
+配置 `EC_AI_ENABLED` / `EC_AI_API_KEY` / `EC_AI_BASE_URL` / `EC_AI_MODEL` 时调用 OpenAI 兼容接口润色；否则返回规则化结果，不影响功能。
+
+### 顾客运营（MERCHANT）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/merchant/customers/segments` | 按订单分层：新客/常客/沉睡客/高价值，含订单数、消费、最近下单 |
+| POST | `/api/merchant/customers/remind` | `{ userIds:[...] }`，最多 50 位，发送“今日菜单已更新”站内消息 |
+
 ## 20. M3 DTO 变更
 
 - `OrderDto` 增加 `reviewDeadline`（评价截止时间，换货按换货完成时间计算）、`userId`、`shopId`
@@ -541,3 +585,4 @@ Query：
 - `ProductDetail` 增加 `averageRating`、`reviewCount`
 - 新增 `ReviewDto`、`ProductReviewsDto`、`ReportDto`、`MessageDto`、`MerchantProduct*`、`MerchantInventoryDto`、`StockLogDto`、`AdminUserDto`、`AdminCategoryDto`、`AdminProductDto`、`AdminOverviewDto`、`OperationLogDto`
 - M5.4—M5.6 新增 `LoginAuditDto`、`AdminTrendDto`（含 `AdminDailyTrendDto`、`AdminTopProductDto`）；订单/售后/商品/库存/日志接口增加筛选参数；密码策略统一为 8—30 位含字母与数字
+- M6 的 `ProductSummaryDto/ProductDetailDto` 增加 `calories/proteinGrams/carbsGrams/fatGrams/allergens/dietTags/goalTags`；新增 `DailyMenu*`、`Subscription*`、`Ai*`、`CustomerSegment*` DTO

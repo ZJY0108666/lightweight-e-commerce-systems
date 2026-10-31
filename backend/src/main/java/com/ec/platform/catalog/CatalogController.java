@@ -34,10 +34,12 @@ public class CatalogController {
             @RequestParam(required = false) Long minPriceCents,
             @RequestParam(required = false) Long maxPriceCents,
             @RequestParam(required = false) Boolean inStock,
+            @RequestParam(required = false) String goal,
+            @RequestParam(required = false) String dietTag,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "12") int size) {
         return ApiResponse.ok(catalogService.listProducts(
-                keyword, categoryId, sort, minPriceCents, maxPriceCents, inStock, page, size));
+                keyword, categoryId, sort, minPriceCents, maxPriceCents, inStock, goal, dietTag, page, size));
     }
 
     @GetMapping("/products/{id}")

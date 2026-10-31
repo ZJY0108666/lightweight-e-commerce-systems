@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ArrowRight, CircleCheck } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import DailyMenuCard from '../../components/DailyMenuCard.vue'
 import ProductCard from '../../components/ProductCard.vue'
 import { fetchCategories, fetchProducts, fetchShop } from '../../api/catalog'
+import { fetchDailyMenu } from '../../api/menu'
 import { useAuthStore } from '../../stores/auth'
-import type { Category, ProductSummary, ShopInfo } from '../../types'
+import type { Category, DailyMenu, ProductSummary, ShopInfo } from '../../types'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -14,21 +16,29 @@ const auth = useAuthStore()
 const shop = ref<ShopInfo | null>(null)
 const categories = ref<Category[]>([])
 const products = ref<ProductSummary[]>([])
+const dailyMenu = ref<DailyMenu | null>(null)
 const loading = ref(false)
+
+const menuCutoffPassed = computed(() => {
+  if (!dailyMenu.value?.cutoffAt) return true
+  return Date.now() > new Date(dailyMenu.value.cutoffAt).getTime()
+})
 
 onMounted(load)
 
 async function load() {
   loading.value = true
   try {
-    const [shopInfo, categoryList, productPage] = await Promise.all([
+    const [shopInfo, categoryList, productPage, menu] = await Promise.all([
       fetchShop(),
       fetchCategories(),
       fetchProducts({ page: 1, size: 8 }),
+      fetchDailyMenu().catch(() => null),
     ])
     shop.value = shopInfo
     categories.value = categoryList
     products.value = productPage.items
+    dailyMenu.value = menu
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '商城加载失败')
   } finally {
@@ -86,6 +96,28 @@ function goPrimaryAction() {
           <strong>{{ products.length || 8 }} 款</strong>
           <small>小份现做 · 适合一人食</small>
         </div>
+      </div>
+    </section>
+
+    <section v-if="dailyMenu?.published && dailyMenu.items.length" class="daily-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">TODAY'S MENU</p>
+          <h2>今日限量菜单</h2>
+        </div>
+        <RouterLink to="/shop/menu" class="text-link">查看今日菜单 <el-icon><ArrowRight /></el-icon></RouterLink>
+      </div>
+      <p class="daily-note">
+        {{ dailyMenu.pickupNote || '每日限量 · 售完即止' }}
+        <span v-if="menuCutoffPassed"> · 今日已截单</span>
+      </p>
+      <div class="daily-grid">
+        <DailyMenuCard
+          v-for="item in dailyMenu.items.slice(0, 4)"
+          :key="item.spuId"
+          :item="item"
+          :cutoff-passed="menuCutoffPassed"
+        />
       </div>
     </section>
 
@@ -315,6 +347,28 @@ function goPrimaryAction() {
   color: #9a9587;
 }
 
+.daily-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.daily-section .section-heading {
+  margin-bottom: 0;
+}
+
+.daily-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.daily-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
 .section-heading {
   display: flex;
   align-items: flex-end;
@@ -426,6 +480,10 @@ function goPrimaryAction() {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .daily-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .promise-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -446,7 +504,8 @@ function goPrimaryAction() {
 }
 
 @media (max-width: 480px) {
-  .product-grid {
+  .product-grid,
+  .daily-grid {
     grid-template-columns: 1fr;
   }
 

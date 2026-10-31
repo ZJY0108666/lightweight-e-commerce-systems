@@ -10,6 +10,10 @@ public record ProductSummaryDto(
         boolean soldOut,
         boolean valid,
         Long categoryId,
-        String categoryName
+        String categoryName,
+        int calories,
+        int proteinGrams,
+        String dietTags,
+        String goalTags
 ) {
 }

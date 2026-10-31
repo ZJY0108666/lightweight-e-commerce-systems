@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import ProductCard from '../../components/ProductCard.vue'
 import { fetchCategories, fetchProducts } from '../../api/catalog'
 import type { Category, ProductSummary } from '../../types'
+import { dietOptions, goalOptions } from '../../utils/food'
 
 const route = useRoute()
 const router = useRouter()
@@ -39,6 +40,8 @@ function queryNumber(key: string): number | undefined {
 const priceMin = computed(() => queryNumber('minPrice'))
 const priceMax = computed(() => queryNumber('maxPrice'))
 const inStock = computed(() => route.query.inStock === '1')
+const goal = computed(() => (typeof route.query.goal === 'string' ? route.query.goal : ''))
+const dietTag = computed(() => (typeof route.query.dietTag === 'string' ? route.query.dietTag : ''))
 const priceMinInput = ref<number | undefined>(priceMin.value)
 const priceMaxInput = ref<number | undefined>(priceMax.value)
 
@@ -59,6 +62,8 @@ watch(
     route.query.minPrice,
     route.query.maxPrice,
     route.query.inStock,
+    route.query.goal,
+    route.query.dietTag,
     route.query.page,
   ],
   () => {
@@ -78,6 +83,8 @@ async function load() {
       minPriceCents: priceMin.value === undefined ? undefined : Math.round(priceMin.value * 100),
       maxPriceCents: priceMax.value === undefined ? undefined : Math.round(priceMax.value * 100),
       inStock: inStock.value || undefined,
+      goal: goal.value || undefined,
+      dietTag: dietTag.value || undefined,
       page: page.value,
       size: PAGE_SIZE,
     })
@@ -140,6 +147,14 @@ function toggleInStock(value: string | number | boolean) {
   updateQuery({ inStock: Boolean(value) ? '1' : undefined, page: undefined })
 }
 
+function changeGoal(value: string) {
+  updateQuery({ goal: value || undefined, page: undefined })
+}
+
+function changeDietTag(value: string) {
+  updateQuery({ dietTag: value || undefined, page: undefined })
+}
+
 function clearFilters() {
   priceMinInput.value = undefined
   priceMaxInput.value = undefined
@@ -149,6 +164,8 @@ function clearFilters() {
     minPrice: undefined,
     maxPrice: undefined,
     inStock: undefined,
+    goal: undefined,
+    dietTag: undefined,
     page: undefined,
   })
 }
@@ -226,6 +243,15 @@ function clearFilters() {
       <el-button plain size="small" @click="applyPriceFilter">应用</el-button>
       <el-divider direction="vertical" />
       <el-checkbox :model-value="inStock" @change="toggleInStock">仅看有货</el-checkbox>
+      <el-divider direction="vertical" />
+      <el-select :model-value="goal" placeholder="目标" style="width: 110px" @change="changeGoal">
+        <el-option label="全部目标" value="" />
+        <el-option v-for="option in goalOptions" :key="option.value" :label="option.label" :value="option.value" />
+      </el-select>
+      <el-select :model-value="dietTag" placeholder="饮食" style="width: 120px" @change="changeDietTag">
+        <el-option label="全部饮食" value="" />
+        <el-option v-for="option in dietOptions" :key="option.value" :label="option.label" :value="option.value" />
+      </el-select>
       <span class="filter-hint">价格按最低规格价筛选</span>
     </div>
 

@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ChatDotRound, Location, Plus, Star, User } from '@element-plus/icons-vue'
+import { Calendar, ChatDotRound, Location, Plus, Star, User } from '@element-plus/icons-vue'
 import AddressDialog from '../../components/AddressDialog.vue'
 import MessagePanel from '../../components/MessagePanel.vue'
 import ProductCard from '../../components/ProductCard.vue'
@@ -10,18 +10,25 @@ import { deleteAddress as removeAddressApi, fetchAddresses, setDefaultAddress } 
 import { fetchFavorites, removeFavorite } from '../../api/favorite'
 import { changePassword, fetchProfile, updateProfile } from '../../api/profile'
 import { fetchMyReviews } from '../../api/review'
+import {
+  cancelSubscription,
+  fetchMySubscriptions,
+  pauseSubscription,
+  resumeSubscription,
+} from '../../api/subscription'
 import { useAuthStore } from '../../stores/auth'
-import type { Address, ProductSummary, Profile, Review } from '../../types'
+import type { Address, ProductSummary, Profile, Review, Subscription } from '../../types'
 import { formatDateTime } from '../../utils/format'
 import { passwordError } from '../../utils/password'
+import { weekdayLabels } from '../../utils/weekday'
 
-type TabKey = 'profile' | 'addresses' | 'favorites' | 'messages' | 'reviews'
+type TabKey = 'profile' | 'addresses' | 'favorites' | 'messages' | 'reviews' | 'subscriptions'
 
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
 
-const tabKeys: TabKey[] = ['profile', 'addresses', 'favorites', 'messages', 'reviews']
+const tabKeys: TabKey[] = ['profile', 'addresses', 'favorites', 'messages', 'reviews', 'subscriptions']
 const activeTab = ref<TabKey>(
   tabKeys.includes(route.query.tab as TabKey) ? (route.query.tab as TabKey) : 'profile',
 )
@@ -35,6 +42,9 @@ watch(
       if (tab === 'reviews') {
         myReviewsPage.value = 1
         loadMyReviews()
+      }
+      if (tab === 'subscriptions') {
+        loadSubscriptions()
       }
     }
   },
@@ -61,10 +71,16 @@ const myReviewsPage = ref(1)
 const myReviewsLoading = ref(false)
 const REVIEW_PAGE_SIZE = 5
 
+const subscriptions = ref<Subscription[]>([])
+const subscriptionsLoading = ref(false)
+
 onMounted(async () => {
   await load()
   if (activeTab.value === 'reviews') {
     loadMyReviews()
+  }
+  if (activeTab.value === 'subscriptions') {
+    loadSubscriptions()
   }
 })
 
@@ -225,6 +241,49 @@ function changeReviewPage(next: number) {
   loadMyReviews()
 }
 
+async function loadSubscriptions() {
+  subscriptionsLoading.value = true
+  try {
+    subscriptions.value = await fetchMySubscriptions()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '订阅加载失败')
+  } finally {
+    subscriptionsLoading.value = false
+  }
+}
+
+async function toggleSubscription(subscription: Subscription) {
+  try {
+    if (subscription.status === 'ACTIVE') {
+      await pauseSubscription(subscription.id)
+      ElMessage.success('订阅已暂停')
+    } else if (subscription.status === 'PAUSED') {
+      await resumeSubscription(subscription.id)
+      ElMessage.success('订阅已恢复')
+    }
+    await loadSubscriptions()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '操作失败')
+  }
+}
+
+async function stopSubscription(subscription: Subscription) {
+  try {
+    await ElMessageBox.confirm('取消后订阅不可恢复，确定取消吗？', '取消订阅', {
+      type: 'warning',
+      confirmButtonText: '取消订阅',
+      cancelButtonText: '保留',
+    })
+    await cancelSubscription(subscription.id)
+    ElMessage.success('订阅已取消')
+    await loadSubscriptions()
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error(error instanceof Error ? error.message : '取消失败')
+    }
+  }
+}
+
 function switchTab(tab: TabKey) {
   activeTab.value = tab
   if (tab === 'favorites') {
@@ -233,6 +292,9 @@ function switchTab(tab: TabKey) {
   if (tab === 'reviews') {
     myReviewsPage.value = 1
     loadMyReviews()
+  }
+  if (tab === 'subscriptions') {
+    loadSubscriptions()
   }
 }
 </script>
@@ -263,6 +325,10 @@ function switchTab(tab: TabKey) {
       <button type="button" :class="{ active: activeTab === 'reviews' }" @click="switchTab('reviews')">
         <el-icon><ChatDotRound /></el-icon>
         我的评价
+      </button>
+      <button type="button" :class="{ active: activeTab === 'subscriptions' }" @click="switchTab('subscriptions')">
+        <el-icon><Calendar /></el-icon>
+        我的订阅
       </button>
       <button type="button" :class="{ active: activeTab === 'messages' }" @click="switchTab('messages')">
         站内消息
@@ -413,6 +479,61 @@ function switchTab(tab: TabKey) {
           :current-page="myReviewsPage"
           @current-change="changeReviewPage"
         />
+      </div>
+    </section>
+
+    <section v-else-if="activeTab === 'subscriptions'" class="panel" v-loading="subscriptionsLoading">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">MEAL SUBSCRIPTIONS</p>
+          <h2>我的订阅</h2>
+        </div>
+        <span class="count-note">{{ subscriptions.length }} 个</span>
+      </div>
+
+      <el-empty v-if="!subscriptionsLoading && subscriptions.length === 0" description="还没有午餐订阅">
+        <el-button type="primary" plain @click="router.push('/shop/menu')">去今日菜单订阅</el-button>
+      </el-empty>
+
+      <div v-else class="subscription-list">
+        <article v-for="item in subscriptions" :key="item.id" class="subscription-card">
+          <div class="subscription-head">
+            <div>
+              <strong>{{ item.spuTitle }}</strong>
+              <span>每周 {{ weekdayLabels(item.weekdays) }} · {{ item.pickupSlot }} 自提</span>
+            </div>
+            <el-tag
+              :type="item.status === 'ACTIVE' ? 'success' : item.status === 'PAUSED' ? 'warning' : 'info'"
+              effect="plain"
+            >
+              {{ item.statusLabel }}
+            </el-tag>
+          </div>
+          <div class="subscription-meta">
+            <span>开始日期 {{ item.startDate }}</span>
+            <span>每餐 {{ item.quantity }} 份</span>
+            <span>创建于 {{ formatDateTime(item.createdAt) }}</span>
+          </div>
+          <div class="subscription-actions">
+            <el-button
+              v-if="item.status !== 'CANCELLED'"
+              text
+              size="small"
+              @click="toggleSubscription(item)"
+            >
+              {{ item.status === 'ACTIVE' ? '暂停' : '恢复' }}
+            </el-button>
+            <el-button
+              v-if="item.status !== 'CANCELLED'"
+              text
+              size="small"
+              type="danger"
+              @click="stopSubscription(item)"
+            >
+              取消订阅
+            </el-button>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -720,6 +841,58 @@ function switchTab(tab: TabKey) {
 }
 
 .my-review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.subscription-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.subscription-card {
+  padding: 14px 16px;
+  background: #fbfaf6;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.subscription-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.subscription-head div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.subscription-head strong {
+  font-size: 14px;
+}
+
+.subscription-head span,
+.subscription-meta span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.subscription-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.subscription-actions {
   display: flex;
   justify-content: flex-end;
   gap: 2px;

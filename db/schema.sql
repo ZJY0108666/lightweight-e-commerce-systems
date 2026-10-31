@@ -310,6 +310,13 @@ CREATE TABLE `spus` (
   `force_off_reason` varchar(300) DEFAULT NULL,
   `main_image` varchar(300) DEFAULT NULL,
   `description` varchar(2000) DEFAULT NULL,
+  `calories` int NOT NULL DEFAULT 0,
+  `protein_grams` int NOT NULL DEFAULT 0,
+  `carbs_grams` int NOT NULL DEFAULT 0,
+  `fat_grams` int NOT NULL DEFAULT 0,
+  `allergens` varchar(200) DEFAULT NULL,
+  `diet_tags` varchar(200) DEFAULT NULL,
+  `goal_tags` varchar(200) DEFAULT NULL,
   `pre_force_status` enum('FORCED_OFF','OFF_SALE','ON_SALE') DEFAULT NULL,
   `status` enum('FORCED_OFF','OFF_SALE','ON_SALE') NOT NULL,
   PRIMARY KEY (`id`),
@@ -339,6 +346,58 @@ CREATE TABLE `stock_logs` (
   `source` enum('AFTER_SALE_RESTORE','EXCHANGE_RESHIP','MANUAL','ORDER_PAY','PRODUCT_CREATE','PRODUCT_EDIT') NOT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_stock_logs_shop_created` (`shop_id`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `meal_subscriptions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `meal_subscriptions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `shop_id` bigint NOT NULL,
+  `spu_id` bigint NOT NULL,
+  `spu_title` varchar(100) NOT NULL,
+  `pickup_slot` varchar(30) NOT NULL,
+  `weekdays` varchar(50) NOT NULL,
+  `start_date` date NOT NULL,
+  `quantity` int NOT NULL,
+  `status` varchar(20) NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_meal_subscriptions_user` (`user_id`),
+  KEY `idx_meal_subscriptions_shop_status` (`shop_id`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `daily_menu_items`;
+DROP TABLE IF EXISTS `daily_menus`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `daily_menus` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `menu_date` date NOT NULL,
+  `cutoff_at` datetime(6) NOT NULL,
+  `pickup_note` varchar(200) DEFAULT NULL,
+  `published` bit(1) NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_daily_menus_date` (`menu_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `daily_menu_items`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `daily_menu_items` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `menu_id` bigint NOT NULL,
+  `spu_id` bigint NOT NULL,
+  `quota` int NOT NULL,
+  `sold_count` int NOT NULL,
+  `sort_order` int NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_daily_menu_item_spu` (`menu_id`,`spu_id`),
+  KEY `idx_daily_menu_items_menu` (`menu_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `login_audits`;

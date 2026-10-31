@@ -5,9 +5,12 @@ import {
   ArrowDown,
   Bell,
   Box,
+  Calendar,
   ChatDotRound,
   DataLine,
+  Dish,
   Goods,
+  MagicStick,
   RefreshLeft,
   Shop,
   Tickets,
@@ -62,6 +65,22 @@ async function handleCommand(command: string) {
           <RouterLink to="/merchant/overview">
             <el-icon><DataLine /></el-icon>
             概览
+          </RouterLink>
+          <RouterLink to="/merchant/menu">
+            <el-icon><Dish /></el-icon>
+            菜单
+          </RouterLink>
+          <RouterLink to="/merchant/subscriptions">
+            <el-icon><Calendar /></el-icon>
+            订阅
+          </RouterLink>
+          <RouterLink to="/merchant/ai">
+            <el-icon><MagicStick /></el-icon>
+            AI 店长
+          </RouterLink>
+          <RouterLink to="/merchant/customers">
+            <el-icon><User /></el-icon>
+            顾客
           </RouterLink>
           <RouterLink to="/merchant/orders">
             <el-icon><Tickets /></el-icon>

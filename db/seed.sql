@@ -74,3 +74,26 @@ INSERT INTO `addresses` (`is_default`, `created_at`, `id`, `user_id`, `phone`, `
 
 
 SET FOREIGN_KEY_CHECKS=1;
+
+SET NAMES utf8mb4;
+
+-- M6 营养与目标标签（今日菜单/健康筛选）
+UPDATE `spus` SET `calories`=480,`protein_grams`=35,`carbs_grams`=45,`fat_grams`=16,`allergens`='蛋',`diet_tags`='HIGH_PROTEIN,LOW_CALORIE',`goal_tags`='FAT_LOSS,MUSCLE_GAIN,BALANCED' WHERE `id`=1;
+UPDATE `spus` SET `calories`=360,`protein_grams`=24,`carbs_grams`=22,`fat_grams`=22,`allergens`='甲壳类',`diet_tags`='HIGH_PROTEIN,GLUTEN_FREE,DAIRY_FREE',`goal_tags`='FAT_LOSS,BALANCED' WHERE `id`=2;
+UPDATE `spus` SET `calories`=320,`protein_grams`=9,`carbs_grams`=48,`fat_grams`=11,`allergens`='麸质,乳制品',`diet_tags`='VEGETARIAN',`goal_tags`='BALANCED' WHERE `id`=3;
+UPDATE `spus` SET `calories`=5,`protein_grams`=0,`carbs_grams`=1,`fat_grams`=0,`allergens`=NULL,`diet_tags`='VEGETARIAN,GLUTEN_FREE,DAIRY_FREE,LOW_CALORIE',`goal_tags`='BALANCED' WHERE `id`=4;
+UPDATE `spus` SET `calories`=560,`protein_grams`=32,`carbs_grams`=62,`fat_grams`=18,`allergens`='大豆,麸质',`diet_tags`='HIGH_PROTEIN',`goal_tags`='MUSCLE_GAIN,BALANCED' WHERE `id`=5;
+UPDATE `spus` SET `calories`=260,`protein_grams`=18,`carbs_grams`=28,`fat_grams`=8,`allergens`='乳制品,坚果',`diet_tags`='HIGH_PROTEIN,VEGETARIAN,GLUTEN_FREE',`goal_tags`='FAT_LOSS,BALANCED' WHERE `id`=6;
+UPDATE `spus` SET `calories`=430,`protein_grams`=14,`carbs_grams`=68,`fat_grams`=11,`allergens`='麸质',`diet_tags`='VEGETARIAN',`goal_tags`='BALANCED' WHERE `id`=7;
+UPDATE `spus` SET `calories`=520,`protein_grams`=28,`carbs_grams`=46,`fat_grams`=24,`allergens`='麸质,乳制品',`diet_tags`='HIGH_PROTEIN',`goal_tags`='MUSCLE_GAIN,BALANCED' WHERE `id`=8;
+
+-- M6 今日菜单种子（当天有效，截止当天 23:59，方便任意时间演示）
+INSERT INTO `daily_menus` (`id`, `menu_date`, `cutoff_at`, `pickup_note`, `published`, `created_at`, `updated_at`)
+VALUES (1, CURDATE(), TIMESTAMP(CURDATE(), '23:59:59'), '今日 23:59 前下单 · 到店自提 12:00—13:00', b'1', NOW(6), NOW(6));
+INSERT INTO `daily_menu_items` (`menu_id`, `spu_id`, `quota`, `sold_count`, `sort_order`) VALUES
+(1, 1, 30, 0, 1),
+(1, 2, 20, 0, 2),
+(1, 3, 20, 0, 3),
+(1, 5, 18, 0, 4),
+(1, 6, 15, 0, 5),
+(1, 8, 25, 0, 6);

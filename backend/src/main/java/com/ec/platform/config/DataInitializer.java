@@ -135,7 +135,8 @@ public class DataInitializer implements CommandLineRunner {
                 List.of(
                         new SkuSeed("标准份", 3200, 30),
                         new SkuSeed("加量份", 3900, 12)
-                )));
+                ), 480, 35, 45, 16, "蛋",
+                "HIGH_PROTEIN,LOW_CALORIE", "FAT_LOSS,MUSCLE_GAIN,BALANCED"));
         products.add(createProduct(shop, categories.get("轻食沙拉"),
                 "牛油果鲜虾沙拉", "清爽 · 弹嫩 · 油醋汁",
                 "牛油果、鲜虾、混合生菜与小番茄，搭配柠檬油醋汁。",
@@ -143,12 +144,15 @@ public class DataInitializer implements CommandLineRunner {
                 List.of(
                         new SkuSeed("标准份", 2900, 25),
                         new SkuSeed("大份", 3500, 0)
-                )));
+                ), 360, 24, 22, 22, "甲壳类",
+                "HIGH_PROTEIN,GLUTEN_FREE,DAIRY_FREE", "FAT_LOSS,BALANCED"));
         products.add(createProduct(shop, categories.get("汤品"),
                 "南瓜浓汤配全麦面包", "温热 · 绵密 · 低糖",
                 "烤南瓜打成的浓汤，搭配一片全麦面包，秋冬午间很合适。",
                 "/products/pumpkin-soup.svg",
-                List.of(new SkuSeed("标准份", 2200, 20))));
+                List.of(new SkuSeed("标准份", 2200, 20)),
+                320, 9, 48, 11, "麸质,乳制品",
+                "VEGETARIAN", "BALANCED"));
         products.add(createProduct(shop, categories.get("饮品"),
                 "冷萃茉莉茶", "无糖 · 清香 · 冰饮",
                 "冷萃茉莉花茶，无糖无奶，适合搭配重口味主食。",
@@ -156,22 +160,29 @@ public class DataInitializer implements CommandLineRunner {
                 List.of(
                         new SkuSeed("中杯", 1200, 50),
                         new SkuSeed("大杯", 1500, 40)
-                )));
+                ), 5, 0, 1, 0, null,
+                "VEGETARIAN,GLUTEN_FREE,DAIRY_FREE,LOW_CALORIE", "BALANCED"));
         products.add(createProduct(shop, categories.get("谷物碗"),
                 "照烧鸡腿糙米饭", "酱香 · 饱腹 · 现煎",
                 "去骨鸡腿排照烧，配糙米、玉米与西兰花，酱汁单独分装。",
                 "/products/teriyaki-bowl.svg",
-                List.of(new SkuSeed("标准份", 3000, 18))));
+                List.of(new SkuSeed("标准份", 3000, 18)),
+                560, 32, 62, 18, "大豆,麸质",
+                "HIGH_PROTEIN", "MUSCLE_GAIN,BALANCED"));
         products.add(createProduct(shop, categories.get("轻食沙拉"),
                 "希腊酸奶莓果杯", "酸甜 · 高蛋白 · 下午茶",
                 "希腊酸奶搭配蓝莓、草莓与少量坚果碎，适合下午加餐。",
                 "/products/yogurt.svg",
-                List.of(new SkuSeed("标准份", 1800, 15))));
+                List.of(new SkuSeed("标准份", 1800, 15)),
+                260, 18, 28, 8, "乳制品,坚果",
+                "HIGH_PROTEIN,VEGETARIAN,GLUTEN_FREE", "FAT_LOSS,BALANCED"));
         products.add(createProduct(shop, categories.get("热食"),
                 "罗勒番茄意面", "素食 · 番茄 · 罗勒",
                 "慢熬番茄酱汁配罗勒叶，可选标准份，现煮出餐。",
                 "/products/pasta.svg",
-                List.of(new SkuSeed("标准份", 2800, 16))));
+                List.of(new SkuSeed("标准份", 2800, 16)),
+                430, 14, 68, 11, "麸质",
+                "VEGETARIAN", "BALANCED"));
         products.add(createProduct(shop, categories.get("热食"),
                 "黑椒牛肉卷", "现卷 · 黑椒 · 可双份",
                 "黑椒牛肉、洋葱与生菜卷入全麦饼皮，适合外带。",
@@ -179,7 +190,8 @@ public class DataInitializer implements CommandLineRunner {
                 List.of(
                         new SkuSeed("标准份", 2600, 22),
                         new SkuSeed("双份", 4200, 10)
-                )));
+                ), 520, 28, 46, 24, "麸质,乳制品",
+                "HIGH_PROTEIN", "MUSCLE_GAIN,BALANCED"));
 
         spuRepository.saveAll(products);
         log.info("Seeded {} demo products", products.size());
@@ -221,7 +233,9 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private Spu createProduct(Shop shop, Category category, String title, String subtitle,
-                              String description, String mainImage, List<SkuSeed> skus) {
+                              String description, String mainImage, List<SkuSeed> skus,
+                              int calories, int proteinGrams, int carbsGrams, int fatGrams,
+                              String allergens, String dietTags, String goalTags) {
         Spu spu = new Spu();
         spu.setShop(shop);
         spu.setCategory(category);
@@ -229,6 +243,13 @@ public class DataInitializer implements CommandLineRunner {
         spu.setSubtitle(subtitle);
         spu.setDescription(description);
         spu.setMainImage(mainImage);
+        spu.setCalories(calories);
+        spu.setProteinGrams(proteinGrams);
+        spu.setCarbsGrams(carbsGrams);
+        spu.setFatGrams(fatGrams);
+        spu.setAllergens(allergens);
+        spu.setDietTags(dietTags);
+        spu.setGoalTags(goalTags);
         spu.setStatus(SpuStatus.ON_SALE);
         for (SkuSeed seed : skus) {
             Sku sku = new Sku();

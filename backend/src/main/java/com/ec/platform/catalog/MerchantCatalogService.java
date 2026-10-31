@@ -183,6 +183,18 @@ public class MerchantCatalogService {
         spu.setSubtitle(trimToNull(request.subtitle()));
         spu.setDescription(trimToNull(request.description()));
         spu.setMainImage(request.mainImage().trim());
+        spu.setCalories(Math.max(0, request.calories() == null ? 0 : request.calories()));
+        spu.setProteinGrams(Math.max(0, request.proteinGrams() == null ? 0 : request.proteinGrams()));
+        spu.setCarbsGrams(Math.max(0, request.carbsGrams() == null ? 0 : request.carbsGrams()));
+        spu.setFatGrams(Math.max(0, request.fatGrams() == null ? 0 : request.fatGrams()));
+        spu.setAllergens(trimToNull(request.allergens()));
+        spu.setDietTags(normalizeTags(request.dietTags()));
+        spu.setGoalTags(normalizeTags(request.goalTags()));
+    }
+
+    private String normalizeTags(String value) {
+        String trimmed = trimToNull(value);
+        return trimmed == null ? null : trimmed.replace(" ", "").toUpperCase();
     }
 
     private void applyStatus(Spu spu, String requestedStatus) {
@@ -328,6 +340,13 @@ public class MerchantCatalogService {
                 spu.getStatus().getLabel(),
                 spu.getForceOffReason(),
                 spu.getCreatedAt(),
+                spu.getCalories(),
+                spu.getProteinGrams(),
+                spu.getCarbsGrams(),
+                spu.getFatGrams(),
+                spu.getAllergens(),
+                spu.getDietTags(),
+                spu.getGoalTags(),
                 skus
         );
     }
