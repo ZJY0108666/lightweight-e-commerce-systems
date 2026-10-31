@@ -1,0 +1,820 @@
+{
+  "baseUrl": "http://127.0.0.1:5173",
+  "channel": "msedge",
+  "viewport": "1366x768",
+  "pages": 42,
+  "healthyPages": 42,
+  "unhealthy": [],
+  "totalButtons": 368,
+  "totalDisabled": 9,
+  "totalProblems": 0,
+  "results": [
+    {
+      "role": "guest",
+      "route": "/login",
+      "heading": "一套能讲清楚的电商闭环。",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 3,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "failedRequests": [
+        "401 /api/auth/me"
+      ],
+      "screenshot": "docs/audit/guest-login-1366x768.png"
+    },
+    {
+      "role": "guest",
+      "route": "/shop",
+      "heading": "轻食小铺",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 15,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "failedRequests": [
+        "401 /api/auth/me"
+      ],
+      "screenshot": "docs/audit/guest-shop-1366x768.png"
+    },
+    {
+      "role": "guest",
+      "route": "/shop/menu",
+      "heading": "今日菜单",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 10,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "failedRequests": [
+        "401 /api/auth/me"
+      ],
+      "screenshot": "docs/audit/guest-shop_menu-1366x768.png"
+    },
+    {
+      "role": "guest",
+      "route": "/shop/products",
+      "heading": "全部商品",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 13,
+      "disabledButtons": [
+        {
+          "text": "上一页",
+          "disabled": true,
+          "ariaDisabled": true,
+          "classDisabled": false,
+          "pointerBlocked": null,
+          "covered": false,
+          "coveredBy": null,
+          "hitTag": "button",
+          "rect": {
+            "top": 576,
+            "left": 607,
+            "width": 32,
+            "height": 32
+          }
+        }
+      ],
+      "problems": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "failedRequests": [
+        "401 /api/auth/me"
+      ],
+      "screenshot": "docs/audit/guest-shop_products-1366x768.png"
+    },
+    {
+      "role": "guest",
+      "route": "/shop/products/10",
+      "heading": "M3冒烟轻食盒51343043",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 7,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "failedRequests": [
+        "401 /api/auth/me"
+      ],
+      "screenshot": "docs/audit/guest-shop_products_10-1366x768.png"
+    },
+    {
+      "role": "guest",
+      "route": "/__audit_not_found__",
+      "heading": "页面不存在",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 1,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "failedRequests": [
+        "401 /api/auth/me"
+      ],
+      "screenshot": "docs/audit/guest-audit_not_found-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop",
+      "heading": "轻食小铺",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 14,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/menu",
+      "heading": "今日菜单",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 9,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_menu-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/products",
+      "heading": "全部商品",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 12,
+      "disabledButtons": [
+        {
+          "text": "上一页",
+          "disabled": true,
+          "ariaDisabled": true,
+          "classDisabled": false,
+          "pointerBlocked": null,
+          "covered": false,
+          "coveredBy": null,
+          "hitTag": "button",
+          "rect": {
+            "top": 576,
+            "left": 607,
+            "width": 32,
+            "height": 32
+          }
+        }
+      ],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_products-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/products/10",
+      "heading": "M3冒烟轻食盒51343043",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 6,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_products_10-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/cart",
+      "heading": "购物车",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 3,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_cart-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/checkout",
+      "heading": "确认订单",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 3,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_checkout-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/orders",
+      "heading": "我的订单",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 20,
+      "disabledButtons": [
+        {
+          "text": "上一页",
+          "disabled": true,
+          "ariaDisabled": true,
+          "classDisabled": false,
+          "pointerBlocked": null,
+          "covered": false,
+          "coveredBy": null,
+          "hitTag": "button",
+          "rect": {
+            "top": 576,
+            "left": 607,
+            "width": 32,
+            "height": 32
+          }
+        }
+      ],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_orders-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/orders/EC202610312056106414",
+      "heading": "订单详情",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 2,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_orders_EC202610312056106414-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/pay/EC-AUDIT-PENDING",
+      "heading": "订单支付",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 4,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_pay_EC-AUDIT-PENDING-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/pay/EC-AUDIT-PAID",
+      "heading": "支付成功",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 3,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_pay_EC-AUDIT-PAID-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/profile",
+      "heading": "个人中心",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 9,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_profile-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/profile?tab=favorites",
+      "heading": "个人中心",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 8,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_profile_tab_favorites-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/profile?tab=messages",
+      "heading": "个人中心",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 15,
+      "disabledButtons": [
+        {
+          "text": "上一页",
+          "disabled": true,
+          "ariaDisabled": true,
+          "classDisabled": false,
+          "pointerBlocked": null,
+          "covered": false,
+          "coveredBy": null,
+          "hitTag": "button",
+          "rect": {
+            "top": 549,
+            "left": 567,
+            "width": 32,
+            "height": 32
+          }
+        }
+      ],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_profile_tab_messages-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/profile?tab=addresses",
+      "heading": "个人中心",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 10,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_profile_tab_addresses-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/after-sales",
+      "heading": "我的售后",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 17,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_after-sales-1366x768.png"
+    },
+    {
+      "role": "consumer",
+      "route": "/shop/after-sales/AS202610312055362371",
+      "heading": "售后详情",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 3,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/consumer-shop_after-sales_AS202610312055362371-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/overview",
+      "heading": "经营概览",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 1,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_overview-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/menu",
+      "heading": "今日菜单",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 2,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_menu-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/subscriptions",
+      "heading": "订阅备餐",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 1,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_subscriptions-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/ai",
+      "heading": "AI 店长",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 2,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_ai-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/customers",
+      "heading": "顾客运营",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 8,
+      "disabledButtons": [
+        {
+          "text": "提醒选中 (0)",
+          "disabled": true,
+          "ariaDisabled": true,
+          "classDisabled": true,
+          "pointerBlocked": null,
+          "covered": false,
+          "coveredBy": null,
+          "hitTag": "span",
+          "rect": {
+            "top": 186,
+            "left": 1116,
+            "width": 123,
+            "height": 32
+          }
+        }
+      ],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_customers-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/orders",
+      "heading": "本店订单",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 11,
+      "disabledButtons": [
+        {
+          "text": "上一页",
+          "disabled": true,
+          "ariaDisabled": true,
+          "classDisabled": false,
+          "pointerBlocked": null,
+          "covered": false,
+          "coveredBy": null,
+          "hitTag": "button",
+          "rect": {
+            "top": 605,
+            "left": 607,
+            "width": 32,
+            "height": 32
+          }
+        }
+      ],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_orders-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/after-sales",
+      "heading": "售后处理",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 12,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_after-sales-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/products",
+      "heading": "商品管理",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 27,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_products-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/products/new",
+      "heading": "新增商品",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 14,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_products_new-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/products/10/edit",
+      "heading": "编辑商品",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 14,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_products_10_edit-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/inventory",
+      "heading": "库存管理",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 16,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_inventory-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/reviews",
+      "heading": "评价回复",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 5,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_reviews-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/shop",
+      "heading": "店铺设置",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 2,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_shop-1366x768.png"
+    },
+    {
+      "role": "merchant",
+      "route": "/merchant/messages",
+      "heading": "消息中心",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 8,
+      "disabledButtons": [
+        {
+          "text": "上一页",
+          "disabled": true,
+          "ariaDisabled": true,
+          "classDisabled": false,
+          "pointerBlocked": null,
+          "covered": false,
+          "coveredBy": null,
+          "hitTag": "button",
+          "rect": {
+            "top": 580,
+            "left": 567,
+            "width": 32,
+            "height": 32
+          }
+        }
+      ],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/merchant-merchant_messages-1366x768.png"
+    },
+    {
+      "role": "admin",
+      "route": "/admin",
+      "heading": "管理工作台",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 6,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/admin-admin-1366x768.png"
+    },
+    {
+      "role": "admin",
+      "route": "/admin/accounts",
+      "heading": "账号管理",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 14,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/admin-admin_accounts-1366x768.png"
+    },
+    {
+      "role": "admin",
+      "route": "/admin/catalog",
+      "heading": "分类与商品监管",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 10,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/admin-admin_catalog-1366x768.png"
+    },
+    {
+      "role": "admin",
+      "route": "/admin/orders",
+      "heading": "订单与售后监管",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 16,
+      "disabledButtons": [
+        {
+          "text": "上一页",
+          "disabled": true,
+          "ariaDisabled": true,
+          "classDisabled": false,
+          "pointerBlocked": null,
+          "covered": false,
+          "coveredBy": null,
+          "hitTag": "button",
+          "rect": {
+            "top": 592,
+            "left": 607,
+            "width": 32,
+            "height": 32
+          }
+        }
+      ],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/admin-admin_orders-1366x768.png"
+    },
+    {
+      "role": "admin",
+      "route": "/admin/reviews",
+      "heading": "评价审核与举报处理",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 4,
+      "disabledButtons": [],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/admin-admin_reviews-1366x768.png"
+    },
+    {
+      "role": "admin",
+      "route": "/admin/insights",
+      "heading": "平台数据与操作日志",
+      "healthy": true,
+      "pageErrors": [],
+      "fatalConsole": [],
+      "fatalRequests": [],
+      "buttons": 8,
+      "disabledButtons": [
+        {
+          "text": "上一页",
+          "disabled": true,
+          "ariaDisabled": true,
+          "classDisabled": false,
+          "pointerBlocked": null,
+          "covered": false,
+          "coveredBy": null,
+          "hitTag": "button",
+          "rect": {
+            "top": 592,
+            "left": 487,
+            "width": 32,
+            "height": 32
+          }
+        }
+      ],
+      "problems": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "screenshot": "docs/audit/admin-admin_insights-1366x768.png"
+    }
+  ]
+}
