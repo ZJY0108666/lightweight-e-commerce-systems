@@ -37,6 +37,14 @@ class M6ProductMvpIntegrationTest extends M3TestSupport {
         String today = LocalDate.now().toString();
         String cutoff = LocalDateTime.now().plusHours(1).withNano(0).toString();
 
+        MvcResultAssertions.assertBadRequest(putJson("/api/merchant/daily-menu", Map.of(
+                "date", today,
+                "cutoffAt", cutoff,
+                "pickupNote", "超库存测试",
+                "published", true,
+                "items", List.of(Map.of("spuId", 1, "quota", 999, "sortOrder", 0))
+        ), merchant));
+
         putOk("/api/merchant/daily-menu", Map.of(
                 "date", today,
                 "cutoffAt", cutoff,

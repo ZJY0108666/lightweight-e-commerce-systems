@@ -182,6 +182,14 @@ public class DailyMenuService {
             if (spu.getStatus() != SpuStatus.ON_SALE) {
                 throw new BusinessException("只能选择在售商品：" + spu.getTitle());
             }
+            int stock = totalStock(spu);
+            if (stock <= 0) {
+                throw new BusinessException("「" + spu.getTitle() + "」当前无库存，不能加入今日菜单");
+            }
+            if (requestItem.quota() > stock) {
+                throw new BusinessException("「" + spu.getTitle() + "」份数不能超过当前库存 "
+                        + stock + " 份");
+            }
             DailyMenuItem item = existing.getOrDefault(spu.getId(), new DailyMenuItem());
             item.setMenuId(saved.getId());
             item.setSpuId(spu.getId());

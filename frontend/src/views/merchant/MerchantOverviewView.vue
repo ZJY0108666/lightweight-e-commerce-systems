@@ -30,16 +30,20 @@ onMounted(load)
 async function load() {
   loading.value = true
   try {
-    const [overviewData, lowResult, outResult] = await Promise.all([
+    const [overviewResult, lowResult, outResult] = await Promise.allSettled([
       fetchMerchantOverview(),
       fetchMerchantInventory({ stockState: 'LOW', page: 1, size: 1 }),
       fetchMerchantInventory({ stockState: 'OUT', page: 1, size: 1 }),
     ])
-    overview.value = overviewData
-    lowStock.value = lowResult.total
-    soldOut.value = outResult.total
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '经营概览加载失败')
+    if (overviewResult.status === 'fulfilled') {
+      overview.value = overviewResult.value
+    } else {
+      ElMessage.error(overviewResult.reason instanceof Error
+        ? overviewResult.reason.message
+        : '经营概览加载失败')
+    }
+    lowStock.value = lowResult.status === 'fulfilled' ? lowResult.value.total : 0
+    soldOut.value = outResult.status === 'fulfilled' ? outResult.value.total : 0
   } finally {
     loading.value = false
   }

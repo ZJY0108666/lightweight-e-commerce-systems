@@ -66,6 +66,11 @@ async function save() {
     ElMessage.warning('发布菜单至少需要选择一款商品')
     return
   }
+  const overStock = selected.find((row) => row.quota > row.totalStock)
+  if (overStock) {
+    ElMessage.warning(`「${overStock.title}」份数不能超过当前库存 ${overStock.totalStock} 份`)
+    return
+  }
   if (!cutoffAt.value) {
     ElMessage.warning('请设置截单时间')
     return
@@ -168,11 +173,14 @@ async function save() {
           :class="{ selected: row.selected }"
         >
           <label class="candidate-head">
-            <el-checkbox v-model="row.selected" />
+            <el-checkbox v-model="row.selected" :disabled="row.totalStock <= 0" />
             <img :src="row.mainImage" :alt="row.title" />
             <div>
               <strong>{{ row.title }}</strong>
-              <span>{{ formatPrice(row.priceCents) }} · 库存 {{ row.totalStock }}</span>
+              <span>
+                {{ formatPrice(row.priceCents) }} · 库存 {{ row.totalStock }}
+                <em v-if="row.totalStock <= 0">已售罄</em>
+              </span>
             </div>
           </label>
           <div class="candidate-tags">
@@ -184,7 +192,14 @@ async function save() {
           <div class="candidate-foot">
             <div class="quota-input">
               <span>份数</span>
-              <el-input-number v-model="row.quota" :min="1" :max="999" size="small" controls-position="right" />
+              <el-input-number
+                v-model="row.quota"
+                :min="1"
+                :max="Math.max(1, row.totalStock)"
+                :disabled="row.totalStock <= 0"
+                size="small"
+                controls-position="right"
+              />
             </div>
             <el-tag v-if="row.soldCount > 0" size="small" type="success" effect="plain">
               已售 {{ row.soldCount }}
@@ -341,6 +356,12 @@ async function save() {
 .candidate-head span {
   font-size: 10px;
   color: var(--muted);
+}
+
+.candidate-head em {
+  margin-left: 4px;
+  font-style: normal;
+  color: #c0392b;
 }
 
 .candidate-tags {
