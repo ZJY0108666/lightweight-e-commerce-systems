@@ -4,6 +4,10 @@
 
 需求基线来自课程小组的 PRD / SRS / EC-SPEC。本仓库是实现代码仓库，需求文档在小组仓库 `gitee-99996666/docs/电商系统需求文档/`。
 
+- 课程基线：**41 条 FR（39 Must + 2 Should）**、19 个用例、订单 7 状态、售后 8 状态、22 个页面。
+- 产品化扩展：**M6—M8** 今日菜单、午餐订阅与订阅预留、AI 店长、顾客分层、H5/PWA；说明见 `docs/m7/course-extension.md`，不改变原验收基线。
+- 质量：64 项后端测试、15 项前端单测、21 个冒烟检查点、28 页面 × 3 视口 0 溢出。
+
 ## 产品预览
 
 | 消费者首页 | 商品详情 |
@@ -18,14 +22,36 @@
 
 更多截图见 `docs/m1`、`docs/m2`、`docs/m3`。
 
-## 下载即用（免安装，推荐给浏览者）
+## M6—M8 产品化扩展
+
+| 移动今日菜单（375×812） | 订阅午餐（默认下一个取餐日） |
+| --- | --- |
+| ![移动今日菜单](docs/m8/mobile-menu.png) | ![订阅午餐](docs/m8/subscribe-dialog.png) |
+
+| AI 店长（经营简报 / 备货置信度） |
+| --- |
+| ![AI 店长](docs/m8/merchant-ai.png) |
+
+- **今日菜单**：每日 6—8 款、份数/截单/自提说明；消费者看到剩余份数、营养标签、截单倒计时，售罄不可下单。
+- **午餐订阅**：预约自提、线下结算；默认从下一个取餐日开始，可暂停/恢复/取消；商家按日查看备餐与取餐名单。
+- **订阅预留**：当天有效订阅按 SPU 预留菜单份数，`公共剩余 = 份数 − 已售 − 订阅预留`；支付不能卖出预留份，取消/暂停即时释放。
+- **AI 店长**：经营简报、备货建议（有销售天数 + 低/中/高置信度）、热销 TOP5、低分评价回复草稿、菜单海报文案；默认规则洞察，配置 `EC_AI_*` 后调用 OpenAI 兼容接口润色。
+- **顾客分层**：新客 / 常客 / 沉睡客 / 高价值，支持一键唤醒沉睡客站内提醒。
+- **H5/PWA**：移动底部导航、菜单横滑、筛选抽屉、固定购买栏；可安装到桌面，断网可打开应用壳。
+- **按需前端**：Element Plus 按需引入，构建最大 JS 约 109KB，无 500KB 单 chunk 警告。
+
+扩展与 41 条 FR 基线的关系、验收证据和边界，见 `docs/m7/course-extension.md` 与课程提交包中的 04 附录。
+
+## 下载即用（免安装，推荐给评阅者）
 
 无需安装 Java / MySQL / Node，也不需要联网：
 
-1. 打开 [发行版页面](https://gitee.com/zjy20060108/lightweight-e-commerce-systems/releases)
-2. 下载 `电商系统_Gitee下载版.zip`（约 90MB）
+1. 打开 [发行版 `v1.2.0.product-mvp`](https://gitee.com/zjy20060108/lightweight-e-commerce-systems/releases/tag/v1.2.0.product-mvp)
+2. 下载 `ec-platform_M8.0_gitee-download.zip`（约 93MB，内置裁剪 JRE）
 3. 解压到桌面或 D 盘，双击 `启动演示.bat`
 4. 浏览器访问 <http://127.0.0.1:8090/>
+
+同一发行版另附 `ec-platform_M8.0_source.zip`（源码，约 21MB）与 `ec-platform_M8.0_screenshots.zip`（截图，约 8.9MB）。
 
 演示账号：`consumer / Consumer@123`、`merchant / Merchant@123`、`admin / Admin@123`。
 
@@ -38,6 +64,18 @@
 - 数据库：开发用 H2（文件模式），交付用 MySQL 9.6
 - 部署：前端构建进后端静态目录，同源 `java -jar` 启动
 
+## 质量与验收
+
+| 项目 | 结果 |
+| --- | --- |
+| 后端测试 | 64 项全部通过（状态机、RBAC、幂等、售后、订阅预留） |
+| 前端单测 | 15 项全部通过（Vitest） |
+| 冒烟 | `smoke:m1` / `m2` / `m3` 共 21 个检查点 |
+| 布局 | 28 页面 × 3 视口，0 横向溢出、0 控制台错误 |
+| 性能 | 读 p95 135ms、写 p95 352ms；50 并发防超卖通过 |
+| PWA | Service Worker active，离线应用壳可打开 |
+| 运行包 | 解压启动 5s（8090），启动/停止/重置通过 |
+
 ## 目录
 
 ```text
@@ -45,7 +83,7 @@ backend/   Spring Boot 后端
 frontend/  Vue 3 前端（含 e2e 冒烟脚本、自制商品 SVG）
 db/        MySQL schema / seed（M4 交付前补齐）
 deploy/    开发启动脚本
-docs/      API 契约、状态机说明、M0—M4 截图与验收/追踪表
+docs/      API 契约、状态机、M0—M8 截图、验收/追踪表、演示与答辩材料
 ```
 
 ## 一键演示（推荐）
@@ -146,7 +184,7 @@ cd backend
 ./mvnw test
 ```
 
-当前：**47 个测试全过**（Auth 5 + M1 流程 9 + M2 售后 9 + M3 评价/后台 9 + M4 RBAC/幂等 9 + 状态机 6）。
+当前：**64 个测试全过**（含 M5 批次、M6—M8 今日菜单/订阅预留/AI 等新增用例）。
 
 ### 前端
 
@@ -225,6 +263,13 @@ npm run layout:check      # 1366/1920/375 响应式走查，结果 docs/m4/layou
 - [x] M6.1 移动 H5 + PWA（底部导航、移动端核心页面、安装到桌面、离线壳）
 - [x] M7.0 订阅与经营口径（默认取餐日、备餐展示、AI 置信度、支付接入设计）
 - [x] M8.0 订阅预留份数 + Element Plus 按需引入（首屏拆包、无 500KB 警告）
+
+## 答辩材料
+
+- 完整演示脚本：`docs/m5/demo-script.md`（15—20 分钟主线 + M6—M8 扩展 + Gitee 展示）
+- 答辩提示卡：`docs/m8/defense-guide.md`（同目录另有可打印 `defense-guide.html` / `defense-guide.pdf`）
+- 需求追踪与验收：`docs/m4/traceability.md`、`docs/m4/acceptance.md`
+- 课程扩展说明：`docs/m7/course-extension.md`；正式 04 附录随课程提交包提供
 
 ## M5.4 体验补强（2026-10-31）
 

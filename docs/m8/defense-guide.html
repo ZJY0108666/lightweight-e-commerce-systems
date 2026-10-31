@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>轻量级电商系统 · 答辩提示卡（M8.0）</title>
+<style>
+  :root {
+    --ink: #1b1d1c;
+    --muted: #5c6660;
+    --line: #d8ded9;
+    --accent: #1f5d4a;
+    --accent-soft: #eef5f1;
+    --warn: #8a4b1f;
+    --warn-soft: #fbf3ea;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 40px 48px 56px;
+    color: var(--ink);
+    font: 14px/1.62 "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    background: #fff;
+  }
+  header { border-bottom: 3px solid var(--accent); padding-bottom: 16px; margin-bottom: 24px; }
+  .kicker { color: var(--accent); font-size: 12px; letter-spacing: .16em; font-weight: 700; }
+  h1 { font-size: 26px; margin: 6px 0 8px; line-height: 1.25; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  .meta a { color: var(--accent); text-decoration: none; word-break: break-all; }
+  h2 {
+    font-size: 17px; margin: 26px 0 10px; padding-left: 10px;
+    border-left: 4px solid var(--accent); line-height: 1.35;
+  }
+  h3 { font-size: 14.5px; margin: 16px 0 6px; color: var(--accent); }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0 6px 20px; padding: 0; }
+  li { margin: 3px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 12.5px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .checklist { list-style: none; margin-left: 0; }
+  .checklist li::before { content: "☐ "; color: var(--accent); font-weight: 700; }
+  .callout {
+    background: var(--accent-soft); border: 1px solid #cfe2d8;
+    border-radius: 8px; padding: 10px 14px; margin: 10px 0;
+  }
+  .warn { background: var(--warn-soft); border-color: #ebd4bf; }
+  .warn h2, .warn h3 { color: var(--warn); border-color: var(--warn); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .card h3 { margin-top: 0; }
+  .small { font-size: 12px; color: var(--muted); }
+  .num { font-weight: 700; color: var(--accent); }
+  .nowrap { white-space: nowrap; }
+  footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
+  @media print {
+    body { max-width: none; padding: 0; font-size: 10.6px; line-height: 1.5; }
+    h1 { font-size: 20px; }
+    h2 { font-size: 13.5px; margin: 14px 0 6px; page-break-after: avoid; }
+    h3 { font-size: 11.5px; page-break-after: avoid; }
+    table { font-size: 9.8px; page-break-inside: auto; }
+    tr { page-break-inside: avoid; }
+    .callout, .card { page-break-inside: avoid; }
+    @page { size: A4; margin: 12mm 12mm 14mm; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">COURSE DEFENSE · CUE CARD</div>
+  <h1>轻量级电商系统 · 答辩提示卡（M8.0）</h1>
+  <div class="meta">
+    课程小组作业 ｜ 2026-10-31 ｜ 主线 15—20 分钟 + 可选扩展 5—8 分钟<br>
+    实现仓库：<a href="https://gitee.com/zjy20060108/lightweight-e-commerce-systems">gitee.com/zjy20060108/lightweight-e-commerce-systems</a><br>
+    发行版：<a href="https://gitee.com/zjy20060108/lightweight-e-commerce-systems/releases/tag/v1.2.0.product-mvp">v1.2.0.product-mvp</a>
+  </div>
+</header>
+
+<section>
+  <h2>0. 上台前 5 分钟检查</h2>
+  <ul class="checklist">
+    <li><code>stop.bat</code> → <code>deploy\reset-demo-mysql.bat</code> → <code>start.bat</code>；5173 与 8081 均 200</li>
+    <li>窗口 A 普通 Edge：消费者 <code>consumer / Consumer@123</code></li>
+    <li>窗口 B InPrivate：商家 <code>merchant / Merchant@123</code>，管理员 <code>admin / Admin@123</code> 备用</li>
+    <li>开发者工具会切 375×812；兜底：<code>docs/m5/offline.html</code>、运行包 8090、截图目录</li>
+    <li>Gitee 标签页已开：实现仓库 + 发行版；小组仓库已登录或已公开</li>
+    <li>此时不要跑 smoke / 并发脚本（会写测试数据）</li>
+  </ul>
+</section>
+
+<section>
+  <h2>1. 时间分配</h2>
+  <table>
+    <tr><th>段落</th><th class="nowrap">时间</th><th>目标</th></tr>
+    <tr><td>开场</td><td>1.5 min</td><td>数字与三条生命线</td></tr>
+    <tr><td>消费者购物</td><td>3.5 min</td><td>浏览 / 加购 / 结算</td></tr>
+    <tr><td>下单支付</td><td>3 min</td><td>失败重试、幂等、快照</td></tr>
+    <tr><td>商家发货 / 收货</td><td>2.5 min</td><td>权限与状态机</td></tr>
+    <tr><td>售后</td><td>3 min</td><td>三种类型、8 状态</td></tr>
+    <tr><td>评价 / 举报 / 治理</td><td>2.5 min</td><td>评价规则、管理员只读</td></tr>
+    <tr><td>管理端</td><td>1.5 min</td><td>审计、趋势、留痕</td></tr>
+    <tr><td>收尾</td><td>2 min</td><td>追踪表、验收、边界</td></tr>
+    <tr><td><strong>主线合计</strong></td><td><strong>≈20 min</strong></td><td></td></tr>
+    <tr><td>M6—M8 扩展</td><td>+3—5 min</td><td>菜单、订阅预留、AI、H5/PWA</td></tr>
+    <tr><td>Gitee 展示</td><td>+2—3 min</td><td>仓库、发行版、标签、文档</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>2. 逐段提示（讲什么 / 点什么）</h2>
+
+  <h3>2.1 开场（0:00—1:30）</h3>
+  <p><strong>讲</strong>：单商家 Web 平台，三类账号，41 条 FR（39 Must + 2 Should）、22 个页面；核心是状态机、库存、权限三条生命线。M6—M8 用 04 附录单独说明，不改原验收基线。</p>
+  <p><strong>点</strong>：首页 → 分类 / 商品列表。</p>
+
+  <h3>2.2 消费者购物（1:30—5:00）</h3>
+  <p><strong>点</strong>：商品详情 → 切 SKU → 评价 / 回复 → 收藏 → 加购 → 改数量 → 结算选地址。</p>
+  <p><strong>讲</strong>：购物车不锁库存 / 价格，下单才校验，支付才扣库存。</p>
+
+  <h3>2.3 下单与支付（5:00—8:00）</h3>
+  <p><strong>点</strong>：提交订单 → 先「支付失败」→ 再「支付成功」→ 订单详情时间线 / 倒计时。</p>
+  <p><strong>讲</strong>：<code>clientRequestId</code> 防重；失败不扣库存；重复支付幂等；金额 / 地址是快照；超时自动取消（dev 2 分钟）。</p>
+
+  <h3>2.4 商家发货与确认收货（8:00—10:30）</h3>
+  <p><strong>点</strong>：窗口 B 商家 → 经营概览 → 订单 → 发货；窗口 A 确认收货。</p>
+  <p><strong>讲</strong>：商家只能看本店；不能改金额 / 状态；发货后 dev 3 分钟自动确认。</p>
+
+  <h3>2.5 售后（10:30—13:30）</h3>
+  <p><strong>点</strong>：第二笔已完成订单 → 申请退货退款 → 商家同意 → 消费者填物流 → 商家收货 → 退款完成。</p>
+  <p><strong>讲</strong>：三种售后、8 状态、每单一次、待收货不开放；超时规则；换货扣换出 SKU。</p>
+
+  <h3>2.6 评价与治理（13:30—16:00）</h3>
+  <p><strong>点</strong>：第一笔已完成订单 → 评价 → 商品页展示 → 商家回复 → 另一消费者举报 → 管理员隐藏 → 评价消失、平均分同步、举报人收到消息。</p>
+  <p><strong>讲</strong>：30 天窗口、每明细一次、隐藏终态不计分、商家不能删改。</p>
+
+  <h3>2.7 管理端（16:00—17:30）</h3>
+  <p><strong>点</strong>：账号禁用 / 恢复 → 会话立即失效；分类 / 商品强制下架；订单 / 售后只读；趋势、登录审计、操作日志。</p>
+  <p><strong>讲</strong>：全量只读 + 受限治理；交易写接口不存在；所有治理动作留痕。</p>
+
+  <h3>2.8 收尾（17:30—20:00）</h3>
+  <p><strong>点</strong>：<code>docs/m4/traceability.md</code> → <code>docs/m4/acceptance.md</code> → 04 附录。</p>
+  <p><strong>讲</strong>：41 条 FR 全覆盖；并发 p95、库存不为负、备份恢复、布局 0 溢出；数据虚构、模拟支付、无真实资金 / 物流。</p>
+</section>
+
+<section>
+  <h2>3. M6—M8 扩展（+3—5 分钟）</h2>
+  <div class="callout">
+    一句话：“课程基线解决交易闭环；扩展解决单商家轻食小店每天怎么卖、怎么备货、怎么留客。”
+  </div>
+  <ol>
+    <li><strong>今日菜单</strong>：剩余份数、截单倒计时、营养标签、订阅入口。</li>
+    <li><strong>订阅</strong>：默认下一个取餐日（2026-10-31 演示时为 2026-11-02 周一）、周一至周五、可暂停 / 恢复 / 取消。</li>
+    <li><strong>订阅预留</strong>：创建 1 份后，菜单“订阅预留”+1、公共剩余 −1；取消后释放。公式：<strong>公共剩余 = 菜单份数 − 已售 − 当天订阅预留</strong>。</li>
+    <li><strong>商家菜单</strong>：“订阅备餐 N 份（不计入可售份数）”；保存校验 <code>份数 ≥ 已售 + 预留</code>。</li>
+    <li><strong>AI 店长</strong>：简报、备货建议（有销售天数 + 置信度）、热销 TOP5、低分评价回复草稿、海报文案；默认规则版，可选大模型润色。</li>
+    <li><strong>H5/PWA</strong>：375×812 底部导航、菜单横滑、固定购买栏、吸底结算；可安装、断网开应用壳。</li>
+    <li><strong>按需前端</strong>：Element Plus 按需引入，最大 JS 约 109KB，无 500KB 警告。</li>
+  </ol>
+</section>
+
+<section>
+  <h2>4. Gitee 展示脚本（+2—3 分钟）</h2>
+  <table>
+    <tr><th class="nowrap">顺序</th><th>打开</th><th>指什么</th><th>一句话</th></tr>
+    <tr><td>1</td><td>实现仓库首页</td><td>README 产品预览、技术栈、下载即用、账号</td><td>“代码、文档、运行方式都在首页”</td></tr>
+    <tr><td>2</td><td>Releases <code>v1.2.0.product-mvp</code></td><td>运行包 93MB / 源码 21MB / 截图 8.9MB</td><td>“评阅老师不用装环境，解压双击就能跑”</td></tr>
+    <tr><td>3</td><td>Tags</td><td><code>m0 → m8.0</code> 九个里程碑</td><td>“每个阶段有独立 tag，可回溯”</td></tr>
+    <tr><td>4</td><td>小组仓库</td><td>01 PRD、02 SRS、03 SPEC、04 附录</td><td>“需求基线 01—03，04 是补充材料”</td></tr>
+    <tr><td>5</td><td>小组仓库 <code>ec-implementation</code></td><td>实现代码镜像</td><td>“文档与实现分仓管理，互不覆盖”</td></tr>
+  </table>
+  <p class="small">收束话术：“需求文档、实现代码、验收记录、可运行产物在 Gitee 上形成闭环；演示的每个结论都能在仓库里找到对应版本。”</p>
+</section>
+
+<section>
+  <h2>5. 高频问答（30 秒版）</h2>
+  <table>
+    <tr><th style="width:26%">问题</th><th>回答</th></tr>
+    <tr><td>为什么还是 41 条 FR？</td><td>课程基线不改；M6—M8 放在 04 附录，明确不计入原 Must 验收计时。</td></tr>
+    <tr><td>怎么防超卖？</td><td>支付时条件更新：<code>已售 + 本次数量 + 订阅预留 ≤ 菜单份数</code>；50 并发只成功 10/50，库存不为负。</td></tr>
+    <tr><td>订阅预留和 SKU 库存什么关系？</td><td>三套口径：SKU 库存、菜单份数、订阅预留；预留只影响当天公共可售份数，不改订单 / 售后状态机。</td></tr>
+    <tr><td>支付是真的吗？</td><td>本地模拟支付，不产生资金；真实接入设计在 <code>docs/m7/payment-integration.md</code>，需要商户资质。</td></tr>
+    <tr><td>为什么不做小程序？</td><td>PRD/SRS 锁定 Web/H5；小程序在 Won't 清单；消费者端用 H5/PWA 覆盖移动场景。</td></tr>
+    <tr><td>AI 是真的 AI 吗？</td><td>默认规则洞察，不编造数据；配置 <code>EC_AI_*</code> 后调用 OpenAI 兼容接口润色，密钥只在后端。</td></tr>
+    <tr><td>测试做到什么程度？</td><td>64 项后端、15 项前端单测、21 个冒烟检查点、28 页面×3 视口 0 溢出、PWA 离线壳。</td></tr>
+    <tr><td>管理员能改订单吗？</td><td>不能；全量只读 + 受限治理，修改金额 / 状态 / 售后 / 评价的接口不存在。</td></tr>
+    <tr><td>数据安全怎么保证？</td><td>BCrypt、会话超时、RBAC 数据范围、禁用即失效、演示数据全部虚构、不存真实支付信息。</td></tr>
+    <tr><td>下一步做什么？</td><td>真实支付 Provider、微信登录 / JSAPI、自提通知、订阅结算；工程上 Docker 实机、Flyway、CI 冒烟。</td></tr>
+    <tr><td>小组怎么分工？</td><td>需求文档按 5/6/7/8 号分工，5 号统筹；实现、联调与验收由我负责。</td></tr>
+    <tr><td>产品价值是什么？</td><td>课程闭环之外补上“每日菜单 + 订阅 + AI 经营 + 移动端”，是可直接落地的小店经营 MVP。</td></tr>
+  </table>
+</section>
+
+<section class="warn">
+  <h2>6. 兜底与红线</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>故障处理</h3>
+      <ul>
+        <li>服务没起来：<code>stop.bat</code> → <code>start.bat</code>；看 MySQL / 配置</li>
+        <li>端口占用：先 stop，不要重复双击 start</li>
+        <li>数据污染：reset → start（演示前做完）</li>
+        <li>页面异常：<code>offline.html</code> 截图兜底，或运行包 8090</li>
+        <li>Gitee 打不开：本地仓库 + 已下载附件；提前截图发行版</li>
+        <li>时间不够：砍浏览细节与管理端，保留支付、售后、扩展、Gitee</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>不要做</h3>
+      <ul>
+        <li>演示前跑 smoke / 并发 / 布局脚本</li>
+        <li>同一浏览器普通窗口双登录</li>
+        <li>说“真实支付 / 真实物流已接入”</li>
+        <li>现场下载 93MB 运行包</li>
+        <li>把 04 附录说成“改了 PRD/SRS”</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>7. 关键数字速记</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>范围</h3>
+      <ul>
+        <li>41 FR = 39 Must + 2 Should</li>
+        <li>19 用例 · 订单 7 状态 · 售后 8 状态</li>
+        <li>22 页面 · 三角色</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>质量</h3>
+      <ul>
+        <li>64 后端测试 / 15 前端单测</li>
+        <li>21 冒烟检查点 / 28 页面×3 视口</li>
+        <li>启动 9—10 秒；运行包 5 秒</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>版本</h3>
+      <ul>
+        <li>tag <code>m8.0</code>（<code>87ba315</code>）</li>
+        <li>发行版 <code>v1.2.0.product-mvp</code></li>
+        <li>最大 JS 约 109KB</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>账号</h3>
+      <ul>
+        <li>consumer / Consumer@123</li>
+        <li>merchant / Merchant@123</li>
+        <li>admin / Admin@123</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  答辩提示卡 · M8.0 · 2026-10-31 ｜ 配套完整讲稿：docs/m5/demo-script.md ｜ 验收证据：docs/m4/traceability.md、docs/m4/acceptance.md
+</footer>
+
+</body>
+</html>
