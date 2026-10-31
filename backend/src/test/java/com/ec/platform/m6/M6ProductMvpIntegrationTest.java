@@ -122,6 +122,9 @@ class M6ProductMvpIntegrationTest extends M3TestSupport {
         assertTrue(brief.path("todayOrders").asLong() >= 1);
         assertTrue(brief.path("topItems").size() >= 1);
         assertTrue(brief.path("negativeReviews").asLong() >= 1);
+        assertTrue(brief.path("prepSuggestions").size() >= 1);
+        assertTrue(brief.path("prepSuggestions").get(0).has("confidence"));
+        assertTrue(brief.path("prepSuggestions").get(0).has("salesDays"));
 
         JsonNode reply = postOk("/api/merchant/ai/review-reply",
                 Map.of("reviewId", review.path("id").asLong()), merchant).path("data");

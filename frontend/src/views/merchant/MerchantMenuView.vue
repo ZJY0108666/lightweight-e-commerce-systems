@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Dish, Refresh } from '@element-plus/icons-vue'
 import { fetchMerchantDailyMenu, saveMerchantDailyMenu } from '../../api/menu'
+import { fetchMerchantSubscriptions } from '../../api/subscription'
 import type { DailyMenuCandidate, MerchantDailyMenu } from '../../types'
 import { formatPrice } from '../../utils/format'
 import { dietLabels, goalLabels } from '../../utils/food'
@@ -11,6 +12,7 @@ interface MenuRow extends DailyMenuCandidate {
   selected: boolean
   quota: number
   soldCount: number
+  subscriptionPortions: number
 }
 
 function isoDate(date: Date): string {
@@ -28,6 +30,7 @@ const pickupNote = ref('')
 const published = ref(false)
 const loading = ref(false)
 const saving = ref(false)
+const subscriptionTotal = ref(0)
 
 onMounted(load)
 watch(selectedDate, load)
@@ -36,6 +39,13 @@ async function load() {
   loading.value = true
   try {
     const data = await fetchMerchantDailyMenu(selectedDate.value)
+    const subscriptions = await fetchMerchantSubscriptions(selectedDate.value).catch(() => null)
+    const subscriptionBySpu = new Map<number, number>()
+    for (const subscription of subscriptions?.subscriptions ?? []) {
+      subscriptionBySpu.set(subscription.spuId,
+        (subscriptionBySpu.get(subscription.spuId) ?? 0) + subscription.quantity)
+    }
+    subscriptionTotal.value = subscriptions?.totalPortions ?? 0
     menu.value = data
     cutoffAt.value = data.cutoffAt
     pickupNote.value = data.pickupNote ?? ''
@@ -47,6 +57,7 @@ async function load() {
         selected: candidate.selected,
         quota: candidate.quota > 0 ? candidate.quota : Math.min(candidate.totalStock, 20),
         soldCount: item?.soldCount ?? 0,
+        subscriptionPortions: subscriptionBySpu.get(candidate.spuId) ?? 0,
       }
     })
   } catch (error) {
@@ -151,7 +162,8 @@ async function save() {
         <div class="config-summary">
           <span>已选</span>
           <strong>{{ selectedCount() }}</strong>
-          <span>款 · 今日已售 {{ menu?.items.reduce((sum, item) => sum + item.soldCount, 0) ?? 0 }} 份</span>
+          <span>款 · 已售 {{ menu?.items.reduce((sum, item) => sum + item.soldCount, 0) ?? 0 }} 份</span>
+          <span class="subscription-note">订阅备餐 {{ subscriptionTotal }} 份（不计入可售份数）</span>
         </div>
       </div>
     </section>
@@ -201,6 +213,9 @@ async function save() {
                 controls-position="right"
               />
             </div>
+            <el-tag v-if="row.subscriptionPortions > 0" size="small" type="warning" effect="plain">
+              订阅 {{ row.subscriptionPortions }}
+            </el-tag>
             <el-tag v-if="row.soldCount > 0" size="small" type="success" effect="plain">
               已售 {{ row.soldCount }}
             </el-tag>
@@ -283,6 +298,11 @@ async function save() {
 .config-summary strong {
   font-size: 24px;
   color: var(--ink);
+}
+
+.subscription-note {
+  flex-basis: 100%;
+  color: #9a5b22;
 }
 
 .panel-heading {

@@ -671,6 +671,8 @@ export interface AiPrepSuggestion {
   spuId: number
   title: string
   avgDailyPortions: number
+  salesDays: number
+  confidence: 'LOW' | 'MEDIUM' | 'HIGH'
   subscriptionPortions: number
   suggestedPortions: number
   quota: number

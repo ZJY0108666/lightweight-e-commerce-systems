@@ -4,6 +4,8 @@ public record AiPrepSuggestionDto(
         Long spuId,
         String title,
         double avgDailyPortions,
+        int salesDays,
+        String confidence,
         int subscriptionPortions,
         int suggestedPortions,
         int quota,

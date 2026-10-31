@@ -9,13 +9,29 @@ const props = defineProps<{ modelValue: boolean; items: DailyMenuItem[] }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean]; created: [] }>()
 
 const slots = ['11:30-12:00', '12:00-12:30', '12:30-13:00']
+const weekdayCodes = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 
-function today(): string {
-  const date = new Date()
+function isoDate(date: Date): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
+}
+
+function today(): string {
+  return isoDate(new Date())
+}
+
+function nextStartDate(weekdays: string[]): string {
+  const date = new Date()
+  date.setHours(12, 0, 0, 0)
+  for (let i = 0; i < 8; i++) {
+    if (weekdays.includes(weekdayCodes[date.getDay()])) {
+      return isoDate(date)
+    }
+    date.setDate(date.getDate() + 1)
+  }
+  return today()
 }
 
 const form = reactive({
@@ -26,6 +42,7 @@ const form = reactive({
   quantity: 1,
 })
 const submitting = ref(false)
+const autoStart = ref(true)
 
 watch(
   () => props.modelValue,
@@ -34,8 +51,18 @@ watch(
     form.spuId = props.items[0]?.spuId ?? null
     form.pickupSlot = '12:00-12:30'
     form.weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI']
-    form.startDate = today()
+    autoStart.value = true
+    form.startDate = nextStartDate(form.weekdays)
     form.quantity = 1
+  },
+)
+
+watch(
+  () => [...form.weekdays],
+  () => {
+    if (autoStart.value && form.weekdays.length) {
+      form.startDate = nextStartDate(form.weekdays)
+    }
   },
 )
 
@@ -104,6 +131,7 @@ async function submit() {
             value-format="YYYY-MM-DD"
             :clearable="false"
             style="width: 100%"
+            @change="autoStart = false"
           />
         </el-form-item>
       </div>
@@ -113,7 +141,7 @@ async function submit() {
             {{ option.label }}
           </el-checkbox>
         </el-checkbox-group>
-        <p class="weekday-hint">若今天不在所选取餐日内，从下一个取餐日开始备餐。</p>
+        <p class="weekday-hint">默认从下一个取餐日开始；也可以手动改开始日期。</p>
       </el-form-item>
       <el-form-item label="每餐份数">
         <el-input-number v-model="form.quantity" :min="1" :max="10" controls-position="right" />

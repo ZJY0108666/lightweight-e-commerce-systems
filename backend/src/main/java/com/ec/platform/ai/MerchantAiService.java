@@ -30,6 +30,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,6 +89,7 @@ public class MerchantAiService {
 
         Map<String, long[]> productTotals = new LinkedHashMap<>();
         Map<Long, Long> portionsBySpu = new LinkedHashMap<>();
+        Map<Long, Set<LocalDate>> salesDaysBySpu = new LinkedHashMap<>();
         for (Order order : orders) {
             if (!REVENUE_STATUSES.contains(order.getStatus())) {
                 continue;
@@ -97,6 +99,8 @@ public class MerchantAiService {
                 product[0] += item.getQuantity();
                 product[1] += item.getSubtotalCents();
                 portionsBySpu.merge(item.getSpuId(), (long) item.getQuantity(), Long::sum);
+                salesDaysBySpu.computeIfAbsent(item.getSpuId(), key -> new HashSet<>())
+                        .add(order.getCreatedAt().toLocalDate());
             }
         }
         List<AiTopItemDto> topItems = productTotals.entrySet().stream()
@@ -115,13 +119,20 @@ public class MerchantAiService {
         List<AiPrepSuggestionDto> prepSuggestions = new ArrayList<>();
         for (MerchantDailyMenuItemDto item : menu.items()) {
             long portions = portionsBySpu.getOrDefault(item.spuId(), 0L);
-            double avg = portions / 14.0;
+            int salesDays = salesDaysBySpu.getOrDefault(item.spuId(), Set.of()).size();
+            double avgPerSalesDay = salesDays == 0 ? 0 : portions / (double) salesDays;
             int subs = subscriptionPortions.getOrDefault(item.spuId(), 0);
-            int suggested = Math.max(1, (int) Math.ceil(avg * 1.15) + subs);
+            int suggested = salesDays == 0
+                    ? Math.max(1, subs)
+                    : Math.max(1, (int) Math.ceil(avgPerSalesDay * 1.2) + subs);
+            String confidence = salesDays >= 7 && portions >= 14
+                    ? "HIGH" : salesDays >= 3 && portions >= 5 ? "MEDIUM" : "LOW";
             prepSuggestions.add(new AiPrepSuggestionDto(
                     item.spuId(),
                     item.title(),
-                    BigDecimal.valueOf(avg).setScale(1, RoundingMode.HALF_UP).doubleValue(),
+                    BigDecimal.valueOf(avgPerSalesDay).setScale(1, RoundingMode.HALF_UP).doubleValue(),
+                    salesDays,
+                    confidence,
                     subs,
                     suggested,
                     item.quota(),
@@ -243,6 +254,9 @@ public class MerchantAiService {
                         .append(second.suggestedPortions()).append(" 份");
             }
             text.append("。");
+            if (prep.stream().anyMatch(item -> "LOW".equals(item.confidence()))) {
+                text.append("部分商品近 14 天销售样本较少，备货建议仅供参考。");
+            }
         }
         return text.toString();
     }

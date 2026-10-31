@@ -71,6 +71,14 @@ function regenerateReply() {
   }
 }
 
+function confidenceLabel(value: string): string {
+  return value === 'HIGH' ? '高置信' : value === 'MEDIUM' ? '中置信' : '低置信'
+}
+
+function confidenceType(value: string): 'success' | 'warning' | 'info' {
+  return value === 'HIGH' ? 'success' : value === 'MEDIUM' ? 'warning' : 'info'
+}
+
 async function copyText(text: string) {
   if (!text) return
   try {
@@ -143,7 +151,12 @@ async function copyText(text: string) {
             <div v-for="item in brief.prepSuggestions" :key="item.spuId" class="prep-row">
               <div class="prep-name">
                 <strong>{{ item.title }}</strong>
-                <span>近14日均售 {{ item.avgDailyPortions }} 份 · 订阅 {{ item.subscriptionPortions }} 份</span>
+                <div class="prep-meta">
+                  <span>{{ item.salesDays }} 天有售 · 均 {{ item.avgDailyPortions }} 份/天 · 订阅 {{ item.subscriptionPortions }} 份</span>
+                  <el-tag :type="confidenceType(item.confidence)" size="small" effect="plain">
+                    {{ confidenceLabel(item.confidence) }}
+                  </el-tag>
+                </div>
               </div>
               <div class="prep-bar">
                 <span :style="{ width: `${Math.min(100, (item.suggestedPortions / Math.max(1, item.suggestedPortions + 10)) * 100)}%` }"></span>
@@ -415,6 +428,13 @@ async function copyText(text: string) {
 
 .prep-name strong {
   font-size: 12px;
+}
+
+.prep-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
 }
 
 .prep-name span,
