@@ -77,6 +77,51 @@ class M6ProductMvpIntegrationTest extends M3TestSupport {
     }
 
     @Test
+    void subscriptionReservesDailyMenuPortions() throws Exception {
+        MockHttpSession consumer = login("consumer", "Consumer@123");
+        MockHttpSession merchant = login("merchant", "Merchant@123");
+        long addressId = addressId(consumer);
+        String today = LocalDate.now().toString();
+        String cutoff = LocalDateTime.now().plusHours(1).withNano(0).toString();
+
+        postOk("/api/subscriptions", Map.of(
+                "spuId", 1,
+                "pickupSlot", "12:00-12:30",
+                "weekdays", List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"),
+                "startDate", today,
+                "quantity", 1
+        ), consumer);
+
+        putOk("/api/merchant/daily-menu", Map.of(
+                "date", today,
+                "cutoffAt", cutoff,
+                "pickupNote", "订阅预留测试",
+                "published", true,
+                "items", List.of(Map.of("spuId", 1, "quota", 2, "sortOrder", 0))
+        ), merchant);
+
+        JsonNode menu = getJson("/api/daily-menu", null).path("data");
+        assertEquals(1, menu.path("items").get(0).path("subscriptionPortions").asInt());
+        assertEquals(1, menu.path("items").get(0).path("remaining").asInt());
+
+        JsonNode order = postOk("/api/orders", Map.of(
+                "addressId", addressId,
+                "items", List.of(Map.of("skuId", mainSkuId(), "quantity", 1)),
+                "clientRequestId", "m8-sub-reserve-" + System.nanoTime()
+        ), consumer).path("data");
+        postOk("/api/orders/" + order.path("orderNo").asText() + "/pay",
+                Map.of("result", "SUCCESS"), consumer);
+        assertEquals(0, getJson("/api/daily-menu", null).path("data")
+                .path("items").get(0).path("remaining").asInt());
+
+        MvcResultAssertions.assertBadRequest(postJson("/api/orders", Map.of(
+                "addressId", addressId,
+                "items", List.of(Map.of("skuId", mainSkuId(), "quantity", 1)),
+                "clientRequestId", "m8-sub-over-" + System.nanoTime()
+        ), consumer));
+    }
+
+    @Test
     void mealSubscriptionCanPauseResumeCancelAndMerchantSeesPrep() throws Exception {
         MockHttpSession consumer = login("consumer", "Consumer@123");
         MockHttpSession merchant = login("merchant", "Merchant@123");

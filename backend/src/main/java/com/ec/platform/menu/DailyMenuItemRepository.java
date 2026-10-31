@@ -20,9 +20,10 @@ public interface DailyMenuItemRepository extends JpaRepository<DailyMenuItem, Lo
             set m.soldCount = m.soldCount + :quantity
             where m.menuId = :menuId
               and m.spuId = :spuId
-              and m.soldCount + :quantity <= m.quota
+              and m.soldCount + :quantity + :reserved <= m.quota
             """)
     int reserve(@Param("menuId") Long menuId,
                 @Param("spuId") Long spuId,
-                @Param("quantity") int quantity);
+                @Param("quantity") int quantity,
+                @Param("reserved") int reserved);
 }

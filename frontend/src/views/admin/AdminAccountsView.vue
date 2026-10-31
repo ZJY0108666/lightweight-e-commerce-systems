@@ -270,12 +270,12 @@ async function submitCreateMerchant() {
         </el-table-column>
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button text size="small" @click="openResetDialog(row)">重置密码</el-button>
+            <el-button text size="small" @click="openResetDialog(row as AdminUser)">重置密码</el-button>
             <el-button
               text
               size="small"
               :type="row.status === 'ACTIVE' ? 'danger' : 'primary'"
-              @click="openStatusDialog(row)"
+              @click="openStatusDialog(row as AdminUser)"
             >
               {{ row.status === 'ACTIVE' ? '禁用账号' : '恢复账号' }}
             </el-button>

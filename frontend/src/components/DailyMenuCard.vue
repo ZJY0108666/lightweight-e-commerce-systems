@@ -61,6 +61,9 @@ async function addToCart() {
       <div class="menu-tags">
         <span v-if="item.calories > 0" class="tag nutrition">{{ item.calories }} kcal</span>
         <span v-if="item.proteinGrams > 0" class="tag nutrition">蛋白 {{ item.proteinGrams }}g</span>
+        <span v-if="item.subscriptionPortions > 0" class="tag reserved">
+          订阅预留 {{ item.subscriptionPortions }}
+        </span>
         <span v-for="label in goalLabels(item.goalTags)" :key="label" class="tag goal">{{ label }}</span>
         <span v-for="label in dietLabels(item.dietTags).slice(0, 2)" :key="label" class="tag diet">{{ label }}</span>
       </div>
@@ -191,6 +194,11 @@ async function addToCart() {
 .tag.diet {
   color: #4f6b3f;
   background: #edf3e5;
+}
+
+.tag.reserved {
+  color: #96631c;
+  background: #fdf6e7;
 }
 
 .menu-actions {

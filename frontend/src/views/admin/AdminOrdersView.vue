@@ -219,7 +219,7 @@ function changeSalePage(next: number) {
           </el-table-column>
           <el-table-column label="操作" width="90" fixed="right">
             <template #default="{ row }">
-              <el-button text size="small" @click="openOrder(row)">查看</el-button>
+              <el-button text size="small" @click="openOrder(row as Order)">查看</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -284,7 +284,7 @@ function changeSalePage(next: number) {
           </el-table-column>
           <el-table-column label="操作" width="90" fixed="right">
             <template #default="{ row }">
-              <el-button text size="small" @click="openSale(row)">查看</el-button>
+              <el-button text size="small" @click="openSale(row as AfterSale)">查看</el-button>
             </template>
           </el-table-column>
         </el-table>

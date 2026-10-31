@@ -8,6 +8,7 @@ public record MerchantDailyMenuItemDto(
         long priceCents,
         int quota,
         int soldCount,
+        int subscriptionPortions,
         int remaining,
         int sortOrder
 ) {

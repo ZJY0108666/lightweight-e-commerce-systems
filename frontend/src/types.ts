@@ -564,6 +564,7 @@ export interface DailyMenuItem {
   goalTags: string | null
   quota: number
   soldCount: number
+  subscriptionPortions: number
   remaining: number
   soldOut: boolean
   totalStock: number
@@ -586,6 +587,7 @@ export interface MerchantDailyMenuItem {
   priceCents: number
   quota: number
   soldCount: number
+  subscriptionPortions: number
   remaining: number
   sortOrder: number
 }

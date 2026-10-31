@@ -232,7 +232,7 @@ function changeReportPage(next: number) {
           </el-table-column>
           <el-table-column label="操作" width="110" fixed="right">
             <template #default="{ row }">
-              <el-button v-if="!row.hidden" text size="small" type="danger" @click="hide(row)">
+              <el-button v-if="!row.hidden" text size="small" type="danger" @click="hide(row as Review)">
                 隐藏评价
               </el-button>
               <span v-else class="readonly-note">终态</span>
@@ -306,10 +306,10 @@ function changeReportPage(next: number) {
           <el-table-column label="操作" width="190" fixed="right">
             <template #default="{ row }">
               <template v-if="row.status === 'PENDING'">
-                <el-button text size="small" type="danger" @click="processReport(row, 'HIDE_REVIEW')">
+                <el-button text size="small" type="danger" @click="processReport(row as ReviewReport, 'HIDE_REVIEW')">
                   隐藏评价
                 </el-button>
-                <el-button text size="small" @click="processReport(row, 'REJECT')">
+                <el-button text size="small" @click="processReport(row as ReviewReport, 'REJECT')">
                   驳回举报
                 </el-button>
               </template>

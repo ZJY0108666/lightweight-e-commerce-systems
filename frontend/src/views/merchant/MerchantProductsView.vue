@@ -190,7 +190,7 @@ async function toggleStatus(product: MerchantProductSummary) {
               size="small"
               :type="row.status === 'ON_SALE' ? 'danger' : 'primary'"
               :disabled="row.status === 'FORCED_OFF'"
-              @click="toggleStatus(row)"
+              @click="toggleStatus(row as MerchantProductSummary)"
             >
               {{ row.status === 'ON_SALE' ? '下架' : '上架' }}
             </el-button>

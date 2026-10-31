@@ -187,7 +187,7 @@ async function submitAdjust() {
         </el-table-column>
         <el-table-column label="操作" width="120" fixed="right">
           <template #default="{ row }">
-            <el-button text size="small" type="primary" @click="openAdjust(row)">
+            <el-button text size="small" type="primary" @click="openAdjust(row as MerchantInventoryItem)">
               调整库存
             </el-button>
           </template>

@@ -13,6 +13,7 @@ public record DailyMenuItemDto(
         String goalTags,
         int quota,
         int soldCount,
+        int subscriptionPortions,
         int remaining,
         boolean soldOut,
         int totalStock

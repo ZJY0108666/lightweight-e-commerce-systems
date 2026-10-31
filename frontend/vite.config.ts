@@ -1,10 +1,16 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 export default defineConfig({
   plugins: [
     vue(),
+    Components({
+      dts: 'src/components.d.ts',
+      resolvers: [ElementPlusResolver()],
+    }),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
@@ -90,11 +96,17 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined
-          if (id.includes('element-plus') || id.includes('@element-plus')) return 'element-plus'
-          if (id.includes('axios')) return 'http-vendor'
-          if (id.includes('vue') || id.includes('pinia')) return 'vue-vendor'
-          return 'vendor'
+          if (id.includes('/node_modules/axios/')) return 'http-vendor'
+          if (
+            id.includes('/node_modules/vue/') ||
+            id.includes('/node_modules/@vue/') ||
+            id.includes('/node_modules/vue-router/') ||
+            id.includes('/node_modules/pinia/') ||
+            id.includes('/node_modules/@pinia/')
+          ) {
+            return 'vue-vendor'
+          }
+          return undefined
         },
       },
     },

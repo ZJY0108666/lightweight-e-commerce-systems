@@ -9,6 +9,9 @@ import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.SecurityUtils;
 import com.ec.platform.order.Order;
 import com.ec.platform.order.OrderItem;
+import com.ec.platform.subscription.MealSubscription;
+import com.ec.platform.subscription.MealSubscriptionRepository;
+import com.ec.platform.subscription.SubscriptionStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,15 +34,18 @@ public class DailyMenuService {
     private final DailyMenuItemRepository dailyMenuItemRepository;
     private final SpuRepository spuRepository;
     private final SkuRepository skuRepository;
+    private final MealSubscriptionRepository mealSubscriptionRepository;
 
     public DailyMenuService(DailyMenuRepository dailyMenuRepository,
                             DailyMenuItemRepository dailyMenuItemRepository,
                             SpuRepository spuRepository,
-                            SkuRepository skuRepository) {
+                            SkuRepository skuRepository,
+                            MealSubscriptionRepository mealSubscriptionRepository) {
         this.dailyMenuRepository = dailyMenuRepository;
         this.dailyMenuItemRepository = dailyMenuItemRepository;
         this.spuRepository = spuRepository;
         this.skuRepository = skuRepository;
+        this.mealSubscriptionRepository = mealSubscriptionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -50,6 +56,7 @@ public class DailyMenuService {
             return new DailyMenuDto(menuDate, null, null, false, false, List.of());
         }
         DailyMenu found = menu.get();
+        Map<Long, Integer> reservedBySpu = subscriptionPortions(menuDate);
         List<DailyMenuItemDto> items = new ArrayList<>();
         for (DailyMenuItem item : dailyMenuItemRepository.findByMenuIdOrderBySortOrderAscIdAsc(found.getId())) {
             Spu spu = spuRepository.findById(item.getSpuId()).orElse(null);
@@ -62,7 +69,9 @@ public class DailyMenuService {
                     .min(Comparator.comparingLong(Sku::getPriceCents))
                     .orElse(activeSkus.isEmpty() ? null : activeSkus.get(0));
             int stock = activeSkus.stream().mapToInt(Sku::getStock).sum();
-            int remaining = Math.max(0, item.getQuota() - item.getSoldCount());
+            int subscriptionPortions = reservedBySpu.getOrDefault(spu.getId(), 0);
+            int remaining = Math.max(0,
+                    item.getQuota() - item.getSoldCount() - subscriptionPortions);
             items.add(new DailyMenuItemDto(
                     spu.getId(),
                     spu.getTitle(),
@@ -76,6 +85,7 @@ public class DailyMenuService {
                     spu.getGoalTags(),
                     item.getQuota(),
                     item.getSoldCount(),
+                    subscriptionPortions,
                     remaining,
                     remaining <= 0 || stock <= 0,
                     stock
@@ -90,6 +100,7 @@ public class DailyMenuService {
         Long shopId = requireShopId();
         LocalDate menuDate = date == null ? LocalDate.now() : date;
         DailyMenu menu = dailyMenuRepository.findByMenuDate(menuDate).orElse(null);
+        Map<Long, Integer> reservedBySpu = subscriptionPortions(menuDate);
         Map<Long, DailyMenuItem> itemsBySpu = new LinkedHashMap<>();
         List<MerchantDailyMenuItemDto> items = new ArrayList<>();
         if (menu != null) {
@@ -104,7 +115,9 @@ public class DailyMenuService {
                         spu == null ? 0 : minPrice(spu),
                         item.getQuota(),
                         item.getSoldCount(),
-                        Math.max(0, item.getQuota() - item.getSoldCount()),
+                        reservedBySpu.getOrDefault(item.getSpuId(), 0),
+                        Math.max(0, item.getQuota() - item.getSoldCount()
+                                - reservedBySpu.getOrDefault(item.getSpuId(), 0)),
                         item.getSortOrder()
                 ));
             }
@@ -172,6 +185,7 @@ public class DailyMenuService {
         for (DailyMenuItem item : dailyMenuItemRepository.findByMenuIdOrderBySortOrderAscIdAsc(saved.getId())) {
             existing.put(item.getSpuId(), item);
         }
+        Map<Long, Integer> reservedBySpu = subscriptionPortions(date);
         Set<Long> keep = new HashSet<>();
         for (SaveDailyMenuRequest.Item requestItem : requestItems) {
             Spu spu = spuRepository.findById(requestItem.spuId())
@@ -193,9 +207,11 @@ public class DailyMenuService {
             DailyMenuItem item = existing.getOrDefault(spu.getId(), new DailyMenuItem());
             item.setMenuId(saved.getId());
             item.setSpuId(spu.getId());
-            if (item.getSoldCount() > 0 && requestItem.quota() < item.getSoldCount()) {
+            int reserved = reservedBySpu.getOrDefault(spu.getId(), 0);
+            if (requestItem.quota() < item.getSoldCount() + reserved) {
                 throw new BusinessException("「" + spu.getTitle() + "」已售 "
-                        + item.getSoldCount() + " 份，份数不能低于已售数量");
+                        + item.getSoldCount() + " 份、订阅预留 " + reserved
+                        + " 份，份数不能低于 " + (item.getSoldCount() + reserved));
             }
             item.setQuota(requestItem.quota());
             item.setSortOrder(requestItem.sortOrder());
@@ -204,6 +220,12 @@ public class DailyMenuService {
         }
         for (Map.Entry<Long, DailyMenuItem> entry : existing.entrySet()) {
             if (!keep.contains(entry.getKey())) {
+                if (reservedBySpu.getOrDefault(entry.getKey(), 0) > 0) {
+                    Spu removed = spuRepository.findById(entry.getKey()).orElse(null);
+                    throw new BusinessException("「"
+                            + (removed == null ? "该商品" : removed.getTitle())
+                            + "」有订阅预留，不能从当天菜单移除");
+                }
                 dailyMenuItemRepository.delete(entry.getValue());
             }
         }
@@ -227,15 +249,19 @@ public class DailyMenuService {
         if (now.isAfter(menu.getCutoffAt())) {
             throw new BusinessException("今日菜单已截单，请明天再来");
         }
+        Map<Long, Integer> reservedBySpu = subscriptionPortions(now.toLocalDate());
         for (OrderItem orderItem : orderItems) {
             DailyMenuItem menuItem = menuItems.get(orderItem.getSpuId());
             if (menuItem == null) {
                 continue;
             }
-            int remaining = Math.max(0, menuItem.getQuota() - menuItem.getSoldCount());
+            int reserved = reservedBySpu.getOrDefault(orderItem.getSpuId(), 0);
+            int remaining = Math.max(0,
+                    menuItem.getQuota() - menuItem.getSoldCount() - reserved);
             if (remaining < orderItem.getQuantity()) {
                 throw new BusinessException("今日菜单份数不足：" + orderItem.getSpuTitle()
-                        + (remaining == 0 ? " 已售罄" : " 仅剩 " + remaining + " 份"));
+                        + (remaining == 0 ? " 已售罄" : " 仅剩 " + remaining + " 份")
+                        + (reserved > 0 ? "（含订阅预留）" : ""));
             }
         }
     }
@@ -248,15 +274,17 @@ public class DailyMenuService {
         if (menu == null || !menu.isPublished()) {
             return;
         }
+        Map<Long, Integer> reservedBySpu = subscriptionPortions(order.getCreatedAt().toLocalDate());
         for (OrderItem orderItem : order.getItems()) {
             DailyMenuItem menuItem = dailyMenuItemRepository
                     .findByMenuIdAndSpuId(menu.getId(), orderItem.getSpuId()).orElse(null);
             if (menuItem == null) {
                 continue;
             }
-            int reserved = dailyMenuItemRepository.reserve(menu.getId(), orderItem.getSpuId(),
-                    orderItem.getQuantity());
-            if (reserved == 0) {
+            int reserved = reservedBySpu.getOrDefault(orderItem.getSpuId(), 0);
+            int updated = dailyMenuItemRepository.reserve(menu.getId(), orderItem.getSpuId(),
+                    orderItem.getQuantity(), reserved);
+            if (updated == 0) {
                 throw new BusinessException("今日菜单份数不足，请重新下单：" + orderItem.getSpuTitle());
             }
         }
@@ -265,6 +293,29 @@ public class DailyMenuService {
     @Transactional(readOnly = true)
     public Optional<DailyMenu> publishedMenu(LocalDate date) {
         return dailyMenuRepository.findByMenuDate(date).filter(DailyMenu::isPublished);
+    }
+
+    /**
+     * 当日有效订阅按 SPU 汇总。订阅视为对今日菜单份数的预留：
+     * 公共剩余份数 = quota - soldCount - subscriptionPortions。
+     */
+    private Map<Long, Integer> subscriptionPortions(LocalDate date) {
+        Map<Long, Integer> portionsBySpu = new LinkedHashMap<>();
+        String weekday = date.getDayOfWeek().name().substring(0, 3);
+        for (MealSubscription subscription : mealSubscriptionRepository
+                .findByStatusOrderByCreatedAtDesc(SubscriptionStatus.ACTIVE)) {
+            if (subscription.getStartDate().isAfter(date)) {
+                continue;
+            }
+            List<String> weekdays = subscription.getWeekdays() == null
+                    ? List.of()
+                    : List.of(subscription.getWeekdays().split(","));
+            if (!weekdays.contains(weekday)) {
+                continue;
+            }
+            portionsBySpu.merge(subscription.getSpuId(), subscription.getQuantity(), Integer::sum);
+        }
+        return portionsBySpu;
     }
 
     private Long requireShopId() {

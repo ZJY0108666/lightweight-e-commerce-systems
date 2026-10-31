@@ -223,7 +223,7 @@ async function restore(product: AdminProduct) {
         <el-table-column prop="productCount" label="商品数" width="90" />
         <el-table-column label="操作" width="130" fixed="right">
           <template #default="{ row }">
-            <el-button text size="small" @click="openCategoryDialog(row)">编辑</el-button>
+            <el-button text size="small" @click="openCategoryDialog(row as AdminCategory)">编辑</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -292,11 +292,11 @@ async function restore(product: AdminProduct) {
                 text
                 size="small"
                 type="danger"
-                @click="forceOff(row)"
+                @click="forceOff(row as AdminProduct)"
               >
                 强制下架
               </el-button>
-              <el-button v-else text size="small" type="primary" @click="restore(row)">
+              <el-button v-else text size="small" type="primary" @click="restore(row as AdminProduct)">
                 恢复商品
               </el-button>
             </template>
