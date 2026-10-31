@@ -234,13 +234,14 @@ function changeQuantity(value: number | undefined) {
             <el-button
               type="primary"
               size="large"
+              class="buy-button"
               :loading="addLoading"
               :disabled="!canBuy"
               @click="add(true)"
             >
               立即购买
             </el-button>
-            <el-button size="large" :disabled="!canBuy" @click="add(false)">
+            <el-button size="large" class="buy-button" :disabled="!canBuy" @click="add(false)">
               <el-icon><ShoppingCart /></el-icon>
               加入购物车
             </el-button>
@@ -361,6 +362,17 @@ function changeQuantity(value: number | undefined) {
         </div>
       </section>
     </template>
+
+    <div v-if="product && !error" class="mobile-buy-bar">
+      <div class="mobile-buy-price">
+        <strong>{{ formatPrice(currentSku?.priceCents ?? product.priceCents) }}</strong>
+        <span>{{ currentSku ? `已选 ${currentSku.name}` : '请选择规格' }}</span>
+      </div>
+      <el-button size="large" :disabled="!canBuy" @click="add(false)">加入购物车</el-button>
+      <el-button type="primary" size="large" :loading="addLoading" :disabled="!canBuy" @click="add(true)">
+        立即购买
+      </el-button>
+    </div>
   </div>
 </template>
 
@@ -832,6 +844,68 @@ h1 {
   margin: 0;
   font-size: 11px;
   color: var(--muted);
+}
+
+.mobile-buy-bar {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .detail-page {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .action-row .buy-button {
+    display: none;
+  }
+
+  .mobile-buy-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(251, 250, 246, 0.97);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -10px 28px rgba(31, 55, 47, 0.1);
+    backdrop-filter: blur(16px);
+  }
+
+  .mobile-buy-price {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .mobile-buy-price strong {
+    font-size: 20px;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+
+  .mobile-buy-price span {
+    overflow: hidden;
+    font-size: 10px;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-buy-bar :deep(.el-button) {
+    margin-left: 0;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .detail-grid {
+    gap: 18px;
+  }
 }
 
 @media (max-width: 860px) {

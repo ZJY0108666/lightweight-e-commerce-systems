@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Search } from '@element-plus/icons-vue'
+import { Filter, Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import ProductCard from '../../components/ProductCard.vue'
 import { fetchCategories, fetchProducts } from '../../api/catalog'
@@ -44,6 +44,19 @@ const goal = computed(() => (typeof route.query.goal === 'string' ? route.query.
 const dietTag = computed(() => (typeof route.query.dietTag === 'string' ? route.query.dietTag : ''))
 const priceMinInput = ref<number | undefined>(priceMin.value)
 const priceMaxInput = ref<number | undefined>(priceMax.value)
+const filterDrawerVisible = ref(false)
+
+const hasActiveFilters = computed(() =>
+  Boolean(
+    keyword.value ||
+    categoryId.value !== undefined ||
+    priceMin.value !== undefined ||
+    priceMax.value !== undefined ||
+    inStock.value ||
+    goal.value ||
+    dietTag.value,
+  ),
+)
 
 onMounted(async () => {
   try {
@@ -127,20 +140,21 @@ function clearKeyword() {
   updateQuery({ keyword: undefined, page: undefined })
 }
 
-function applyPriceFilter() {
+function applyPriceFilter(): boolean {
   if (
     priceMinInput.value !== undefined &&
     priceMaxInput.value !== undefined &&
     priceMinInput.value > priceMaxInput.value
   ) {
     ElMessage.warning('最低价不能高于最高价')
-    return
+    return false
   }
   updateQuery({
     minPrice: priceMinInput.value === undefined ? undefined : String(priceMinInput.value),
     maxPrice: priceMaxInput.value === undefined ? undefined : String(priceMaxInput.value),
     page: undefined,
   })
+  return true
 }
 
 function toggleInStock(value: string | number | boolean) {
@@ -153,6 +167,17 @@ function changeGoal(value: string) {
 
 function changeDietTag(value: string) {
   updateQuery({ dietTag: value || undefined, page: undefined })
+}
+
+function applyMobileFilters() {
+  if (applyPriceFilter()) {
+    filterDrawerVisible.value = false
+  }
+}
+
+function resetMobileFilters() {
+  clearFilters()
+  filterDrawerVisible.value = false
 }
 
 function clearFilters() {
@@ -220,6 +245,14 @@ function clearFilters() {
       </div>
     </div>
 
+    <div class="mobile-filter-bar">
+      <el-button plain @click="filterDrawerVisible = true">
+        <el-icon><Filter /></el-icon>
+        筛选
+      </el-button>
+      <el-button v-if="hasActiveFilters" text @click="clearFilters">清除筛选</el-button>
+    </div>
+
     <div class="filter-row">
       <span class="filter-label">价格</span>
       <el-input-number
@@ -274,6 +307,47 @@ function clearFilters() {
         @current-change="changePage"
       />
     </div>
+
+    <el-drawer
+      v-model="filterDrawerVisible"
+      title="筛选商品"
+      direction="btt"
+      size="auto"
+      class="mobile-filter-drawer"
+    >
+      <div class="drawer-filters">
+        <div class="drawer-field">
+          <span>价格（元）</span>
+          <div class="drawer-price">
+            <el-input-number v-model="priceMinInput" :min="0" :controls="false" placeholder="最低" />
+            <span>—</span>
+            <el-input-number v-model="priceMaxInput" :min="0" :controls="false" placeholder="最高" />
+          </div>
+          <small>按最低规格价筛选</small>
+        </div>
+        <div class="drawer-field">
+          <span>适用目标</span>
+          <el-select :model-value="goal" placeholder="全部目标" @change="changeGoal">
+            <el-option label="全部目标" value="" />
+            <el-option v-for="option in goalOptions" :key="option.value" :label="option.label" :value="option.value" />
+          </el-select>
+        </div>
+        <div class="drawer-field">
+          <span>饮食标签</span>
+          <el-select :model-value="dietTag" placeholder="全部饮食" @change="changeDietTag">
+            <el-option label="全部饮食" value="" />
+            <el-option v-for="option in dietOptions" :key="option.value" :label="option.label" :value="option.value" />
+          </el-select>
+        </div>
+        <el-checkbox :model-value="inStock" @change="toggleInStock">仅看有货</el-checkbox>
+      </div>
+      <template #footer>
+        <div class="drawer-actions">
+          <el-button @click="resetMobileFilters">重置</el-button>
+          <el-button type="primary" @click="applyMobileFilters">应用筛选</el-button>
+        </div>
+      </template>
+    </el-drawer>
   </div>
 </template>
 
@@ -418,6 +492,10 @@ function clearFilters() {
   padding-top: 12px;
 }
 
+.mobile-filter-bar {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .page-heading {
     align-items: flex-start;
@@ -426,6 +504,7 @@ function clearFilters() {
 
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .toolbar {
@@ -434,9 +513,81 @@ function clearFilters() {
   }
 }
 
+@media (max-width: 720px) {
+  .mobile-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .filter-row {
+    display: none;
+  }
+
+  .category-list {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .category-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .category-chip {
+    flex: 0 0 auto;
+  }
+}
+
+.drawer-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 4px;
+}
+
+.drawer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.drawer-field small {
+  font-size: 10px;
+  color: #9a9587;
+}
+
+.drawer-price {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawer-price :deep(.el-input-number) {
+  flex: 1;
+}
+
+.drawer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.drawer-actions :deep(.el-button) {
+  flex: 1;
+}
+
 @media (max-width: 520px) {
   .product-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sort-box {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 </style>

@@ -1,10 +1,24 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
-import { ArrowDown, Search, ShoppingCart, User } from '@element-plus/icons-vue'
+import {
+  ArrowDown,
+  Dish,
+  Download,
+  House,
+  Search,
+  ShoppingCart,
+  Tickets,
+  User,
+} from '@element-plus/icons-vue'
 import { fetchUnreadCount } from '../api/message'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
 
 const auth = useAuthStore()
 const cart = useCartStore()
@@ -13,6 +27,34 @@ const router = useRouter()
 
 const keyword = ref('')
 const unread = ref(0)
+const installEvent = ref<BeforeInstallPromptEvent | null>(null)
+const canInstall = computed(() => !!installEvent.value)
+
+const tabs = [
+  { path: '/shop', label: '首页', icon: House, match: (path: string) => path === '/shop' },
+  { path: '/shop/menu', label: '菜单', icon: Dish, match: (path: string) => path.startsWith('/shop/menu') },
+  { path: '/shop/cart', label: '购物车', icon: ShoppingCart, match: (path: string) => path.startsWith('/shop/cart') },
+  { path: '/shop/orders', label: '订单', icon: Tickets, match: (path: string) => path.startsWith('/shop/orders') },
+  { path: '/shop/profile', label: '我的', icon: User, match: (path: string) => path.startsWith('/shop/profile') },
+]
+
+const showTabbar = computed(() => !route.meta.hideTabbar)
+
+function isTabActive(tab: (typeof tabs)[number]): boolean {
+  return tab.match(route.path)
+}
+
+function onBeforeInstall(event: Event) {
+  event.preventDefault()
+  installEvent.value = event as BeforeInstallPromptEvent
+}
+
+async function installApp() {
+  if (!installEvent.value) return
+  await installEvent.value.prompt()
+  await installEvent.value.userChoice
+  installEvent.value = null
+}
 
 async function refreshUnread() {
   if (!auth.user) {
@@ -58,6 +100,11 @@ async function handleCommand(command: string) {
 onMounted(() => {
   cart.refresh()
   refreshUnread()
+  window.addEventListener('beforeinstallprompt', onBeforeInstall)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('beforeinstallprompt', onBeforeInstall)
 })
 
 watch(
@@ -70,7 +117,7 @@ watch(
 </script>
 
 <template>
-  <div class="shop-shell">
+  <div class="shop-shell" :class="{ 'without-tabbar': !showTabbar }">
     <header class="shop-header">
       <div class="header-inner">
         <RouterLink to="/shop" class="brand">
@@ -128,6 +175,11 @@ watch(
           </el-dropdown>
 
           <el-button v-else type="primary" plain @click="goLogin">登录 / 注册</el-button>
+
+          <el-button v-if="canInstall" text class="install-app" @click="installApp">
+            <el-icon><Download /></el-icon>
+            <span class="install-label">安装</span>
+          </el-button>
         </div>
       </div>
     </header>
@@ -143,6 +195,24 @@ watch(
       </div>
       <span>© 2026 轻食小铺</span>
     </footer>
+
+    <nav v-if="showTabbar" class="mobile-tabbar" aria-label="底部导航">
+      <RouterLink
+        v-for="tab in tabs"
+        :key="tab.path"
+        :to="tab.path"
+        class="tab-item"
+        :class="{ active: isTabActive(tab) }"
+      >
+        <span class="tab-icon">
+          <el-icon :size="21"><component :is="tab.icon" /></el-icon>
+          <span v-if="tab.path === '/shop/cart' && cart.count > 0" class="tab-badge">
+            {{ cart.count > 99 ? '99+' : cart.count }}
+          </span>
+        </span>
+        <span>{{ tab.label }}</span>
+      </RouterLink>
+    </nav>
   </div>
 </template>
 
@@ -261,6 +331,67 @@ watch(
   padding: 34px 0 64px;
 }
 
+.install-app,
+.mobile-tabbar {
+  display: none;
+}
+
+.mobile-tabbar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  display: none;
+  align-items: stretch;
+  justify-content: space-around;
+  padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+  background: rgba(251, 250, 246, 0.96);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -8px 24px rgba(31, 55, 47, 0.06);
+  backdrop-filter: blur(16px);
+}
+
+.tab-item {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 0 3px;
+  font-size: 10px;
+  color: var(--muted);
+  border-radius: 10px;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.tab-item.active {
+  color: var(--brand);
+  background: #e8f1ee;
+}
+
+.tab-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-badge {
+  position: absolute;
+  top: -5px;
+  right: -10px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  font-size: 9px;
+  line-height: 15px;
+  text-align: center;
+  color: #fffaf0;
+  background: #c0392b;
+  border-radius: 999px;
+}
+
 .shop-footer {
   width: min(1200px, calc(100% - 40px));
   margin: 0 auto;
@@ -311,9 +442,37 @@ watch(
   }
 }
 
+@media (max-width: 720px) {
+  .install-app {
+    display: inline-flex;
+    padding: 4px 2px;
+  }
+
+  .mobile-tabbar {
+    display: flex;
+  }
+
+  .shop-main {
+    width: calc(100% - 28px);
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .without-tabbar .shop-main {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .shop-footer {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
   .header-inner {
     width: calc(100% - 28px);
+  }
+
+  .install-label {
+    display: none;
   }
 
   .brand {

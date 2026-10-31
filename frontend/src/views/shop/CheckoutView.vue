@@ -465,12 +465,19 @@ async function submit() {
   }
 
   .submit-bar {
+    bottom: calc(8px + env(safe-area-inset-bottom));
     flex-direction: column;
     align-items: stretch;
+    padding: 12px 14px;
+    border-radius: 14px;
   }
 
   .submit-total {
     justify-content: space-between;
+  }
+
+  .checkout-page {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 

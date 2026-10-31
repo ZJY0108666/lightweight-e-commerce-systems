@@ -1,8 +1,91 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'auto',
+      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+      manifest: {
+        name: '轻食小铺 · 今日菜单',
+        short_name: '轻食小铺',
+        description: '每日限量轻食菜单、午餐订阅与到店自提',
+        id: '/shop',
+        start_url: '/shop',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#f6f3ea',
+        theme_color: '#1f6f5c',
+        lang: 'zh-CN',
+        dir: 'ltr',
+        categories: ['shopping', 'food'],
+        icons: [
+          {
+            src: '/icons/icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
+          {
+            src: '/icons/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
+        ],
+        shortcuts: [
+          {
+            name: '今日菜单',
+            short_name: '菜单',
+            url: '/shop/menu',
+            description: '查看今天供应什么',
+          },
+          {
+            name: '我的订单',
+            short_name: '订单',
+            url: '/shop/orders',
+            description: '查看订单与自提状态',
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/v3\//,
+          /^\/swagger-ui/,
+          /^\/uploads\//,
+        ],
+        cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
+            handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: ({ url }) =>
+              url.pathname.startsWith('/uploads/') || url.pathname.startsWith('/products/'),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'ec-media',
+              expiration: {
+                maxEntries: 120,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
+        ],
+      },
+      devOptions: {
+        enabled: false,
+      },
+    }),
+  ],
   build: {
     rolldownOptions: {
       output: {
@@ -18,6 +101,15 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    proxy: {
+      '/api': {
+        target: process.env.EC_API_TARGET ?? 'http://localhost:8080',
+        changeOrigin: true,
+      },
+    },
+  },
+  preview: {
+    port: 4173,
     proxy: {
       '/api': {
         target: process.env.EC_API_TARGET ?? 'http://localhost:8080',

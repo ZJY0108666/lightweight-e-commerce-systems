@@ -655,5 +655,13 @@ async function confirm() {
     align-items: stretch;
     flex-direction: column;
   }
+
+  .detail-page {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .order-actions {
+    flex-wrap: wrap;
+  }
 }
 </style>

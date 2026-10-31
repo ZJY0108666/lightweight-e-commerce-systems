@@ -187,4 +187,48 @@ p {
   font-size: 10px;
   color: #9a9587;
 }
+
+@media (max-width: 480px) {
+  .product-body {
+    gap: 5px;
+    padding: 10px 11px 12px;
+  }
+
+  h3 {
+    font-size: 13px;
+  }
+
+  p {
+    display: -webkit-box;
+    min-height: 0;
+    overflow: hidden;
+    font-size: 11px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .food-tags {
+    max-height: 18px;
+    overflow: hidden;
+  }
+
+  .food-tag {
+    font-size: 8px;
+  }
+
+  .price {
+    font-size: 16px;
+  }
+
+  .stock {
+    display: none;
+  }
+
+  .category-tag {
+    top: 8px;
+    left: 8px;
+    padding: 3px 7px;
+    font-size: 9px;
+  }
+}
 </style>

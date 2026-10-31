@@ -382,5 +382,18 @@ function goDetail() {
     align-items: flex-start;
     flex-direction: column;
   }
+
+  .payment-page {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .pay-card {
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .pay-amount strong {
+    font-size: 32px;
+  }
 }
 </style>

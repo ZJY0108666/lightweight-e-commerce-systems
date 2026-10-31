@@ -509,5 +509,9 @@ function goOrder() {
   .return-form {
     grid-template-columns: 1fr;
   }
+
+  .after-sale-detail {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }
 </style>

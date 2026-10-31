@@ -319,5 +319,29 @@ function goDetail(afterSale: AfterSale) {
     flex-direction: column;
     gap: 4px;
   }
+
+  .filter-toolbar {
+    width: 100%;
+  }
+
+  .filter-toolbar :deep(.el-input),
+  .filter-toolbar :deep(.el-date-editor) {
+    width: 100% !important;
+  }
+
+  .status-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    scrollbar-width: none;
+  }
+
+  .status-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .status-chip {
+    flex: 0 0 auto;
+  }
 }
 </style>

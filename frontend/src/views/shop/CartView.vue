@@ -447,5 +447,25 @@ function checkout() {
   .summary-actions :deep(.el-button) {
     width: 100%;
   }
+
+  .cart-page {
+    gap: 16px;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .summary-bar {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    padding: 12px 14px;
+    border-radius: 14px;
+  }
+
+  .summary-info {
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .summary-total strong {
+    font-size: 20px;
+  }
 }
 </style>

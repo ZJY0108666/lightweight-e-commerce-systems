@@ -8,6 +8,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     public?: boolean
     roles?: Role[]
+    hideTabbar?: boolean
   }
 }
 
@@ -45,25 +46,25 @@ const routes: RouteRecordRaw[] = [
         path: 'products/:id',
         name: 'shop-product-detail',
         component: () => import('../views/shop/ProductDetailView.vue'),
-        meta: { public: true },
+        meta: { public: true, hideTabbar: true },
       },
       {
         path: 'cart',
         name: 'shop-cart',
         component: () => import('../views/shop/CartView.vue'),
-        meta: { roles: ['CONSUMER'] },
+        meta: { roles: ['CONSUMER'], hideTabbar: true },
       },
       {
         path: 'checkout',
         name: 'shop-checkout',
         component: () => import('../views/shop/CheckoutView.vue'),
-        meta: { roles: ['CONSUMER'] },
+        meta: { roles: ['CONSUMER'], hideTabbar: true },
       },
       {
         path: 'pay/:orderNo',
         name: 'shop-pay',
         component: () => import('../views/shop/PaymentView.vue'),
-        meta: { roles: ['CONSUMER'] },
+        meta: { roles: ['CONSUMER'], hideTabbar: true },
       },
       {
         path: 'orders',
@@ -75,7 +76,7 @@ const routes: RouteRecordRaw[] = [
         path: 'orders/:orderNo',
         name: 'shop-order-detail',
         component: () => import('../views/shop/OrderDetailView.vue'),
-        meta: { roles: ['CONSUMER'] },
+        meta: { roles: ['CONSUMER'], hideTabbar: true },
       },
       {
         path: 'profile',
@@ -93,7 +94,7 @@ const routes: RouteRecordRaw[] = [
         path: 'after-sales/:afterSaleNo',
         name: 'shop-after-sale-detail',
         component: () => import('../views/shop/AfterSaleDetailView.vue'),
-        meta: { roles: ['CONSUMER'] },
+        meta: { roles: ['CONSUMER'], hideTabbar: true },
       },
     ],
   },

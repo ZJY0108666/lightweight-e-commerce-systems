@@ -913,5 +913,35 @@ function switchTab(tab: TabKey) {
   .favorite-grid {
     grid-template-columns: 1fr;
   }
+
+  .profile-page {
+    gap: 16px;
+  }
+
+  .tab-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    scrollbar-width: none;
+  }
+
+  .tab-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-bar button {
+    flex: 0 0 auto;
+  }
+
+  .my-review-head {
+    flex-wrap: wrap;
+  }
+
+  .my-review-rating {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 </style>

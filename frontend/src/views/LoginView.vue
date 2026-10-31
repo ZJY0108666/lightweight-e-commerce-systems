@@ -459,4 +459,33 @@ function goShop() {
     padding: 28px;
   }
 }
+
+@media (max-width: 560px) {
+  .brand-panel {
+    min-height: 150px;
+    padding: 22px;
+    border-radius: 0 0 22px 22px;
+  }
+
+  .brand-copy {
+    margin: 14px 0 0;
+  }
+
+  .brand-copy h1 {
+    font-size: 25px;
+  }
+
+  .login-panel {
+    padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .login-card {
+    padding: 22px 18px;
+    border-radius: 18px;
+  }
+
+  .login-heading h2 {
+    font-size: 24px;
+  }
+}
 </style>
