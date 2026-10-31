@@ -3,6 +3,7 @@ package com.ec.platform.audit;
 public enum AdminAction {
     DISABLE_USER("禁用账号"),
     RESTORE_USER("恢复账号"),
+    RESET_PASSWORD("重置密码"),
     CREATE_MERCHANT("创建商家账号"),
     CREATE_CATEGORY("新增分类"),
     UPDATE_CATEGORY("编辑分类"),

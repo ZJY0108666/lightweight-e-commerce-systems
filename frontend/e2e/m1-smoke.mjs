@@ -87,10 +87,12 @@ try {
   await consumer.getByText('待发货', { exact: true }).first().waitFor({ timeout: 10000 })
   console.log(`OK consumer paid order ${orderNo}`)
 
-  // 3. 商家：登录 -> 本店订单 -> 发货
+  // 3. 商家：登录 -> 经营概览 -> 本店订单 -> 发货
   const merchantContext = await browser.newContext({ viewport: { width: 1440, height: 960 } })
   const merchant = await merchantContext.newPage()
   await login(merchant, 'merchant', 'Merchant@123')
+  await merchant.waitForURL('**/merchant/overview')
+  await merchant.getByRole('link', { name: '订单', exact: true }).click()
   await merchant.waitForURL('**/merchant/orders')
   const merchantCard = merchant.locator('.order-card', { hasText: orderNo })
   await merchantCard.waitFor({ timeout: 10000 })

@@ -27,6 +27,7 @@ const actionOptions = [
   { value: '', label: '全部治理动作' },
   { value: 'DISABLE_USER', label: '禁用账号' },
   { value: 'RESTORE_USER', label: '恢复账号' },
+  { value: 'RESET_PASSWORD', label: '重置密码' },
   { value: 'CREATE_MERCHANT', label: '创建商家账号' },
   { value: 'CREATE_CATEGORY', label: '新增分类' },
   { value: 'UPDATE_CATEGORY', label: '编辑分类' },

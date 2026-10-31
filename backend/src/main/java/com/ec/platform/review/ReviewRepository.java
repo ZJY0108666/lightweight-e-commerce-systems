@@ -19,6 +19,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     List<Review> findByOrderIdAndUserIdOrderByIdAsc(Long orderId, Long userId);
 
+    Page<Review> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
+
     Page<Review> findBySpuIdAndHiddenFalseOrderByCreatedAtDesc(Long spuId, Pageable pageable);
 
     @Query("select avg(r.rating) from Review r where r.spuId = :spuId and r.hidden = false")

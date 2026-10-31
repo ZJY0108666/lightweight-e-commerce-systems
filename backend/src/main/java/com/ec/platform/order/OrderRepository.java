@@ -61,6 +61,43 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
                                @Param("keyword") String keyword,
                                Pageable pageable);
 
+    @Query("""
+            select o from Order o
+            where o.userId = :userId
+              and (:status is null or o.status = :status)
+              and (:from is null or o.createdAt >= :from)
+              and (:to is null or o.createdAt < :to)
+              and (:keyword is null
+                   or lower(o.orderNo) like lower(concat('%', :keyword, '%'))
+                   or lower(o.receiver) like lower(concat('%', :keyword, '%')))
+            order by o.createdAt desc
+            """)
+    Page<Order> searchForConsumer(@Param("userId") Long userId,
+                                  @Param("status") OrderStatus status,
+                                  @Param("keyword") String keyword,
+                                  @Param("from") LocalDateTime from,
+                                  @Param("to") LocalDateTime to,
+                                  Pageable pageable);
+
+    @Query("""
+            select o from Order o
+            where o.shopId = :shopId
+              and (:status is null or o.status = :status)
+              and (:from is null or o.createdAt >= :from)
+              and (:to is null or o.createdAt < :to)
+              and (:keyword is null
+                   or lower(o.orderNo) like lower(concat('%', :keyword, '%'))
+                   or lower(o.receiver) like lower(concat('%', :keyword, '%'))
+                   or lower(o.phone) like lower(concat('%', :keyword, '%')))
+            order by o.createdAt desc
+            """)
+    Page<Order> searchForMerchant(@Param("shopId") Long shopId,
+                                  @Param("status") OrderStatus status,
+                                  @Param("keyword") String keyword,
+                                  @Param("from") LocalDateTime from,
+                                  @Param("to") LocalDateTime to,
+                                  Pageable pageable);
+
     long countByStatus(OrderStatus status);
 
     @Query("select coalesce(sum(o.totalCents), 0) from Order o where o.status in :statuses")

@@ -36,6 +36,17 @@ export async function updateAdminUserStatus(
   return response.data.data
 }
 
+export async function resetAdminUserPassword(
+  id: number,
+  newPassword: string,
+): Promise<AdminUser> {
+  const response = await http.post<ApiEnvelope<AdminUser>>(
+    `/admin/accounts/${id}/reset-password`,
+    { newPassword },
+  )
+  return response.data.data
+}
+
 export async function createMerchantAccount(payload: {
   username: string
   password: string

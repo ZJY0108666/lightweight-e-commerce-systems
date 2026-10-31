@@ -1,4 +1,4 @@
-# API 契约 v0.4（M1 + M2 + M3）
+# API 契约 v0.6（M1—M5.5）
 
 - Base URL：`/api`
 - 请求/响应：`application/json; charset=UTF-8`
@@ -31,6 +31,9 @@ Query：
 | `keyword` | 标题/副标题模糊搜索，可空 |
 | `categoryId` | 一级分类 ID，可空 |
 | `sort` | `newest`（默认）/ `priceAsc` / `priceDesc` |
+| `minPriceCents` | 最低价（分），按商品最低规格价筛选，可空 |
+| `maxPriceCents` | 最高价（分），按商品最低规格价筛选，可空 |
+| `inStock` | `true` 时只返回至少一个有效 SKU 有库存的商品 |
 | `page` | 1 起 |
 | `size` | 1—50，默认 12 |
 
@@ -169,7 +172,7 @@ Query：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/orders?status=&page=1&size=10` | 本人订单分页 |
+| GET | `/api/orders?status=&keyword=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=1&size=10` | 本人订单分页；`keyword` 匹配订单号/收货人，`from`/`to` 为下单日期闭区间 |
 | GET | `/api/orders/{orderNo}` | 本人订单详情 |
 | POST | `/api/orders/{orderNo}/cancel` | 仅待支付可取消 |
 | POST | `/api/orders/{orderNo}/pay` | `{ "result": "SUCCESS" \| "FAILURE" }` |
@@ -189,7 +192,7 @@ Query：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/merchant/orders?status=&page=1&size=20` | 本店订单 |
+| GET | `/api/merchant/orders?status=&keyword=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=1&size=20` | 本店订单；`keyword` 匹配订单号/收货人/手机号 |
 | GET | `/api/merchant/orders/{orderNo}` | 本店订单详情 |
 | POST | `/api/merchant/orders/{orderNo}/ship` | 发货 |
 
@@ -242,7 +245,7 @@ Query：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/after-sales?status=&page=1&size=10` | 本人售后分页 |
+| GET | `/api/after-sales?status=&keyword=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=1&size=10` | 本人售后分页；`keyword` 匹配售后单号/订单号/原因 |
 | GET | `/api/after-sales/{afterSaleNo}` | 售后详情/进度 |
 | GET | `/api/after-sales/by-order/{orderNo}` | 按订单查售后；订单详情页用 |
 | POST | `/api/after-sales/{afterSaleNo}/cancel` | 仅在待商家审核时可撤销 |
@@ -262,7 +265,7 @@ Query：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/merchant/after-sales?status=&page=1&size=20` | 本店售后列表 |
+| GET | `/api/merchant/after-sales?status=&keyword=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=1&size=20` | 本店售后列表；`keyword` 匹配售后单号/订单号/原因 |
 | GET | `/api/merchant/after-sales/{afterSaleNo}` | 本店售后详情 |
 | GET | `/api/merchant/after-sales/{afterSaleNo}/exchange-skus` | 换货可选换出 SKU |
 | POST | `/api/merchant/after-sales/{afterSaleNo}/approve` | 同意售后 |
@@ -370,6 +373,10 @@ Query：
 - 评分 1—5，文字 1—500 字；不做图片和追评
 - 隐藏评价不计入平均分，且前台不展示
 
+### GET `/api/reviews/mine?page=1&size=10`（CONSUMER）
+
+当前消费者的评价分页，按创建时间倒序；包含商品快照、商家回复、是否被平台隐藏及隐藏原因，供个人中心「我的评价」使用。
+
 ### GET `/api/orders/{orderNo}/reviews`（CONSUMER）
 
 返回本人该订单的评价（含已被平台隐藏的评价，用于订单详情展示“已评价/已隐藏”）。
@@ -464,7 +471,7 @@ Query：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/merchant/inventory?keyword=&page=1&size=20` | 本店 SKU 库存 |
+| GET | `/api/merchant/inventory?keyword=&stockState=LOW\|OUT&page=1&size=20` | 本店 SKU 库存；`LOW` = 1—5 件，`OUT` = 已售罄 |
 | POST | `/api/merchant/inventory/{skuId}/stock` | `{ "stock": 30, "reason": "盘点补货" }` |
 | GET | `/api/merchant/inventory/logs?page=1&size=20` | 库存变更记录 |
 
@@ -482,6 +489,7 @@ Query：
 |---|---|---|
 | GET | `/api/admin/accounts?role=CONSUMER\|MERCHANT&keyword=&status=ACTIVE\|DISABLED&page=1&size=10` | 消费者/商家账号 |
 | POST | `/api/admin/accounts/{id}/status` | `{ "status": "ACTIVE\|DISABLED", "reason": "..." }` |
+| POST | `/api/admin/accounts/{id}/reset-password` | 重置消费者/商家密码：`{ "newPassword": "..." }`，写操作日志 |
 | POST | `/api/admin/accounts/merchants` | 创建商家：`{ username, password, nickname, phone? }` |
 
 - 管理员账号不在治理范围（404）；禁用后已登录会话立即失效（401）
@@ -515,9 +523,10 @@ Query：
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/admin/overview` | 账号、商品、订单/售后状态分布、评价/举报、成交金额聚合 |
-| GET | `/api/admin/logs?action=&page=1&size=20` | 治理动作日志，只读；对象/操作者/原因/时间 |
+| GET | `/api/admin/logs?action=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=1&size=20` | 治理动作日志，只读；对象/操作者/原因/时间；`from`/`to` 按创建日期闭区间 |
+| GET | `/api/admin/logs/export?action=&from=&to=` | 按当前筛选导出 CSV（UTF-8 BOM，最多 5000 条） |
 
-治理动作：禁用账号、恢复账号、创建商家、新增/编辑分类、强制下架/恢复商品、隐藏评价、处理举报。日志不可删除或修改。
+治理动作：禁用账号、恢复账号、重置密码、创建商家、新增/编辑分类、强制下架/恢复商品、隐藏评价、处理举报。日志不可删除或修改。
 
 ## 20. M3 DTO 变更
 

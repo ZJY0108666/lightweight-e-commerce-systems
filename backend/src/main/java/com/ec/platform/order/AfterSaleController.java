@@ -3,8 +3,11 @@ package com.ec.platform.order;
 import com.ec.platform.common.ApiResponse;
 import com.ec.platform.common.PageResult;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api")
@@ -26,9 +29,12 @@ public class AfterSaleController {
     @GetMapping("/after-sales")
     public ApiResponse<PageResult<AfterSaleDto>> list(
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return ApiResponse.ok(afterSaleService.listForConsumer(status, page, size));
+        return ApiResponse.ok(afterSaleService.listForConsumer(status, keyword, from, to, page, size));
     }
 
     @GetMapping("/after-sales/{afterSaleNo}")

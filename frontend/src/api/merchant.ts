@@ -9,13 +9,23 @@ import type {
   SkuInfo,
 } from '../types'
 
-export async function fetchMerchantOrders(
-  status: string,
-  page = 1,
-  size = 20,
-): Promise<PageResult<Order>> {
+export async function fetchMerchantOrders(params: {
+  status?: string
+  keyword?: string
+  from?: string
+  to?: string
+  page?: number
+  size?: number
+}): Promise<PageResult<Order>> {
   const response = await http.get<ApiEnvelope<PageResult<Order>>>('/merchant/orders', {
-    params: { status: status || undefined, page, size },
+    params: {
+      status: params.status || undefined,
+      keyword: params.keyword || undefined,
+      from: params.from || undefined,
+      to: params.to || undefined,
+      page: params.page ?? 1,
+      size: params.size ?? 20,
+    },
   })
   return response.data.data
 }
@@ -30,13 +40,23 @@ export async function shipOrder(orderNo: string, payload: ShipPayload): Promise<
   return response.data.data
 }
 
-export async function fetchMerchantAfterSales(
-  status: string,
-  page = 1,
-  size = 20,
-): Promise<PageResult<AfterSale>> {
+export async function fetchMerchantAfterSales(params: {
+  status?: string
+  keyword?: string
+  from?: string
+  to?: string
+  page?: number
+  size?: number
+}): Promise<PageResult<AfterSale>> {
   const response = await http.get<ApiEnvelope<PageResult<AfterSale>>>('/merchant/after-sales', {
-    params: { status: status || undefined, page, size },
+    params: {
+      status: params.status || undefined,
+      keyword: params.keyword || undefined,
+      from: params.from || undefined,
+      to: params.to || undefined,
+      page: params.page ?? 1,
+      size: params.size ?? 20,
+    },
   })
   return response.data.data
 }

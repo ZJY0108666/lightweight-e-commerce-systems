@@ -1,6 +1,7 @@
 package com.ec.platform.review;
 
 import com.ec.platform.common.ApiResponse;
+import com.ec.platform.common.PageResult;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -36,6 +37,14 @@ public class ReviewController {
     @PreAuthorize("hasRole('CONSUMER')")
     public ApiResponse<List<ReviewDto>> listForOrder(@PathVariable String orderNo) {
         return ApiResponse.ok(reviewService.listForOrder(orderNo));
+    }
+
+    @GetMapping("/reviews/mine")
+    @PreAuthorize("hasRole('CONSUMER')")
+    public ApiResponse<PageResult<ReviewDto>> mine(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ApiResponse.ok(reviewService.myReviews(page, size));
     }
 
     @PostMapping("/reviews/{reviewId}/report")

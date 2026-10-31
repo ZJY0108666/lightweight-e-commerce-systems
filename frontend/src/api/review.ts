@@ -26,6 +26,13 @@ export async function submitReview(
   return response.data.data
 }
 
+export async function fetchMyReviews(page = 1, size = 10): Promise<PageResult<Review>> {
+  const response = await http.get<ApiEnvelope<PageResult<Review>>>('/reviews/mine', {
+    params: { page, size },
+  })
+  return response.data.data
+}
+
 export async function fetchOrderReviews(orderNo: string): Promise<Review[]> {
   const response = await http.get<ApiEnvelope<Review[]>>(`/orders/${orderNo}/reviews`)
   return response.data.data

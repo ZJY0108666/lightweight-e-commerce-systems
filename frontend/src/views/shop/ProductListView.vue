@@ -29,6 +29,19 @@ const page = computed(() => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1
 })
 
+function queryNumber(key: string): number | undefined {
+  const raw = route.query[key]
+  if (typeof raw !== 'string' || raw === '') return undefined
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined
+}
+
+const priceMin = computed(() => queryNumber('minPrice'))
+const priceMax = computed(() => queryNumber('maxPrice'))
+const inStock = computed(() => route.query.inStock === '1')
+const priceMinInput = ref<number | undefined>(priceMin.value)
+const priceMaxInput = ref<number | undefined>(priceMax.value)
+
 onMounted(async () => {
   try {
     categories.value = await fetchCategories()
@@ -39,8 +52,18 @@ onMounted(async () => {
 })
 
 watch(
-  () => [route.query.keyword, route.query.categoryId, route.query.sort, route.query.page],
+  () => [
+    route.query.keyword,
+    route.query.categoryId,
+    route.query.sort,
+    route.query.minPrice,
+    route.query.maxPrice,
+    route.query.inStock,
+    route.query.page,
+  ],
   () => {
+    priceMinInput.value = priceMin.value
+    priceMaxInput.value = priceMax.value
     load()
   },
 )
@@ -52,6 +75,9 @@ async function load() {
       keyword: keyword.value || undefined,
       categoryId: categoryId.value,
       sort: sort.value,
+      minPriceCents: priceMin.value === undefined ? undefined : Math.round(priceMin.value * 100),
+      maxPriceCents: priceMax.value === undefined ? undefined : Math.round(priceMax.value * 100),
+      inStock: inStock.value || undefined,
       page: page.value,
       size: PAGE_SIZE,
     })
@@ -92,6 +118,39 @@ function changePage(nextPage: number) {
 
 function clearKeyword() {
   updateQuery({ keyword: undefined, page: undefined })
+}
+
+function applyPriceFilter() {
+  if (
+    priceMinInput.value !== undefined &&
+    priceMaxInput.value !== undefined &&
+    priceMinInput.value > priceMaxInput.value
+  ) {
+    ElMessage.warning('最低价不能高于最高价')
+    return
+  }
+  updateQuery({
+    minPrice: priceMinInput.value === undefined ? undefined : String(priceMinInput.value),
+    maxPrice: priceMaxInput.value === undefined ? undefined : String(priceMaxInput.value),
+    page: undefined,
+  })
+}
+
+function toggleInStock(value: string | number | boolean) {
+  updateQuery({ inStock: Boolean(value) ? '1' : undefined, page: undefined })
+}
+
+function clearFilters() {
+  priceMinInput.value = undefined
+  priceMaxInput.value = undefined
+  updateQuery({
+    keyword: undefined,
+    categoryId: undefined,
+    minPrice: undefined,
+    maxPrice: undefined,
+    inStock: undefined,
+    page: undefined,
+  })
 }
 </script>
 
@@ -144,12 +203,38 @@ function clearKeyword() {
       </div>
     </div>
 
+    <div class="filter-row">
+      <span class="filter-label">价格</span>
+      <el-input-number
+        v-model="priceMinInput"
+        :min="0"
+        :controls="false"
+        placeholder="最低"
+        style="width: 90px"
+        @keyup.enter="applyPriceFilter"
+      />
+      <span class="filter-sep">—</span>
+      <el-input-number
+        v-model="priceMaxInput"
+        :min="0"
+        :controls="false"
+        placeholder="最高"
+        style="width: 90px"
+        @keyup.enter="applyPriceFilter"
+      />
+      <span class="filter-unit">元</span>
+      <el-button plain size="small" @click="applyPriceFilter">应用</el-button>
+      <el-divider direction="vertical" />
+      <el-checkbox :model-value="inStock" @change="toggleInStock">仅看有货</el-checkbox>
+      <span class="filter-hint">价格按最低规格价筛选</span>
+    </div>
+
     <div v-loading="loading" class="result-area">
       <div v-if="products.length > 0" class="product-grid">
         <ProductCard v-for="product in products" :key="product.id" :product="product" />
       </div>
       <el-empty v-else-if="!loading" description="没有找到符合条件的商品">
-        <el-button type="primary" plain @click="clearKeyword">清除筛选</el-button>
+        <el-button type="primary" plain @click="clearFilters">清除筛选</el-button>
       </el-empty>
     </div>
 
@@ -262,6 +347,33 @@ function clearKeyword() {
   background: transparent;
   border: 0;
   cursor: pointer;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.filter-label {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.filter-unit,
+.filter-sep {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.filter-hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: #9a9587;
 }
 
 .result-area {

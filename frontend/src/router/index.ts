@@ -96,7 +96,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../layouts/MerchantLayout.vue'),
     meta: { roles: ['MERCHANT'] },
     children: [
-      { path: '', redirect: '/merchant/orders' },
+      { path: '', redirect: '/merchant/overview' },
+      {
+        path: 'overview',
+        name: 'merchant-overview',
+        component: () => import('../views/merchant/MerchantOverviewView.vue'),
+      },
       {
         path: 'orders',
         name: 'merchant-orders',

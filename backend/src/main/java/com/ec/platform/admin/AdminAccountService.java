@@ -71,6 +71,15 @@ public class AdminAccountService {
         return AdminUserDto.from(saved);
     }
 
+    public AdminUserDto resetPassword(Long id, ResetPasswordRequest request) {
+        User user = manageableUser(id);
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        User saved = userRepository.save(user);
+        operationLogService.record(AdminAction.RESET_PASSWORD, "USER", user.getId(),
+                user.getUsername() + " / " + user.getRole().getLabel(), "管理员重置账号密码");
+        return AdminUserDto.from(saved);
+    }
+
     public AdminUserDto createMerchant(CreateMerchantRequest request) {
         String username = request.username().trim();
         if (userRepository.existsByUsername(username)) {

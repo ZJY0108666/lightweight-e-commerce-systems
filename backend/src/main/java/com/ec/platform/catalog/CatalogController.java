@@ -31,9 +31,13 @@ public class CatalogController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(defaultValue = "newest") String sort,
+            @RequestParam(required = false) Long minPriceCents,
+            @RequestParam(required = false) Long maxPriceCents,
+            @RequestParam(required = false) Boolean inStock,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "12") int size) {
-        return ApiResponse.ok(catalogService.listProducts(keyword, categoryId, sort, page, size));
+        return ApiResponse.ok(catalogService.listProducts(
+                keyword, categoryId, sort, minPriceCents, maxPriceCents, inStock, page, size));
     }
 
     @GetMapping("/products/{id}")

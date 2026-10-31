@@ -9,6 +9,7 @@ import com.ec.platform.catalog.SkuRepository;
 import com.ec.platform.catalog.Spu;
 import com.ec.platform.catalog.SpuStatus;
 import com.ec.platform.common.BusinessException;
+import com.ec.platform.common.DateRanges;
 import com.ec.platform.common.PageResult;
 import com.ec.platform.common.SecurityUtils;
 import com.ec.platform.message.MessageService;
@@ -25,6 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -145,16 +147,18 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public PageResult<OrderDto> listForConsumer(String status, int page, int size) {
+    public PageResult<OrderDto> listForConsumer(String status, String keyword,
+                                                LocalDate from, LocalDate to,
+                                                int page, int size) {
         Long userId = SecurityUtils.currentUserId();
         int safePage = Math.max(1, page);
         int safeSize = Math.min(50, Math.max(1, size));
         Pageable pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
-
-        OrderStatus parsedStatus = parseStatus(status);
-        Page<Order> orders = parsedStatus == null
-                ? orderRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable)
-                : orderRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, parsedStatus, pageable);
+        DateRanges.validate(from, to);
+        String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        Page<Order> orders = orderRepository.searchForConsumer(
+                userId, parseStatus(status), normalizedKeyword,
+                DateRanges.startOfDay(from), DateRanges.startOfNextDay(to), pageable);
 
         return PageResult.of(orders.map(this::toDto).getContent(), orders.getTotalElements(), safePage, safeSize);
     }
@@ -255,16 +259,18 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public PageResult<OrderDto> listForMerchant(String status, int page, int size) {
+    public PageResult<OrderDto> listForMerchant(String status, String keyword,
+                                                LocalDate from, LocalDate to,
+                                                int page, int size) {
         Long shopId = requireShopId();
         int safePage = Math.max(1, page);
         int safeSize = Math.min(50, Math.max(1, size));
         Pageable pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
-
-        OrderStatus parsedStatus = parseStatus(status);
-        Page<Order> orders = parsedStatus == null
-                ? orderRepository.findByShopIdOrderByCreatedAtDesc(shopId, pageable)
-                : orderRepository.findByShopIdAndStatusOrderByCreatedAtDesc(shopId, parsedStatus, pageable);
+        DateRanges.validate(from, to);
+        String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        Page<Order> orders = orderRepository.searchForMerchant(
+                shopId, parseStatus(status), normalizedKeyword,
+                DateRanges.startOfDay(from), DateRanges.startOfNextDay(to), pageable);
 
         return PageResult.of(orders.map(this::toDto).getContent(), orders.getTotalElements(), safePage, safeSize);
     }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Refresh, Van } from '@element-plus/icons-vue'
+import { Refresh, Search, Van } from '@element-plus/icons-vue'
 import {
   approveAfterSale,
   completeAfterSaleRefund,
@@ -20,6 +20,8 @@ import {
 } from '../../utils/format'
 
 const status = ref<AfterSaleStatus | ''>('')
+const keyword = ref('')
+const dateRange = ref<[string, string] | null>(null)
 const list = ref<AfterSale[]>([])
 const total = ref(0)
 const page = ref(1)
@@ -45,7 +47,7 @@ const PAGE_SIZE = 10
 
 onMounted(load)
 
-watch(status, () => {
+watch([status, dateRange], () => {
   page.value = 1
   load()
 })
@@ -53,7 +55,14 @@ watch(status, () => {
 async function load() {
   loading.value = true
   try {
-    const result = await fetchMerchantAfterSales(status.value, page.value, PAGE_SIZE)
+    const result = await fetchMerchantAfterSales({
+      status: status.value,
+      keyword: keyword.value.trim(),
+      from: dateRange.value?.[0],
+      to: dateRange.value?.[1],
+      page: page.value,
+      size: PAGE_SIZE,
+    })
     list.value = result.items
     total.value = result.total
   } catch (error) {
@@ -61,6 +70,18 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function search() {
+  page.value = 1
+  load()
+}
+
+function resetFilters() {
+  keyword.value = ''
+  dateRange.value = null
+  page.value = 1
+  load()
 }
 
 function changePage(nextPage: number) {
@@ -197,6 +218,30 @@ async function completeRefund(item: AfterSale) {
         刷新
       </el-button>
     </header>
+
+    <div class="filter-toolbar">
+      <el-input
+        v-model="keyword"
+        placeholder="搜索售后单号、订单号或原因"
+        clearable
+        style="width: 260px"
+        @keyup.enter="search"
+        @clear="search"
+      >
+        <template #prefix><el-icon><Search /></el-icon></template>
+      </el-input>
+      <el-date-picker
+        v-model="dateRange"
+        type="daterange"
+        value-format="YYYY-MM-DD"
+        range-separator="至"
+        start-placeholder="申请开始"
+        end-placeholder="申请结束"
+        style="width: 250px"
+      />
+      <el-button plain @click="search">查询</el-button>
+      <el-button text @click="resetFilters">重置</el-button>
+    </div>
 
     <div class="status-tabs">
       <button
@@ -389,6 +434,13 @@ async function completeRefund(item: AfterSale) {
   margin: 12px 0 0;
   font-size: 13px;
   color: var(--muted);
+}
+
+.filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .status-tabs {

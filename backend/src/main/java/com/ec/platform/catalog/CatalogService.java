@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -45,8 +46,16 @@ public class CatalogService {
     public PageResult<ProductSummaryDto> listProducts(String keyword,
                                                       Long categoryId,
                                                       String sort,
+                                                      Long minPriceCents,
+                                                      Long maxPriceCents,
+                                                      Boolean inStock,
                                                       int page,
                                                       int size) {
+        if ((minPriceCents != null && minPriceCents < 0)
+                || (maxPriceCents != null && maxPriceCents < 0)
+                || (minPriceCents != null && maxPriceCents != null && minPriceCents > maxPriceCents)) {
+            throw new BusinessException("价格区间不正确");
+        }
         String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
         List<Spu> products;
         if (normalizedKeyword == null && categoryId == null) {
@@ -57,6 +66,14 @@ public class CatalogService {
             products = spuRepository.searchByKeywordOnly(SpuStatus.ON_SALE, normalizedKeyword);
         } else {
             products = spuRepository.searchByKeyword(SpuStatus.ON_SALE, normalizedKeyword, categoryId);
+        }
+
+        if (minPriceCents != null || maxPriceCents != null || Boolean.TRUE.equals(inStock)) {
+            products = new ArrayList<>(products.stream()
+                    .filter(spu -> minPriceCents == null || minPrice(spu) >= minPriceCents)
+                    .filter(spu -> maxPriceCents == null || minPrice(spu) <= maxPriceCents)
+                    .filter(spu -> !Boolean.TRUE.equals(inStock) || totalStock(spu) > 0)
+                    .toList());
         }
 
         Comparator<Spu> comparator = switch (sort == null ? "newest" : sort) {

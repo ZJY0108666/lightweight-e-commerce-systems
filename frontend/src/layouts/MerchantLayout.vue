@@ -6,6 +6,7 @@ import {
   Bell,
   Box,
   ChatDotRound,
+  DataLine,
   Goods,
   RefreshLeft,
   Shop,
@@ -58,6 +59,10 @@ async function handleCommand(command: string) {
         </div>
 
         <nav class="main-nav">
+          <RouterLink to="/merchant/overview">
+            <el-icon><DataLine /></el-icon>
+            概览
+          </RouterLink>
           <RouterLink to="/merchant/orders">
             <el-icon><Tickets /></el-icon>
             订单

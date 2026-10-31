@@ -2,30 +2,39 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Location, Plus, Star, User } from '@element-plus/icons-vue'
+import { ChatDotRound, Location, Plus, Star, User } from '@element-plus/icons-vue'
 import AddressDialog from '../../components/AddressDialog.vue'
 import MessagePanel from '../../components/MessagePanel.vue'
 import ProductCard from '../../components/ProductCard.vue'
 import { deleteAddress as removeAddressApi, fetchAddresses, setDefaultAddress } from '../../api/address'
 import { fetchFavorites, removeFavorite } from '../../api/favorite'
 import { changePassword, fetchProfile, updateProfile } from '../../api/profile'
+import { fetchMyReviews } from '../../api/review'
 import { useAuthStore } from '../../stores/auth'
-import type { Address, ProductSummary, Profile } from '../../types'
+import type { Address, ProductSummary, Profile, Review } from '../../types'
+import { formatDateTime } from '../../utils/format'
 
-type TabKey = 'profile' | 'addresses' | 'favorites' | 'messages'
+type TabKey = 'profile' | 'addresses' | 'favorites' | 'messages' | 'reviews'
 
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
 
-const activeTab = ref<TabKey>(route.query.tab === 'messages' ? 'messages' : 'profile')
+const tabKeys: TabKey[] = ['profile', 'addresses', 'favorites', 'messages', 'reviews']
+const activeTab = ref<TabKey>(
+  tabKeys.includes(route.query.tab as TabKey) ? (route.query.tab as TabKey) : 'profile',
+)
 const loading = ref(false)
 
 watch(
   () => route.query.tab,
   (tab) => {
-    if (tab === 'messages') {
-      activeTab.value = 'messages'
+    if (tabKeys.includes(tab as TabKey)) {
+      activeTab.value = tab as TabKey
+      if (tab === 'reviews') {
+        myReviewsPage.value = 1
+        loadMyReviews()
+      }
     }
   },
 )
@@ -45,7 +54,18 @@ const editingAddress = ref<Address | null>(null)
 const favorites = ref<ProductSummary[]>([])
 const favoritesLoading = ref(false)
 
-onMounted(load)
+const myReviews = ref<Review[]>([])
+const myReviewsTotal = ref(0)
+const myReviewsPage = ref(1)
+const myReviewsLoading = ref(false)
+const REVIEW_PAGE_SIZE = 5
+
+onMounted(async () => {
+  await load()
+  if (activeTab.value === 'reviews') {
+    loadMyReviews()
+  }
+})
 
 async function load() {
   loading.value = true
@@ -179,10 +199,32 @@ async function removeFav(product: ProductSummary) {
   }
 }
 
+async function loadMyReviews() {
+  myReviewsLoading.value = true
+  try {
+    const result = await fetchMyReviews(myReviewsPage.value, REVIEW_PAGE_SIZE)
+    myReviews.value = result.items
+    myReviewsTotal.value = result.total
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '评价加载失败')
+  } finally {
+    myReviewsLoading.value = false
+  }
+}
+
+function changeReviewPage(next: number) {
+  myReviewsPage.value = next
+  loadMyReviews()
+}
+
 function switchTab(tab: TabKey) {
   activeTab.value = tab
   if (tab === 'favorites') {
     reloadFavorites()
+  }
+  if (tab === 'reviews') {
+    myReviewsPage.value = 1
+    loadMyReviews()
   }
 }
 </script>
@@ -209,6 +251,10 @@ function switchTab(tab: TabKey) {
       <button type="button" :class="{ active: activeTab === 'favorites' }" @click="switchTab('favorites')">
         <el-icon><Star /></el-icon>
         我的收藏
+      </button>
+      <button type="button" :class="{ active: activeTab === 'reviews' }" @click="switchTab('reviews')">
+        <el-icon><ChatDotRound /></el-icon>
+        我的评价
       </button>
       <button type="button" :class="{ active: activeTab === 'messages' }" @click="switchTab('messages')">
         站内消息
@@ -295,6 +341,70 @@ function switchTab(tab: TabKey) {
           <ProductCard :product="product" />
           <el-button text type="danger" size="small" @click="removeFav(product)">取消收藏</el-button>
         </div>
+      </div>
+    </section>
+
+    <section v-else-if="activeTab === 'reviews'" class="panel" v-loading="myReviewsLoading">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">MY REVIEWS</p>
+          <h2>我的评价</h2>
+        </div>
+        <span class="count-note">{{ myReviewsTotal }} 条</span>
+      </div>
+
+      <el-empty v-if="!myReviewsLoading && myReviews.length === 0" description="还没有发表过评价">
+        <el-button type="primary" plain @click="router.push('/shop/orders')">去订单评价</el-button>
+      </el-empty>
+
+      <div v-else class="my-review-list">
+        <article v-for="review in myReviews" :key="review.id" class="my-review-card">
+          <div class="my-review-head">
+            <img :src="review.mainImage" :alt="review.spuTitle" />
+            <div class="my-review-title">
+              <strong>{{ review.spuTitle }}</strong>
+              <span>{{ review.skuName }} · 订单 {{ review.orderNo }}</span>
+              <span>{{ formatDateTime(review.createdAt) }}</span>
+            </div>
+            <div class="my-review-rating">
+              <el-rate :model-value="review.rating" disabled />
+              <el-tag v-if="review.hidden" type="danger" size="small" effect="plain">
+                已被平台隐藏
+              </el-tag>
+            </div>
+          </div>
+          <p class="my-review-content">{{ review.content }}</p>
+          <p v-if="review.hidden && review.hiddenReason" class="my-review-note">
+            隐藏原因：{{ review.hiddenReason }}
+          </p>
+          <div v-if="review.reply" class="my-review-reply">
+            <span>商家回复</span>
+            <p>{{ review.reply.content }}</p>
+          </div>
+          <div class="my-review-actions">
+            <el-button text size="small" @click="router.push(`/shop/products/${review.spuId}`)">
+              查看商品
+            </el-button>
+            <el-button
+              text
+              size="small"
+              @click="router.push({ name: 'shop-order-detail', params: { orderNo: review.orderNo } })"
+            >
+              查看订单
+            </el-button>
+          </div>
+        </article>
+      </div>
+
+      <div v-if="myReviewsTotal > REVIEW_PAGE_SIZE" class="pagination">
+        <el-pagination
+          background
+          layout="prev, pager, next"
+          :page-size="REVIEW_PAGE_SIZE"
+          :total="myReviewsTotal"
+          :current-page="myReviewsPage"
+          @current-change="changeReviewPage"
+        />
       </div>
     </section>
 
@@ -516,6 +626,98 @@ function switchTab(tab: TabKey) {
 
 .favorite-item :deep(.product-card) {
   width: 100%;
+}
+
+.my-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.my-review-card {
+  padding: 16px;
+  background: #fbfaf6;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.my-review-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.my-review-head img {
+  width: 64px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #e8e1d3;
+}
+
+.my-review-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.my-review-title strong {
+  font-size: 13px;
+}
+
+.my-review-title span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.my-review-rating {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.my-review-content {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+
+.my-review-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: #c0392b;
+}
+
+.my-review-reply {
+  margin-top: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  background: #eef4f1;
+  border-radius: 8px;
+}
+
+.my-review-reply span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.my-review-reply p {
+  margin: 4px 0 0;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.my-review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }
 
 @media (max-width: 900px) {

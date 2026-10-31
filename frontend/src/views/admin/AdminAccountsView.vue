@@ -5,6 +5,7 @@ import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import {
   createMerchantAccount,
   fetchAdminAccounts,
+  resetAdminUserPassword,
   updateAdminUserStatus,
 } from '../../api/admin'
 import type { AdminUser } from '../../types'
@@ -28,6 +29,11 @@ const statusForm = reactive({
   status: 'DISABLED' as 'ACTIVE' | 'DISABLED',
   reason: '',
 })
+
+const resetDialogVisible = ref(false)
+const resetting = ref(false)
+const resetTarget = ref<AdminUser | null>(null)
+const resetForm = reactive({ newPassword: '', confirm: '' })
 
 const createDialogVisible = ref(false)
 const creating = ref(false)
@@ -103,6 +109,40 @@ async function submitStatus() {
     ElMessage.error(error instanceof Error ? error.message : '操作失败')
   } finally {
     updating.value = false
+  }
+}
+
+function openResetDialog(user: AdminUser) {
+  resetTarget.value = user
+  resetForm.newPassword = ''
+  resetForm.confirm = ''
+  resetDialogVisible.value = true
+}
+
+async function submitReset() {
+  if (!resetTarget.value) return
+  if (!resetForm.newPassword) {
+    ElMessage.warning('请填写新密码')
+    return
+  }
+  if (resetForm.newPassword.length < 6) {
+    ElMessage.warning('新密码至少 6 位')
+    return
+  }
+  if (resetForm.newPassword !== resetForm.confirm) {
+    ElMessage.warning('两次输入的新密码不一致')
+    return
+  }
+  resetting.value = true
+  try {
+    await resetAdminUserPassword(resetTarget.value.id, resetForm.newPassword)
+    ElMessage.success('密码已重置，请通知用户使用新密码登录')
+    resetDialogVisible.value = false
+    await load()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '重置密码失败')
+  } finally {
+    resetting.value = false
   }
 }
 
@@ -221,8 +261,9 @@ async function submitCreateMerchant() {
         <el-table-column label="注册时间" width="170">
           <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="130" fixed="right">
+        <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
+            <el-button text size="small" @click="openResetDialog(row)">重置密码</el-button>
             <el-button
               text
               size="small"
@@ -275,6 +316,43 @@ async function submitCreateMerchant() {
         >
           确认{{ statusForm.status === 'DISABLED' ? '禁用' : '恢复' }}
         </el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="resetDialogVisible" title="重置账号密码" width="440px" destroy-on-close>
+      <div v-if="resetTarget" class="dialog-summary">
+        <span>账号</span>
+        <strong>{{ resetTarget.username }}（{{ resetTarget.nickname }}）</strong>
+        <span>角色</span>
+        <strong>{{ resetTarget.roleLabel }}</strong>
+      </div>
+      <el-form label-position="top">
+        <el-form-item label="新密码（6—30 位）">
+          <el-input
+            v-model="resetForm.newPassword"
+            type="password"
+            show-password
+            autocomplete="new-password"
+          />
+        </el-form-item>
+        <el-form-item label="确认新密码">
+          <el-input
+            v-model="resetForm.confirm"
+            type="password"
+            show-password
+            autocomplete="new-password"
+          />
+        </el-form-item>
+      </el-form>
+      <el-alert
+        type="warning"
+        show-icon
+        :closable="false"
+        title="重置后请通知用户使用新密码登录；本次操作会写入操作日志。"
+      />
+      <template #footer>
+        <el-button @click="resetDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="resetting" @click="submitReset">确认重置</el-button>
       </template>
     </el-dialog>
 

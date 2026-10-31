@@ -60,4 +60,42 @@ public interface AfterSaleRepository extends JpaRepository<AfterSale, Long> {
     Page<AfterSale> searchForAdmin(@Param("status") AfterSaleStatus status,
                                    @Param("keyword") String keyword,
                                    Pageable pageable);
+
+    @Query("""
+            select a from AfterSale a
+            where a.userId = :userId
+              and (:status is null or a.status = :status)
+              and (:from is null or a.createdAt >= :from)
+              and (:to is null or a.createdAt < :to)
+              and (:keyword is null
+                   or lower(a.afterSaleNo) like lower(concat('%', :keyword, '%'))
+                   or lower(a.orderNo) like lower(concat('%', :keyword, '%'))
+                   or lower(a.reason) like lower(concat('%', :keyword, '%')))
+            order by a.createdAt desc
+            """)
+    Page<AfterSale> searchForConsumer(@Param("userId") Long userId,
+                                      @Param("status") AfterSaleStatus status,
+                                      @Param("keyword") String keyword,
+                                      @Param("from") LocalDateTime from,
+                                      @Param("to") LocalDateTime to,
+                                      Pageable pageable);
+
+    @Query("""
+            select a from AfterSale a
+            where a.shopId = :shopId
+              and (:status is null or a.status = :status)
+              and (:from is null or a.createdAt >= :from)
+              and (:to is null or a.createdAt < :to)
+              and (:keyword is null
+                   or lower(a.afterSaleNo) like lower(concat('%', :keyword, '%'))
+                   or lower(a.orderNo) like lower(concat('%', :keyword, '%'))
+                   or lower(a.reason) like lower(concat('%', :keyword, '%')))
+            order by a.createdAt desc
+            """)
+    Page<AfterSale> searchForMerchant(@Param("shopId") Long shopId,
+                                      @Param("status") AfterSaleStatus status,
+                                      @Param("keyword") String keyword,
+                                      @Param("from") LocalDateTime from,
+                                      @Param("to") LocalDateTime to,
+                                      Pageable pageable);
 }

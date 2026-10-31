@@ -33,6 +33,12 @@ public class AdminAccountController {
         return ApiResponse.ok(adminAccountService.updateStatus(id, request));
     }
 
+    @PostMapping("/{id}/reset-password")
+    public ApiResponse<AdminUserDto> resetPassword(@PathVariable Long id,
+                                                   @Valid @RequestBody ResetPasswordRequest request) {
+        return ApiResponse.ok(adminAccountService.resetPassword(id, request));
+    }
+
     @PostMapping("/merchants")
     public ApiResponse<AdminUserDto> createMerchant(
             @Valid @RequestBody CreateMerchantRequest request) {

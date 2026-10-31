@@ -2,12 +2,10 @@
 import { onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
-import { fetchMerchantOverview } from '../../api/merchantCatalog'
 import { fetchMerchantReviews, replyReview } from '../../api/review'
-import type { MerchantOverview, Review } from '../../types'
-import { formatDateTime, formatPrice } from '../../utils/format'
+import type { Review } from '../../types'
+import { formatDateTime } from '../../utils/format'
 
-const overview = ref<MerchantOverview | null>(null)
 const replyStatus = ref('')
 const keyword = ref('')
 const reviews = ref<Review[]>([])
@@ -27,23 +25,12 @@ const replyOptions = [
   { value: 'REPLIED', label: '已回复' },
 ]
 
-onMounted(() => {
-  loadOverview()
-  load()
-})
+onMounted(load)
 
 watch(replyStatus, () => {
   page.value = 1
   load()
 })
-
-async function loadOverview() {
-  try {
-    overview.value = await fetchMerchantOverview()
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '经营概览加载失败')
-  }
-}
 
 async function load() {
   loading.value = true
@@ -91,7 +78,7 @@ async function submitReply() {
     await replyReview(current.value.id, content)
     ElMessage.success('回复已发布')
     dialogVisible.value = false
-    await Promise.all([load(), loadOverview()])
+    await load()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '回复失败')
   } finally {
@@ -104,8 +91,8 @@ async function submitReply() {
   <div class="reviews-page">
     <header class="page-heading">
       <div>
-        <p class="eyebrow">REVIEWS & INSIGHTS</p>
-        <h1>评价与经营</h1>
+        <p class="eyebrow">REVIEWS</p>
+        <h1>评价回复</h1>
         <p class="heading-sub">查看本店评价并回复；不能删除、修改或隐藏评价，隐藏由平台管理员执行。</p>
       </div>
       <el-button text :loading="loading" @click="load">
@@ -113,28 +100,6 @@ async function submitReply() {
         刷新
       </el-button>
     </header>
-
-    <section v-if="overview" class="overview-grid">
-      <article class="overview-card accent">
-        <span>成交金额（已支付未退款）</span>
-        <strong>{{ formatPrice(overview.revenueCents) }}</strong>
-      </article>
-      <article class="overview-card">
-        <span>本店订单</span>
-        <strong>{{ overview.totalOrders }}</strong>
-        <small>待发货 {{ overview.pendingShipmentOrders }} · 待收货 {{ overview.pendingReceiptOrders }}</small>
-      </article>
-      <article class="overview-card">
-        <span>进行中售后</span>
-        <strong>{{ overview.activeAfterSales }}</strong>
-        <small>已完成 {{ overview.completedOrders }} · 已退款 {{ overview.refundedOrders }}</small>
-      </article>
-      <article class="overview-card">
-        <span>评价 / 待回复</span>
-        <strong>{{ overview.totalReviews }} / {{ overview.unrepliedReviews }}</strong>
-        <small>每条评价只能回复一次</small>
-      </article>
-    </section>
 
     <div class="toolbar">
       <div class="status-tabs">

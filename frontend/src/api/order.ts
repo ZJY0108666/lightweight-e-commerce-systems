@@ -6,13 +6,23 @@ export async function createOrder(payload: CreateOrderPayload): Promise<Order> {
   return response.data.data
 }
 
-export async function fetchOrders(
-  status: string,
-  page = 1,
-  size = 10,
-): Promise<PageResult<Order>> {
+export async function fetchOrders(params: {
+  status?: string
+  keyword?: string
+  from?: string
+  to?: string
+  page?: number
+  size?: number
+}): Promise<PageResult<Order>> {
   const response = await http.get<ApiEnvelope<PageResult<Order>>>('/orders', {
-    params: { status: status || undefined, page, size },
+    params: {
+      status: params.status || undefined,
+      keyword: params.keyword || undefined,
+      from: params.from || undefined,
+      to: params.to || undefined,
+      page: params.page ?? 1,
+      size: params.size ?? 10,
+    },
   })
   return response.data.data
 }

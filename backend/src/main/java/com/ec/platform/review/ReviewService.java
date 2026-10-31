@@ -138,6 +138,17 @@ public class ReviewService {
     }
 
     @Transactional(readOnly = true)
+    public PageResult<ReviewDto> myReviews(int page, int size) {
+        EcUserPrincipal viewer = SecurityUtils.currentUser();
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(50, Math.max(1, size));
+        Pageable pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<Review> result = reviewRepository.findByUserIdOrderByCreatedAtDesc(viewer.getId(), pageable);
+        return PageResult.of(result.map(review -> toDto(review, viewer)).getContent(),
+                result.getTotalElements(), safePage, safeSize);
+    }
+
+    @Transactional(readOnly = true)
     public ProductReviewsDto productReviews(Long spuId, int page, int size) {
         int safePage = Math.max(1, page);
         int safeSize = Math.min(50, Math.max(1, size));

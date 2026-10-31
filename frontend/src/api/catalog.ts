@@ -15,6 +15,9 @@ export async function fetchProducts(params: {
   keyword?: string
   categoryId?: number
   sort?: string
+  minPriceCents?: number
+  maxPriceCents?: number
+  inStock?: boolean
   page?: number
   size?: number
 }): Promise<PageResult<ProductSummary>> {
