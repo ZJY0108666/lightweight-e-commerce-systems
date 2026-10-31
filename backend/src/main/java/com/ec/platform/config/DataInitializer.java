@@ -10,6 +10,10 @@ import com.ec.platform.catalog.Sku;
 import com.ec.platform.catalog.Spu;
 import com.ec.platform.catalog.SpuRepository;
 import com.ec.platform.catalog.SpuStatus;
+import com.ec.platform.menu.DailyMenu;
+import com.ec.platform.menu.DailyMenuItem;
+import com.ec.platform.menu.DailyMenuItemRepository;
+import com.ec.platform.menu.DailyMenuRepository;
 import com.ec.platform.user.Role;
 import com.ec.platform.user.User;
 import com.ec.platform.user.UserRepository;
@@ -21,6 +25,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,6 +44,8 @@ public class DataInitializer implements CommandLineRunner {
     private final CategoryRepository categoryRepository;
     private final SpuRepository spuRepository;
     private final AddressRepository addressRepository;
+    private final DailyMenuRepository dailyMenuRepository;
+    private final DailyMenuItemRepository dailyMenuItemRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -50,7 +57,50 @@ public class DataInitializer implements CommandLineRunner {
         bindMerchantToShop(shop);
         Map<String, Category> categories = seedCategories();
         seedProducts(shop, categories);
+        seedDailyMenu();
         seedConsumerAddress();
+    }
+
+    private void seedDailyMenu() {
+        LocalDate today = LocalDate.now();
+        if (dailyMenuRepository.findByMenuDate(today).isPresent()) {
+            return;
+        }
+        List<Spu> products = spuRepository.findByStatusOrderByIdDesc(SpuStatus.ON_SALE);
+        if (products.isEmpty()) {
+            return;
+        }
+        Map<Long, Integer> quotas = Map.of(
+                1L, 30,
+                2L, 20,
+                3L, 20,
+                5L, 18,
+                6L, 15,
+                8L, 25
+        );
+        List<Spu> selected = products.stream()
+                .filter(spu -> quotas.containsKey(spu.getId()))
+                .toList();
+        if (selected.isEmpty()) {
+            selected = products.stream().limit(6).toList();
+        }
+        DailyMenu menu = new DailyMenu();
+        menu.setMenuDate(today);
+        menu.setCutoffAt(today.atTime(23, 59, 59));
+        menu.setPickupNote("今日 23:59 前下单 · 到店自提 12:00—13:00");
+        menu.setPublished(true);
+        DailyMenu saved = dailyMenuRepository.save(menu);
+        int sort = 1;
+        for (Spu spu : selected) {
+            DailyMenuItem item = new DailyMenuItem();
+            item.setMenuId(saved.getId());
+            item.setSpuId(spu.getId());
+            item.setQuota(quotas.getOrDefault(spu.getId(), 20));
+            item.setSoldCount(0);
+            item.setSortOrder(sort++);
+            dailyMenuItemRepository.save(item);
+        }
+        log.info("Seeded today's daily menu with {} items", selected.size());
     }
 
     private void seedUsers() {
