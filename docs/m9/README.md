@@ -10,7 +10,7 @@
 >
 > MySQL 验证（2026-11-04）：在临时库上从 M8 schema/seed 执行 `db/migration-m9.sql`，`ddl-auto=validate` 启动成功；`DataInitializer` 补第二店/商家/商品/菜单；跨店商品 404、停用店公开 404/商家 403、启用恢复均实测通过。本地 `ec_platform` 已先备份再迁移（备份在桌面 `ec_platform_M9迁移前_20261104.sql`）。
 >
-> 交付物（2026-11-04 本地构建，尚未上传 Gitee 发行版）：`Desktop/电商系统_Gitee下载版_M9.0.zip`（93MB，内置裁剪 JRE，双击 `启动演示.bat`，8090 实测）、`Desktop/轻量级电商系统_M9.0_源码_20261104.zip`（22MB）、`Desktop/电商系统_M9.0_截图.zip`（1.5MB）。
+> 交付物（2026-11-04 本地构建，尚未上传 Gitee 发行版）：`Desktop/电商系统_Gitee下载版_M9.0.zip`（95MB，内置裁剪 JRE，双击 `启动演示.bat`，8090 实测）、`Desktop/轻量级电商系统_M9.0_源码_20261104.zip`（22MB）、`Desktop/电商系统_M9.0_截图.zip`（1.5MB）。
 
 ## 文档清单
 
