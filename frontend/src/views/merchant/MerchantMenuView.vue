@@ -82,6 +82,15 @@ async function save() {
     ElMessage.warning(`「${overStock.title}」份数不能超过当前库存 ${overStock.totalStock} 份`)
     return
   }
+  const belowSold = selected.find(
+    (row) => row.quota < row.soldCount + row.subscriptionPortions,
+  )
+  if (belowSold) {
+    ElMessage.warning(
+      `「${belowSold.title}」份数不能低于已售 ${belowSold.soldCount} 份 + 订阅预留 ${belowSold.subscriptionPortions} 份`,
+    )
+    return
+  }
   if (!cutoffAt.value) {
     ElMessage.warning('请设置截单时间')
     return
@@ -185,7 +194,10 @@ async function save() {
           :class="{ selected: row.selected }"
         >
           <label class="candidate-head">
-            <el-checkbox v-model="row.selected" :disabled="row.totalStock <= 0" />
+            <el-checkbox
+              v-model="row.selected"
+              :disabled="row.totalStock <= 0 && !row.selected"
+            />
             <img :src="row.mainImage" :alt="row.title" />
             <div>
               <strong>{{ row.title }}</strong>

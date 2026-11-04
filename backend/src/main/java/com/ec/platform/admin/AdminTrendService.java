@@ -1,5 +1,7 @@
 package com.ec.platform.admin;
 
+import com.ec.platform.catalog.Shop;
+import com.ec.platform.catalog.ShopRepository;
 import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.DateRanges;
 import com.ec.platform.order.AfterSale;
@@ -40,13 +42,16 @@ public class AdminTrendService {
     private final OrderRepository orderRepository;
     private final AfterSaleRepository afterSaleRepository;
     private final UserRepository userRepository;
+    private final ShopRepository shopRepository;
 
     public AdminTrendService(OrderRepository orderRepository,
                              AfterSaleRepository afterSaleRepository,
-                             UserRepository userRepository) {
+                             UserRepository userRepository,
+                             ShopRepository shopRepository) {
         this.orderRepository = orderRepository;
         this.afterSaleRepository = afterSaleRepository;
         this.userRepository = userRepository;
+        this.shopRepository = shopRepository;
     }
 
     public AdminTrendDto trends(LocalDate from, LocalDate to) {
@@ -74,6 +79,9 @@ public class AdminTrendService {
 
         long revenue = 0;
         Map<String, long[]> productTotals = new LinkedHashMap<>();
+        Map<String, Long> productSpuIds = new LinkedHashMap<>();
+        Map<String, Long> productShopIds = new LinkedHashMap<>();
+        Map<String, String> productTitles = new LinkedHashMap<>();
         for (Order order : orders) {
             long[] row = daily.get(order.getCreatedAt().toLocalDate());
             if (row == null) {
@@ -86,9 +94,13 @@ public class AdminTrendService {
             row[1] += order.getTotalCents();
             revenue += order.getTotalCents();
             for (OrderItem item : order.getItems()) {
-                long[] product = productTotals.computeIfAbsent(item.getSpuTitle(), key -> new long[]{0, 0});
+                String key = order.getShopId() + ":" + item.getSpuId();
+                long[] product = productTotals.computeIfAbsent(key, ignored -> new long[]{0, 0});
                 product[0] += item.getQuantity();
                 product[1] += item.getSubtotalCents();
+                productSpuIds.putIfAbsent(key, item.getSpuId());
+                productShopIds.putIfAbsent(key, order.getShopId());
+                productTitles.putIfAbsent(key, item.getSpuTitle());
             }
         }
         for (AfterSale afterSale : afterSales) {
@@ -109,8 +121,20 @@ public class AdminTrendService {
                 new AdminDailyTrendDto(date, values[0], values[1], values[2], values[3])));
 
         List<AdminTopProductDto> topProducts = productTotals.entrySet().stream()
-                .map(entry -> new AdminTopProductDto(entry.getKey(), entry.getValue()[0], entry.getValue()[1]))
+                .map(entry -> {
+                    Long shopId = productShopIds.get(entry.getKey());
+                    String shopName = shopRepository.findById(shopId)
+                            .map(Shop::getName).orElse(null);
+                    return new AdminTopProductDto(
+                            productSpuIds.get(entry.getKey()),
+                            productTitles.get(entry.getKey()),
+                            shopId,
+                            shopName,
+                            entry.getValue()[0],
+                            entry.getValue()[1]);
+                })
                 .sorted(Comparator.comparingLong(AdminTopProductDto::revenueCents).reversed()
+                        .thenComparing(AdminTopProductDto::shopId, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(AdminTopProductDto::title))
                 .limit(5)
                 .toList();

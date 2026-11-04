@@ -11,6 +11,7 @@ const loading = ref(false)
 const activeSegment = ref<CustomerSegment | 'ALL'>('ALL')
 const selected = ref<CustomerSegmentItem[]>([])
 const reminding = ref(false)
+const customerTable = ref<{ clearSelection: () => void } | null>(null)
 
 const tabs: Array<{ value: CustomerSegment | 'ALL'; label: string }> = [
   { value: 'ALL', label: '全部顾客' },
@@ -71,9 +72,14 @@ async function remindSelected() {
   }
   reminding.value = true
   try {
-    const sent = await remindCustomers(selected.value.map((customer) => customer.userId))
+    const targets = selected.value.slice(0, 50)
+    if (selected.value.length > 50) {
+      ElMessage.warning('一次最多提醒 50 位顾客，本次发送前 50 位')
+    }
+    const sent = await remindCustomers(targets.map((customer) => customer.userId))
     ElMessage.success(`已向 ${sent} 位顾客发送今日菜单提醒`)
     selected.value = []
+    customerTable.value?.clearSelection()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '发送提醒失败')
   } finally {
@@ -145,6 +151,7 @@ async function remindDormant() {
       </el-empty>
       <el-table
         v-else
+        ref="customerTable"
         :data="filtered"
         row-key="userId"
         size="small"

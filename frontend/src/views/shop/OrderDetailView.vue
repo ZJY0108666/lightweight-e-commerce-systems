@@ -96,7 +96,7 @@ async function onReviewSubmitted() {
 
 async function loadAfterSale() {
   if (!order.value) return
-  if (!['PENDING_SHIPMENT', 'COMPLETED', 'AFTER_SALE'].includes(order.value.status)) {
+  if (!['PENDING_SHIPMENT', 'COMPLETED', 'AFTER_SALE', 'REFUNDED'].includes(order.value.status)) {
     afterSale.value = null
     return
   }

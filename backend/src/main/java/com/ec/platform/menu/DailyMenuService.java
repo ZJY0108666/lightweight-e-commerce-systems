@@ -236,10 +236,14 @@ public class DailyMenuService {
         }
         for (Map.Entry<Long, DailyMenuItem> entry : existing.entrySet()) {
             if (!keep.contains(entry.getKey())) {
+                Spu removed = spuRepository.findById(entry.getKey()).orElse(null);
+                // 已下架/已删除商品不在商家编辑候选中；保留其历史菜单项，避免保存时静默删除。
+                if (removed == null || removed.getStatus() != SpuStatus.ON_SALE) {
+                    continue;
+                }
                 if (reservedBySpu.getOrDefault(entry.getKey(), 0) > 0) {
-                    Spu removed = spuRepository.findById(entry.getKey()).orElse(null);
                     throw new BusinessException("「"
-                            + (removed == null ? "该商品" : removed.getTitle())
+                            + removed.getTitle()
                             + "」有订阅预留，不能从当天菜单移除");
                 }
                 dailyMenuItemRepository.delete(entry.getValue());

@@ -119,6 +119,10 @@ export default defineConfig({
         target: process.env.EC_API_TARGET ?? 'http://localhost:8080',
         changeOrigin: true,
       },
+      '/uploads': {
+        target: process.env.EC_API_TARGET ?? 'http://localhost:8080',
+        changeOrigin: true,
+      },
     },
   },
   preview: {
@@ -126,6 +130,10 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
+        target: process.env.EC_API_TARGET ?? 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/uploads': {
         target: process.env.EC_API_TARGET ?? 'http://localhost:8080',
         changeOrigin: true,
       },

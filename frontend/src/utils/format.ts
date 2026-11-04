@@ -27,6 +27,8 @@ export const orderStatusOptions: Array<{ value: OrderStatus | ''; label: string 
   { value: 'PENDING_SHIPMENT', label: '待发货' },
   { value: 'PENDING_RECEIPT', label: '待收货' },
   { value: 'COMPLETED', label: '已完成' },
+  { value: 'AFTER_SALE', label: '售后中' },
+  { value: 'REFUNDED', label: '已退款' },
   { value: 'CANCELLED', label: '已取消' },
 ]
 

@@ -2,6 +2,7 @@ package com.ec.platform.admin;
 
 import com.ec.platform.audit.AdminAction;
 import com.ec.platform.audit.OperationLogService;
+import com.ec.platform.auth.LoginAttemptService;
 import com.ec.platform.catalog.Shop;
 import com.ec.platform.catalog.ShopRepository;
 import com.ec.platform.catalog.ShopStatus;
@@ -31,15 +32,18 @@ public class AdminAccountService {
     private final ShopRepository shopRepository;
     private final PasswordEncoder passwordEncoder;
     private final OperationLogService operationLogService;
+    private final LoginAttemptService loginAttemptService;
 
     public AdminAccountService(UserRepository userRepository,
                                ShopRepository shopRepository,
                                PasswordEncoder passwordEncoder,
-                               OperationLogService operationLogService) {
+                               OperationLogService operationLogService,
+                               LoginAttemptService loginAttemptService) {
         this.userRepository = userRepository;
         this.shopRepository = shopRepository;
         this.passwordEncoder = passwordEncoder;
         this.operationLogService = operationLogService;
+        this.loginAttemptService = loginAttemptService;
     }
 
     @Transactional(readOnly = true)
@@ -78,6 +82,7 @@ public class AdminAccountService {
         User user = manageableUser(id);
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         User saved = userRepository.save(user);
+        loginAttemptService.reset(user.getUsername());
         operationLogService.record(AdminAction.RESET_PASSWORD, "USER", user.getId(),
                 user.getUsername() + " / " + user.getRole().getLabel(), "管理员重置账号密码");
         return AdminUserDto.from(saved, shopName(saved.getShopId()));
@@ -92,7 +97,7 @@ public class AdminAccountService {
             throw new BusinessException("请选择店铺");
         }
         Shop shop = shopRepository.findById(request.shopId())
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "店铺不存在"));
+                .orElseThrow(() -> new BusinessException("店铺不存在"));
         if (shop.getStatus() != ShopStatus.ACTIVE) {
             throw new BusinessException("店铺已停用，不能绑定商家");
         }
@@ -106,7 +111,8 @@ public class AdminAccountService {
         user.setShopId(shop.getId());
         User saved = userRepository.save(user);
         operationLogService.record(AdminAction.CREATE_MERCHANT, "USER", saved.getId(),
-                saved.getUsername() + " / 商家", "管理员创建商家账号并绑定店铺");
+                saved.getUsername() + " → " + shop.getName(),
+                "管理员创建商家账号并绑定店铺 #" + shop.getId() + " " + shop.getName());
         return AdminUserDto.from(saved, shop.getName());
     }
 

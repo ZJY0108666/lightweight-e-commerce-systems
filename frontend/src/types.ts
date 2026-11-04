@@ -560,7 +560,10 @@ export interface AdminDailyTrend {
 }
 
 export interface AdminTopProduct {
+  spuId: number
   title: string
+  shopId: number | null
+  shopName: string | null
   quantity: number
   revenueCents: number
 }

@@ -199,6 +199,8 @@ async function submitCreateMerchant() {
     ElMessage.success('商家账号已创建')
     createDialogVisible.value = false
     role.value = 'MERCHANT'
+    status.value = ''
+    page.value = 1
     await load()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '创建失败')

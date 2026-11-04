@@ -70,6 +70,10 @@ const actionOptions = [
   { value: 'RESTORE_USER', label: '恢复账号' },
   { value: 'RESET_PASSWORD', label: '重置密码' },
   { value: 'CREATE_MERCHANT', label: '创建商家账号' },
+  { value: 'CREATE_SHOP', label: '创建店铺' },
+  { value: 'UPDATE_SHOP', label: '编辑店铺' },
+  { value: 'DISABLE_SHOP', label: '停用店铺' },
+  { value: 'ENABLE_SHOP', label: '启用店铺' },
   { value: 'CREATE_CATEGORY', label: '新增分类' },
   { value: 'UPDATE_CATEGORY', label: '编辑分类' },
   { value: 'FORCE_OFF_PRODUCT', label: '强制下架商品' },
@@ -314,8 +318,11 @@ async function exportLogs() {
             <h3>热销商品 TOP5</h3>
             <el-empty v-if="trend.topProducts.length === 0" description="区间内暂无成交" :image-size="60" />
             <ol v-else>
-              <li v-for="item in trend.topProducts" :key="item.title">
-                <span>{{ item.title }}</span>
+              <li v-for="item in trend.topProducts" :key="`${item.shopId}-${item.spuId}`">
+                <span>
+                  {{ item.title }}
+                  <small v-if="item.shopName"> · {{ item.shopName }}</small>
+                </span>
                 <em>{{ item.quantity }} 件 · {{ formatPrice(item.revenueCents) }}</em>
               </li>
             </ol>

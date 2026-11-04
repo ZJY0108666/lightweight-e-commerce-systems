@@ -38,8 +38,15 @@ const loading = ref(false)
 watch(
   () => route.query.tab,
   (tab) => {
+    if (!tab) {
+      activeTab.value = 'profile'
+      return
+    }
     if (tabKeys.includes(tab as TabKey)) {
       activeTab.value = tab as TabKey
+      if (tab === 'favorites') {
+        reloadFavorites()
+      }
       if (tab === 'reviews') {
         myReviewsPage.value = 1
         loadMyReviews()
@@ -287,16 +294,13 @@ async function stopSubscription(subscription: Subscription) {
 
 function switchTab(tab: TabKey) {
   activeTab.value = tab
-  if (tab === 'favorites') {
-    reloadFavorites()
+  const query = { ...route.query }
+  if (tab === 'profile') {
+    delete query.tab
+  } else {
+    query.tab = tab
   }
-  if (tab === 'reviews') {
-    myReviewsPage.value = 1
-    loadMyReviews()
-  }
-  if (tab === 'subscriptions') {
-    loadSubscriptions()
-  }
+  router.replace({ name: 'shop-profile', query })
 }
 </script>
 

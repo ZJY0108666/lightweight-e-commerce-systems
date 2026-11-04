@@ -87,6 +87,7 @@ async function submit() {
     if (editingId.value === null) {
       await createAdminShop(payload)
       ElMessage.success('店铺已创建')
+      page.value = 1
     } else {
       await updateAdminShop(editingId.value, payload)
       ElMessage.success('店铺已更新')
@@ -107,7 +108,9 @@ async function toggleStatus(shop: AdminShop) {
         '停用后公开页隐藏、商家后台不可操作；存在未完成订单/售后/订阅时会被拒绝。',
         `停用「${shop.name}」`,
         {
-          inputPlaceholder: '停用原因（可选）',
+          inputPlaceholder: '停用原因（必填）',
+          inputValidator: (value: string) =>
+            value && value.trim() ? true : '请填写停用原因',
           confirmButtonText: '确认停用',
           cancelButtonText: '取消',
         },

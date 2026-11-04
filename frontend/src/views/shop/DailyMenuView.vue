@@ -6,11 +6,13 @@ import { Clock, Refresh } from '@element-plus/icons-vue'
 import DailyMenuCard from '../../components/DailyMenuCard.vue'
 import SubscribeDialog from '../../components/SubscribeDialog.vue'
 import { fetchDailyMenu } from '../../api/menu'
+import { useAuthStore } from '../../stores/auth'
 import type { DailyMenu } from '../../types'
 import { shopProductsPath } from '../../utils/shopRoute'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 const shopId = computed(() => String(route.params.shopId ?? ''))
 const productsPath = computed(() => shopProductsPath(shopId.value))
 const menu = ref<DailyMenu | null>(null)
@@ -54,9 +56,23 @@ async function load() {
     menu.value = await fetchDailyMenu(shopId.value)
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '今日菜单加载失败')
+    await router.replace('/shops')
   } finally {
     loading.value = false
   }
+}
+
+function openSubscribe() {
+  if (!auth.user) {
+    ElMessage.warning('请先登录后再订阅午餐')
+    router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
+  if (auth.user.role !== 'CONSUMER') {
+    ElMessage.warning('只有消费者可以订阅午餐')
+    return
+  }
+  subscribeVisible.value = true
 }
 </script>
 
@@ -80,7 +96,7 @@ async function load() {
           plain
           size="small"
           class="subscribe-button"
-          @click="subscribeVisible = true"
+          @click="openSubscribe"
         >
           订阅午餐
         </el-button>
@@ -111,7 +127,7 @@ async function load() {
       <el-button type="primary" plain @click="router.push(productsPath)">去商品列表</el-button>
     </el-empty>
 
-    <SubscribeDialog v-model="subscribeVisible" :items="menu?.items ?? []" />
+    <SubscribeDialog v-model="subscribeVisible" :items="menu?.items ?? []" @created="load" />
   </div>
 </template>
 

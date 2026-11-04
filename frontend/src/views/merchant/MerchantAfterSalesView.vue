@@ -26,6 +26,7 @@ const list = ref<AfterSale[]>([])
 const total = ref(0)
 const page = ref(1)
 const loading = ref(false)
+const actingNo = ref<string | null>(null)
 
 const reshipVisible = ref(false)
 const reshipTarget = ref<AfterSale | null>(null)
@@ -94,26 +95,35 @@ function skuLabel(sku: SkuInfo): string {
 }
 
 async function approve(item: AfterSale) {
+  if (actingNo.value) return
+  actingNo.value = item.afterSaleNo
   try {
     await approveAfterSale(item.afterSaleNo)
     ElMessage.success('已同意售后')
     await load()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '审核失败')
+  } finally {
+    actingNo.value = null
   }
 }
 
 async function reject(item: AfterSale) {
+  if (actingNo.value) return
   try {
     const result = await ElMessageBox.prompt('请输入拒绝理由', '拒绝售后', {
       confirmButtonText: '拒绝',
       cancelButtonText: '返回',
       inputType: 'textarea',
       inputPlaceholder: '例如：商品已出库，无法取消',
-      inputValidator: (value) => (value && value.trim() ? true : '请填写拒绝理由'),
+      inputValidator: (value) => {
+        if (!value || !value.trim()) return '请填写拒绝理由'
+        return value.trim().length <= 500 || '拒绝理由最多 500 字'
+      },
     })
     const reason = (result.value ?? '').trim()
     if (!reason) return
+    actingNo.value = item.afterSaleNo
     await rejectAfterSale(item.afterSaleNo, reason)
     ElMessage.success('已拒绝售后')
     await load()
@@ -121,16 +131,20 @@ async function reject(item: AfterSale) {
     if (error !== 'cancel' && error !== 'close') {
       ElMessage.error(error instanceof Error ? error.message : '拒绝失败')
     }
+  } finally {
+    actingNo.value = null
   }
 }
 
 async function receive(item: AfterSale) {
+  if (actingNo.value) return
   try {
     await ElMessageBox.confirm('确认已经收到买家退回的商品吗？', '确认收到退货', {
       type: 'info',
       confirmButtonText: '确认收货',
       cancelButtonText: '还没收到',
     })
+    actingNo.value = item.afterSaleNo
     await receiveAfterSale(item.afterSaleNo)
     ElMessage.success('已确认收到退货')
     await load()
@@ -138,10 +152,14 @@ async function receive(item: AfterSale) {
     if (error !== 'cancel' && error !== 'close') {
       ElMessage.error(error instanceof Error ? error.message : '确认失败')
     }
+  } finally {
+    actingNo.value = null
   }
 }
 
 async function openReship(item: AfterSale) {
+  if (actingNo.value) return
+  actingNo.value = item.afterSaleNo
   try {
     const options = await fetchExchangeSkus(item.afterSaleNo)
     if (options.length === 0) {
@@ -157,6 +175,8 @@ async function openReship(item: AfterSale) {
     reshipVisible.value = true
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '换出 SKU 加载失败')
+  } finally {
+    actingNo.value = null
   }
 }
 
@@ -188,12 +208,14 @@ async function submitReship() {
 }
 
 async function completeRefund(item: AfterSale) {
+  if (actingNo.value) return
   try {
     await ElMessageBox.confirm('确认完成退款吗？订单将变为已退款。', '完成退款', {
       type: 'warning',
       confirmButtonText: '完成退款',
       cancelButtonText: '再等等',
     })
+    actingNo.value = item.afterSaleNo
     await completeAfterSaleRefund(item.afterSaleNo)
     ElMessage.success('退款已完成')
     await load()
@@ -201,6 +223,8 @@ async function completeRefund(item: AfterSale) {
     if (error !== 'cancel' && error !== 'close') {
       ElMessage.error(error instanceof Error ? error.message : '退款失败')
     }
+  } finally {
+    actingNo.value = null
   }
 }
 </script>
@@ -348,7 +372,17 @@ async function completeRefund(item: AfterSale) {
               确认退款完成
             </el-button>
             <span v-else class="action-note">
-              {{ item.status === 'COMPLETED' ? '售后已完成' : '等待后续操作' }}
+              {{
+                item.status === 'COMPLETED'
+                  ? '售后已完成'
+                  : item.status === 'REJECTED'
+                    ? '已拒绝'
+                    : item.status === 'CLOSED'
+                      ? '已关闭'
+                      : item.status === 'PENDING_BUYER_RETURN'
+                        ? '等待买家填写退货物流'
+                        : '等待后续操作'
+              }}
             </span>
           </div>
         </footer>

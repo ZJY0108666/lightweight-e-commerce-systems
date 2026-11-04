@@ -48,11 +48,12 @@ async function load() {
 const isPaid = computed(
   () =>
     !!order.value &&
-    ['PENDING_SHIPMENT', 'PENDING_RECEIPT', 'COMPLETED', 'AFTER_SALE', 'REFUNDED'].includes(
+    ['PENDING_SHIPMENT', 'PENDING_RECEIPT', 'COMPLETED', 'AFTER_SALE'].includes(
       order.value.status,
     ),
 )
 const isCancelled = computed(() => order.value?.status === 'CANCELLED')
+const isRefunded = computed(() => order.value?.status === 'REFUNDED')
 
 const remainingMs = computed(() => {
   const deadline = order.value?.cancelDeadline
@@ -75,7 +76,7 @@ const countdownLabel = computed(() => {
 })
 
 async function pay(result: 'SUCCESS' | 'FAILURE') {
-  if (!order.value) return
+  if (!order.value || paying.value) return
   if (isExpired.value) {
     ElMessage.warning('支付时间已过，订单可能已取消，请刷新订单状态')
     return
@@ -125,6 +126,18 @@ function goDetail() {
         <template #extra>
           <el-button type="primary" @click="goDetail">查看订单详情</el-button>
           <el-button plain @click="router.push('/shops')">继续逛逛</el-button>
+        </template>
+      </el-result>
+
+      <el-result
+        v-else-if="isRefunded"
+        icon="info"
+        title="订单已退款"
+        :sub-title="`订单 ${order.orderNo} 已完成退款，无需继续支付。`"
+      >
+        <template #extra>
+          <el-button type="primary" @click="goDetail">查看订单详情</el-button>
+          <el-button plain @click="goOrders">我的订单</el-button>
         </template>
       </el-result>
 

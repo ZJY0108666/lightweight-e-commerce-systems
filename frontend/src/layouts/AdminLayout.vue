@@ -184,8 +184,7 @@ async function handleCommand(command: string) {
 }
 
 .main-nav a:hover,
-.main-nav a.router-link-exact-active,
-.main-nav a.router-link-active {
+.main-nav a.router-link-exact-active {
   color: var(--brand);
   background: #e8f1ee;
 }

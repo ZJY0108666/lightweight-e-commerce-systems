@@ -76,7 +76,8 @@ async function handleRegister() {
       phone: registerForm.phone.trim() || undefined,
     })
     registerVisible.value = false
-    await router.replace(auth.homePath)
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : auth.homePath
+    await router.replace(redirect)
   } catch (e) {
     registerError.value = e instanceof Error ? e.message : '注册失败，请稍后重试'
   } finally {
@@ -104,7 +105,7 @@ function goShop() {
           从下单到评价，每一步都能追踪。
         </p>
         <ul class="brand-points">
-          <li>单商家店铺，三角色权限隔离</li>
+          <li>多商家店铺，租户数据隔离</li>
           <li>三种售后：仅退款 / 退货退款 / 换货</li>
           <li>订单、售后与评价全链路可追踪</li>
         </ul>

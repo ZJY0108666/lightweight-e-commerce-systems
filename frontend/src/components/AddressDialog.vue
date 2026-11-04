@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { Address, AddressPayload } from '../types'
 import { createAddress, updateAddress } from '../api/address'
@@ -21,6 +21,7 @@ const form = reactive<AddressPayload>({
   isDefault: false,
 })
 const saving = ref(false)
+const isCurrentDefault = computed(() => !!props.address?.isDefault)
 
 function fillForm() {
   form.receiver = props.address?.receiver ?? ''
@@ -97,7 +98,10 @@ async function save() {
           show-word-limit
         />
       </el-form-item>
-      <el-checkbox v-model="form.isDefault">设为默认地址</el-checkbox>
+      <el-checkbox v-model="form.isDefault" :disabled="isCurrentDefault">设为默认地址</el-checkbox>
+      <p v-if="isCurrentDefault" class="default-hint">
+        当前地址已是默认地址；如需切换，请把其他地址设为默认。
+      </p>
     </el-form>
 
     <template #footer>
@@ -114,5 +118,11 @@ async function save() {
 
 .address-form :deep(.el-checkbox) {
   margin-top: -2px;
+}
+
+.default-hint {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--muted);
 }
 </style>

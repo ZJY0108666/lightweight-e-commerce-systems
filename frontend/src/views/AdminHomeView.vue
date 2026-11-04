@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ChatDotRound, DataAnalysis, Goods, Tickets, UserFilled } from '@element-plus/icons-vue'
+import { ChatDotRound, DataAnalysis, Goods, Shop, Tickets, UserFilled } from '@element-plus/icons-vue'
 import { fetchAdminOverview, fetchOperationLogs } from '../api/admin'
 import type { AdminOverview, OperationLog } from '../types'
 import { formatDateTime, formatPrice } from '../utils/format'
@@ -32,6 +32,7 @@ async function load() {
 
 const quickLinks = [
   { name: 'admin-accounts', label: '账号管理', desc: '消费者 / 商家账号禁用与恢复', icon: UserFilled },
+  { name: 'admin-shops', label: '店铺管理', desc: '创建店铺、停用/启用与商家绑定', icon: Shop },
   { name: 'admin-catalog', label: '分类与商品监管', desc: '一级分类维护、强制下架与恢复', icon: Goods },
   { name: 'admin-orders', label: '订单与售后监管', desc: '全量订单 / 售后只读查看', icon: Tickets },
   { name: 'admin-reviews', label: '评价与举报处理', desc: '隐藏评价、处理举报、通知举报人', icon: ChatDotRound },
@@ -51,7 +52,7 @@ const quickLinks = [
         </p>
       </div>
       <div class="hero-note">
-        <span>单商家平台</span>
+        <span>多商家平台</span>
         <span>治理动作全部写入操作日志</span>
       </div>
     </section>

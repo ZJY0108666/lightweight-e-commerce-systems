@@ -121,6 +121,7 @@ async function load() {
     }
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '商品加载失败')
+    await router.replace({ name: 'merchant-products' })
   } finally {
     loading.value = false
   }
@@ -405,7 +406,16 @@ async function submit() {
             <el-switch v-model="sku.active" />
           </el-form-item>
           <div class="sku-remove">
-            <el-button text type="danger" size="small" @click="removeSku(index)">移除</el-button>
+            <el-button
+              text
+              type="danger"
+              size="small"
+              :disabled="!!sku.id"
+              :title="sku.id ? '已保存的 SKU 不能删除，请关闭启用' : ''"
+              @click="removeSku(index)"
+            >
+              移除
+            </el-button>
           </div>
         </div>
       </div>

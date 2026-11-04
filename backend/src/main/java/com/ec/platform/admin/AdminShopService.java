@@ -49,6 +49,7 @@ public class AdminShopService {
 
     private final ShopRepository shopRepository;
     private final UserRepository userRepository;
+    // list order: newest shop first, so a newly created shop is visible on page 1
     private final SpuRepository spuRepository;
     private final OrderRepository orderRepository;
     private final AfterSaleRepository afterSaleRepository;
@@ -75,7 +76,7 @@ public class AdminShopService {
     public PageResult<AdminShopDto> list(String status, String keyword, int page, int size) {
         int safePage = Math.max(1, page);
         int safeSize = Math.min(50, Math.max(1, size));
-        Pageable pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.ASC, "id"));
+        Pageable pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "id"));
         String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
         Page<Shop> result = shopRepository.searchForAdmin(parseStatus(status), normalizedKeyword, pageable);
         return PageResult.of(result.map(this::toDto).getContent(),
@@ -107,6 +108,10 @@ public class AdminShopService {
         if (target == null) {
             throw new BusinessException("店铺状态不能为空");
         }
+        String reason = request.reason() == null ? "" : request.reason().trim();
+        if (target == ShopStatus.DISABLED && reason.isEmpty()) {
+            throw new BusinessException("停用店铺必须填写原因");
+        }
         if (target == ShopStatus.DISABLED && shop.getStatus() == ShopStatus.ACTIVE) {
             assertNoOpenTransactions(shop.getId());
         }
@@ -114,14 +119,13 @@ public class AdminShopService {
             return toDto(shop);
         }
         shop.setStatus(target);
-        shop.setStatusReason(request.reason() == null || request.reason().isBlank()
-                ? null : request.reason().trim());
+        shop.setStatusReason(reason.isEmpty() ? null : reason);
         shop.setStatusChangedAt(LocalDateTime.now());
         Shop saved = shopRepository.save(shop);
         operationLogService.record(target == ShopStatus.DISABLED
                         ? AdminAction.DISABLE_SHOP : AdminAction.ENABLE_SHOP,
                 "SHOP", saved.getId(), saved.getName(),
-                target == ShopStatus.DISABLED ? "管理员停用店铺" : "管理员启用店铺");
+                reason.isEmpty() ? "管理员启用店铺" : reason);
         return toDto(saved);
     }
 

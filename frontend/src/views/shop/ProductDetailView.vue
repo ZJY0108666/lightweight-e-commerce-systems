@@ -54,9 +54,14 @@ async function load() {
     const firstSku = product.value.skus.find((sku) => sku.stock > 0) ?? product.value.skus[0]
     selectedSkuId.value = firstSku?.id ?? null
     quantity.value = 1
-    if (auth.user) {
-      const favorites = await fetchFavorites()
-      favorite.value = favorites.some((item) => item.id === product.value?.id)
+    favorite.value = false
+    if (auth.user?.role === 'CONSUMER') {
+      try {
+        const favorites = await fetchFavorites()
+        favorite.value = favorites.some((item) => item.id === product.value?.id)
+      } catch {
+        // 收藏状态失败不影响商品本身展示
+      }
     }
     await loadReviews(1)
   } catch (e) {
@@ -93,7 +98,10 @@ async function report(review: Review) {
     const { value } = await ElMessageBox.prompt('请填写举报原因（300 字以内）', '举报评价', {
       inputType: 'textarea',
       inputPlaceholder: '例如：广告内容、辱骂、与商品无关',
-      inputValidator: (input: string) => (input && input.trim() ? true : '举报原因不能为空'),
+      inputValidator: (input: string) =>
+        input && input.trim()
+          ? input.trim().length <= 300 || '举报原因最多 300 字'
+          : '举报原因不能为空',
       confirmButtonText: '提交举报',
       cancelButtonText: '取消',
     })
@@ -113,17 +121,28 @@ function requireLogin(): boolean {
     router.push({ name: 'login', query: { redirect: route.fullPath } })
     return false
   }
+  if (auth.user.role !== 'CONSUMER') {
+    ElMessage.warning('只有消费者可以购买商品')
+    return false
+  }
   return true
 }
 
 async function add(goCheckout: boolean) {
-  if (!requireLogin() || !currentSku.value) return
+  if (addLoading.value || !requireLogin() || !currentSku.value) return
   addLoading.value = true
   try {
     const item = await addCart(currentSku.value.id, quantity.value)
     await cart.refresh()
     if (goCheckout) {
-      await router.push({ name: 'shop-checkout', query: { ids: String(item.id) } })
+      await router.push({
+        name: 'shop-checkout',
+        query: {
+          ids: String(item.id),
+          buyNowSkuId: String(currentSku.value.id),
+          buyNowQuantity: String(quantity.value),
+        },
+      })
     } else {
       ElMessage.success('已加入购物车')
     }
@@ -245,7 +264,7 @@ function changeQuantity(value: number | undefined) {
             >
               立即购买
             </el-button>
-            <el-button size="large" class="buy-button" :disabled="!canBuy" @click="add(false)">
+            <el-button size="large" class="buy-button" :loading="addLoading" :disabled="!canBuy || addLoading" @click="add(false)">
               <el-icon><ShoppingCart /></el-icon>
               加入购物车
             </el-button>
@@ -372,8 +391,8 @@ function changeQuantity(value: number | undefined) {
         <strong>{{ formatPrice(currentSku?.priceCents ?? product.priceCents) }}</strong>
         <span>{{ currentSku ? `已选 ${currentSku.name}` : '请选择规格' }}</span>
       </div>
-      <el-button size="large" :disabled="!canBuy" @click="add(false)">加入购物车</el-button>
-      <el-button type="primary" size="large" :loading="addLoading" :disabled="!canBuy" @click="add(true)">
+      <el-button size="large" :loading="addLoading" :disabled="!canBuy || addLoading" @click="add(false)">加入购物车</el-button>
+      <el-button type="primary" size="large" :loading="addLoading" :disabled="!canBuy || addLoading" @click="add(true)">
         立即购买
       </el-button>
     </div>

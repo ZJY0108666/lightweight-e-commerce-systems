@@ -22,6 +22,7 @@ const typeOptions = [
   { value: 'AFTER_SALE', label: '售后' },
   { value: 'REVIEW', label: '评价' },
   { value: 'REPORT', label: '举报' },
+  { value: 'SYSTEM', label: '系统' },
 ]
 
 onMounted(() => {

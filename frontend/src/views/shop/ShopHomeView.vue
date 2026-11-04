@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowRight, CircleCheck } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -24,13 +24,23 @@ const categories = ref<Category[]>([])
 const products = ref<ProductSummary[]>([])
 const dailyMenu = ref<DailyMenu | null>(null)
 const loading = ref(false)
+const now = ref(Date.now())
+let timer: number | undefined
 
 const menuCutoffPassed = computed(() => {
   if (!dailyMenu.value?.cutoffAt) return true
-  return Date.now() > new Date(dailyMenu.value.cutoffAt).getTime()
+  return now.value > new Date(dailyMenu.value.cutoffAt).getTime()
 })
 
-onMounted(load)
+onMounted(() => {
+  load()
+  timer = window.setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
+})
+onUnmounted(() => {
+  if (timer !== undefined) window.clearInterval(timer)
+})
 watch(shopId, load)
 
 async function load() {
@@ -48,6 +58,7 @@ async function load() {
     dailyMenu.value = menu
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '商城加载失败')
+    await router.replace('/shops')
   } finally {
     loading.value = false
   }

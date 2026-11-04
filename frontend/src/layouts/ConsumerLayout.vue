@@ -27,6 +27,7 @@ const auth = useAuthStore()
 const cart = useCartStore()
 const route = useRoute()
 const router = useRouter()
+const isConsumer = computed(() => auth.user?.role === 'CONSUMER')
 
 const keyword = ref('')
 const unread = ref(0)
@@ -50,23 +51,29 @@ interface TabItem {
   match: (path: string) => boolean
 }
 
-const tabs = computed<TabItem[]>(() => [
-  {
-    path: homePath.value,
-    label: '首页',
-    icon: House,
-    match: (path: string) => shopId.value !== null && path === homePath.value,
-  },
-  {
-    path: menuPath.value,
-    label: '菜单',
-    icon: Dish,
-    match: (path: string) => shopId.value !== null && path.startsWith(shopMenuPath(shopId.value)),
-  },
-  { path: '/shop/cart', label: '购物车', icon: ShoppingCart, match: (path: string) => path.startsWith('/shop/cart') },
-  { path: '/shop/orders', label: '订单', icon: Tickets, match: (path: string) => path.startsWith('/shop/orders') },
-  { path: '/shop/profile', label: '我的', icon: User, match: (path: string) => path.startsWith('/shop/profile') },
-])
+const tabs = computed<TabItem[]>(() => {
+  if (!isConsumer.value) {
+    const path = auth.user ? auth.homePath : '/shops'
+    return [{ path, label: auth.user ? '后台' : '店铺', icon: User, match: (current) => current === path }]
+  }
+  return [
+    {
+      path: homePath.value,
+      label: '首页',
+      icon: House,
+      match: (path: string) => shopId.value !== null && path === homePath.value,
+    },
+    {
+      path: menuPath.value,
+      label: '菜单',
+      icon: Dish,
+      match: (path: string) => shopId.value !== null && path.startsWith(shopMenuPath(shopId.value)),
+    },
+    { path: '/shop/cart', label: '购物车', icon: ShoppingCart, match: (path: string) => path.startsWith('/shop/cart') },
+    { path: '/shop/orders', label: '订单', icon: Tickets, match: (path: string) => path.startsWith('/shop/orders') },
+    { path: '/shop/profile', label: '我的', icon: User, match: (path: string) => path.startsWith('/shop/profile') },
+  ]
+})
 
 async function loadCurrentShop() {
   if (!shopId.value) {
@@ -99,7 +106,7 @@ async function installApp() {
 }
 
 async function refreshUnread() {
-  if (!auth.user) {
+  if (!auth.user || !isConsumer.value) {
     unread.value = 0
     return
   }
@@ -200,17 +207,17 @@ watch(
         </div>
 
         <div class="header-actions">
-          <RouterLink v-if="auth.user" to="/shop/cart" class="cart-link">
+          <RouterLink v-if="isConsumer" to="/shop/cart" class="cart-link">
             <el-badge :value="cart.count" :hidden="cart.count === 0" :max="99">
               <el-icon :size="21"><ShoppingCart /></el-icon>
             </el-badge>
             <span>购物车</span>
           </RouterLink>
 
-          <el-dropdown v-if="auth.user" trigger="click" @command="handleCommand">
+          <el-dropdown v-if="isConsumer" trigger="click" @command="handleCommand">
             <span class="user-trigger">
               <el-icon><User /></el-icon>
-              {{ auth.user.nickname }}
+              {{ auth.user?.nickname }}
               <el-icon><ArrowDown /></el-icon>
             </span>
             <template #dropdown>
@@ -228,6 +235,9 @@ watch(
             </template>
           </el-dropdown>
 
+          <el-button v-else-if="auth.user" type="primary" plain @click="router.push(auth.homePath)">
+            进入后台
+          </el-button>
           <el-button v-else type="primary" plain @click="goLogin">登录 / 注册</el-button>
 
           <el-button v-if="canInstall" text class="install-app" @click="installApp">

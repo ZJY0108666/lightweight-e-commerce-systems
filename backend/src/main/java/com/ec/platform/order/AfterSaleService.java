@@ -43,8 +43,6 @@ public class AfterSaleService {
 
     private static final DateTimeFormatter NO_TIME =
             DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-    private static final String FALLBACK_RETURN_ADDRESS =
-            "上海市徐汇区漕溪北路 88 号 6 楼 601（轻食小铺退货处）";
 
     private final AfterSaleRepository afterSaleRepository;
     private final OrderRepository orderRepository;
@@ -397,9 +395,16 @@ public class AfterSaleService {
                 AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.REFUNDING);
                 afterSale.setStatus(AfterSaleStatus.REFUNDING);
             } else {
+                String returnAddress;
+                try {
+                    returnAddress = returnAddressFor(afterSale);
+                } catch (BusinessException ex) {
+                    log.warn("售后 {} 自动同意跳过：店铺未配置退货地址", afterSale.getAfterSaleNo());
+                    continue;
+                }
                 AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.PENDING_BUYER_RETURN);
                 afterSale.setStatus(AfterSaleStatus.PENDING_BUYER_RETURN);
-                afterSale.setReturnAddress(returnAddressFor(afterSale));
+                afterSale.setReturnAddress(returnAddress);
                 afterSale.setReturnDeadline(now.plusMinutes(afterSaleProperties.getReturnDeadlineMinutes()));
             }
             afterSaleRepository.save(afterSale);
@@ -562,7 +567,7 @@ public class AfterSaleService {
         return shopRepository.findById(afterSale.getShopId())
                 .map(Shop::getReturnAddress)
                 .filter(address -> address != null && !address.isBlank())
-                .orElse(FALLBACK_RETURN_ADDRESS);
+                .orElseThrow(() -> new BusinessException("请先在店铺设置中填写退货地址"));
     }
 
     private AfterSaleStatus parseStatus(String status) {
