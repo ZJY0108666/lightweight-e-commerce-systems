@@ -53,20 +53,17 @@
 - **数据库**：已有 M8 MySQL 库执行 `db/migration-m9.sql`；H2 开发库建议重置后重新播种。M9 迁移已在临时 MySQL 库和本机 `ec_platform`（迁移前已备份）验证通过。完整规则见 `docs/m9/`。
 - **发版状态**：M9 本地交付物已构建并实测：`Desktop/电商系统_Gitee下载版_M9.0.zip`（95MB，内置裁剪 JRE）、源码包 23MB、截图包 1.5MB；尚未上传 Gitee 发行版。M8 的 Gitee 运行包仍保留。
 
-## 下载即用（免安装，推荐给评阅者）
+## 下载即用（M9 本地包）
 
-无需安装 Java / MySQL / Node，也不需要联网：
+M9 本地交付物（2026-11-04 构建，尚未上传 Gitee 发行版）：
 
-1. 打开 [发行版 `v1.2.0.product-mvp`](https://gitee.com/zjy20060108/lightweight-e-commerce-systems/releases/tag/v1.2.0.product-mvp)
-2. 下载 `ec-platform_M8.0_gitee-download.zip`（约 93MB，内置裁剪 JRE）
-3. 解压到桌面或 D 盘，双击 `启动演示.bat`
-4. 浏览器访问 <http://127.0.0.1:8090/>
-
-同一发行版另附 `ec-platform_M8.0_source.zip`（源码，约 21MB）与 `ec-platform_M8.0_screenshots.zip`（截图，约 8.9MB）。
+1. 解压 `Desktop/电商系统_Gitee下载版_M9.0.zip`（95MB，内置裁剪 JRE，无需安装 Java/MySQL/Node）
+2. 双击 `启动演示.bat`，浏览器访问 <http://127.0.0.1:8090/>
+3. 源码包：`Desktop/轻量级电商系统_M9.0_源码_20261104.zip`（23MB）；截图包：`Desktop/电商系统_M9.0_截图.zip`（1.5MB）
 
 演示账号：`consumer / Consumer@123`、`merchant / Merchant@123`（轻食小铺）、`merchant2 / Merchant@123`（暖谷食堂）、`admin / Admin@123`。
 
-> 这是本地离线演示版：每个人在本机运行一份，数据互不相通；Gitee 本身不运行系统。
+> M8 的历史 Gitee 发行版 `v1.2.0.product-mvp` 仍保留，可回退使用。M9 本地包是两店种子；每个人在本机运行一份，数据互不相通。
 
 ## 技术栈
 
@@ -79,13 +76,14 @@
 
 | 项目 | 结果 |
 | --- | --- |
-| 后端测试 | 64 项全部通过（状态机、RBAC、幂等、售后、订阅预留） |
+| 后端测试 | 70 项全部通过（64 项基线 + 6 项 M9 多店隔离） |
 | 前端单测 | 15 项全部通过（Vitest） |
 | 冒烟 | `smoke:m1` / `m2` / `m3` 共 21 个检查点 |
-| 布局 | 28 页面 × 3 视口，0 横向溢出、0 控制台错误 |
-| 性能 | 读 p95 135ms、写 p95 352ms；50 并发防超卖通过 |
+| 布局 | 16 个条目 / 36 个视口运行，0 横向溢出、0 控制台错误 |
+| 审计 | 按钮 34 页、交互 65 项、边界 10 项、旅程 9 项通过 |
+| 数据库 | MySQL M8→M9 迁移 + `ddl-auto=validate` 实测通过 |
 | PWA | Service Worker active，离线应用壳可打开 |
-| 运行包 | 解压启动 5s（8090），启动/停止/重置通过 |
+| 运行包 | M9 本地包 8090 解压启动、两家店/API 实测通过 |
 
 ## 目录
 
@@ -94,7 +92,7 @@ backend/   Spring Boot 后端
 frontend/  Vue 3 前端（含 e2e 冒烟脚本、自制商品 SVG）
 db/        MySQL schema / seed（M4 交付前补齐）
 deploy/    开发启动脚本
-docs/      API 契约、状态机、M0—M8 截图、验收/追踪表、演示与答辩材料
+docs/      API 契约、状态机、M0—M9 截图/文档、验收/追踪表、演示与答辩材料
 ```
 
 ## 一键演示（推荐）
@@ -196,7 +194,7 @@ cd backend
 ./mvnw test
 ```
 
-当前：**64 个测试全过**（含 M5 批次、M6—M8 今日菜单/订阅预留/AI 等新增用例）。
+当前：**70 个测试全过**（64 项基线 + 6 项 M9 多店隔离测试）。
 
 ### 前端
 
