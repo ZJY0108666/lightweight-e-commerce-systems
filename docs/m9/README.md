@@ -7,6 +7,8 @@
 > **实现进度（2026-11-04）：** 后端多店 schema/菜单/店铺管理/隔离、前端多店浏览/分组购物车/店铺管理页、`db/migration-m9.sql` 和 6 项 M9 集成测试已完成。验证：70 项后端测试、15 项前端单测、构建、三套冒烟、16 条目/36 视口布局审计、按钮/交互/边界/旅程审计通过。M8 运行包尚未重新打包，M9 运行包待发版。
 >
 > 实现分支：`feature/m9-multi-merchant`（实现提交 `c4b044e`）；文档评审分支：`docs/m9-multi-merchant`（`6ae32e6`）。
+>
+> MySQL 验证（2026-11-04）：在临时库上从 M8 schema/seed 执行 `db/migration-m9.sql`，`ddl-auto=validate` 启动成功；`DataInitializer` 补第二店/商家/商品/菜单；跨店商品 404、停用店公开 404/商家 403、启用恢复均实测通过。本地 `ec_platform` 已先备份再迁移（备份在桌面 `ec_platform_M9迁移前_20261104.sql`）。
 
 ## 文档清单
 

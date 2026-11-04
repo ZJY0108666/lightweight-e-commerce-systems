@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0.."
 
 echo This will DROP and recreate all tables in the MySQL database ec_platform.
-echo Data will be reset to: 1 shop, 5 categories, 8 products, 3 accounts.
+echo Data will be reset to: 2 shops, 5 categories, 12 products, 4 accounts, two daily menus.
 echo.
 set /p MYSQL_ROOT_PASSWORD=MySQL root password:
 if "%MYSQL_ROOT_PASSWORD%"=="" (
