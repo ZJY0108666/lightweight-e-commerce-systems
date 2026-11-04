@@ -9,6 +9,8 @@
 > 实现分支：`feature/m9-multi-merchant`（实现提交 `c4b044e`）；文档评审分支：`docs/m9-multi-merchant`（`6ae32e6`）。
 >
 > MySQL 验证（2026-11-04）：在临时库上从 M8 schema/seed 执行 `db/migration-m9.sql`，`ddl-auto=validate` 启动成功；`DataInitializer` 补第二店/商家/商品/菜单；跨店商品 404、停用店公开 404/商家 403、启用恢复均实测通过。本地 `ec_platform` 已先备份再迁移（备份在桌面 `ec_platform_M9迁移前_20261104.sql`）。
+>
+> 交付物（2026-11-04 本地构建，尚未上传 Gitee 发行版）：`Desktop/电商系统_Gitee下载版_M9.0.zip`（93MB，内置裁剪 JRE，双击 `启动演示.bat`，8090 实测）、`Desktop/轻量级电商系统_M9.0_源码_20261104.zip`（22MB）、`Desktop/电商系统_M9.0_截图.zip`（1.5MB）。
 
 ## 文档清单
 
@@ -42,6 +44,16 @@
 | v0.1 | 2026-11-04 | 初稿，待评审；对应分支 `docs/m9-multi-merchant` |
 | v0.2 | 2026-11-04 | 吸收两轮审查：统一跨店 404/同店 400；补停用店铺写边界与 409 前置校验；补公开评价、收藏/购物车店铺状态、全端点测试、迁移默认值与回滚；修正现有能力/测试计数等事实错误 |
 | v0.3 | 2026-11-04 | M9 后端/前端实现落地：多店公开目录、店铺管理、分组购物车、隔离过滤器、迁移脚本、6 项 M9 集成测试；记录实现分支与验证结果 |
+
+## 截图
+
+| 店铺列表 | 暖谷食堂主页 |
+|---|---|
+| ![店铺列表](screenshots/01-shops.png) | ![暖谷食堂主页](screenshots/02-shop2-home.png) |
+| 暖谷食堂菜单 | 管理员店铺管理 |
+| ![暖谷食堂菜单](screenshots/03-shop2-menu.png) | ![管理员店铺管理](screenshots/04-admin-shops.png) |
+| 商家 2 经营概览 | 购物车按店分组 |
+| ![商家 2 经营概览](screenshots/05-merchant2-overview.png) | ![购物车按店分组](screenshots/06-cart-groups.png) |
 
 ## 关联材料
 
