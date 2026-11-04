@@ -106,7 +106,8 @@ public class MerchantCustomerService {
                 continue;
             }
             messageService.sendToUser(userId, MessageType.SYSTEM, "今日菜单已更新",
-                    "今天的小店已经备好新鲜菜单，来看看今天吃什么吧。", "/shop/menu");
+                    "今天的小店已经备好新鲜菜单，来看看今天吃什么吧。",
+                    "/shops/" + shopId + "/menu");
             sent++;
         }
         return sent;

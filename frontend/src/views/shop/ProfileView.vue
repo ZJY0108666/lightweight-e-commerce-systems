@@ -20,6 +20,7 @@ import { useAuthStore } from '../../stores/auth'
 import type { Address, ProductSummary, Profile, Review, Subscription } from '../../types'
 import { formatDateTime } from '../../utils/format'
 import { passwordError } from '../../utils/password'
+import { shopProductPath } from '../../utils/shopRoute'
 import { weekdayLabels } from '../../utils/weekday'
 
 type TabKey = 'profile' | 'addresses' | 'favorites' | 'messages' | 'reviews' | 'subscriptions'
@@ -407,12 +408,13 @@ function switchTab(tab: TabKey) {
       </div>
 
       <el-empty v-if="favorites.length === 0" description="还没有收藏商品">
-        <el-button type="primary" plain @click="router.push('/shop/products')">去逛逛</el-button>
+        <el-button type="primary" plain @click="router.push('/shops')">去逛逛</el-button>
       </el-empty>
 
       <div v-else class="favorite-grid">
         <div v-for="product in favorites" :key="product.id" class="favorite-item">
           <ProductCard :product="product" />
+          <span class="shop-note">{{ product.shopName }}</span>
           <el-button text type="danger" size="small" @click="removeFav(product)">取消收藏</el-button>
         </div>
       </div>
@@ -437,7 +439,7 @@ function switchTab(tab: TabKey) {
             <img :src="review.mainImage" :alt="review.spuTitle" />
             <div class="my-review-title">
               <strong>{{ review.spuTitle }}</strong>
-              <span>{{ review.skuName }} · 订单 {{ review.orderNo }}</span>
+              <span>{{ review.shopName || `店铺 #${review.shopId}` }} · {{ review.skuName }} · 订单 {{ review.orderNo }}</span>
               <span>{{ formatDateTime(review.createdAt) }}</span>
             </div>
             <div class="my-review-rating">
@@ -456,7 +458,7 @@ function switchTab(tab: TabKey) {
             <p>{{ review.reply.content }}</p>
           </div>
           <div class="my-review-actions">
-            <el-button text size="small" @click="router.push(`/shop/products/${review.spuId}`)">
+            <el-button text size="small" @click="router.push(shopProductPath(review.shopId, review.spuId))">
               查看商品
             </el-button>
             <el-button
@@ -492,7 +494,7 @@ function switchTab(tab: TabKey) {
       </div>
 
       <el-empty v-if="!subscriptionsLoading && subscriptions.length === 0" description="还没有午餐订阅">
-        <el-button type="primary" plain @click="router.push('/shop/menu')">去今日菜单订阅</el-button>
+        <el-button type="primary" plain @click="router.push('/shops')">去店铺订阅</el-button>
       </el-empty>
 
       <div v-else class="subscription-list">
@@ -510,6 +512,7 @@ function switchTab(tab: TabKey) {
             </el-tag>
           </div>
           <div class="subscription-meta">
+            <span>店铺 {{ item.shopName || `#${item.shopId}` }}</span>
             <span>开始日期 {{ item.startDate }}</span>
             <span>每餐 {{ item.quantity }} 份</span>
             <span>创建于 {{ formatDateTime(item.createdAt) }}</span>
@@ -751,6 +754,12 @@ function switchTab(tab: TabKey) {
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
+}
+
+.shop-note {
+  align-self: flex-start;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .favorite-item :deep(.product-card) {

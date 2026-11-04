@@ -91,7 +91,7 @@ try {
   await consumer.screenshot({ path: path.join(outDir, 'review-submitted.png'), fullPage: true })
   console.log('OK consumer review submitted')
 
-  await consumer.goto(`${baseUrl}/shop/products/1`)
+  await consumer.goto(`${baseUrl}/shops/1/products/1`)
   await consumer.getByText(reviewContent).first().waitFor({ timeout: 10000 })
   await consumer.screenshot({ path: path.join(outDir, 'product-reviews.png'), fullPage: true })
   console.log('OK product reviews visible')
@@ -118,7 +118,7 @@ try {
     nickname: 'M3举报人',
     phone: '13900003333',
   })
-  await reporter.goto(`${baseUrl}/shop/products/1`)
+  await reporter.goto(`${baseUrl}/shops/1/products/1`)
   const reporterReview = reporter.locator('.review-card', { hasText: reviewContent })
   await reporterReview.waitFor({ timeout: 10000 })
   await reporterReview.getByRole('button', { name: '举报评价' }).click()
@@ -147,7 +147,7 @@ try {
   // 游客：隐藏后不再展示
   const guestContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
   const guest = await guestContext.newPage()
-  await guest.goto(`${baseUrl}/shop/products/1`)
+  await guest.goto(`${baseUrl}/shops/1/products/1`)
   await guest.locator('.review-section').waitFor({ timeout: 10000 })
   if ((await guest.locator('.review-card', { hasText: reviewContent }).count()) !== 0) {
     throw new Error('hidden review is still visible')

@@ -69,6 +69,8 @@ export interface ProductSummary {
   proteinGrams: number
   dietTags: string | null
   goalTags: string | null
+  shopId: number
+  shopName: string
 }
 
 export interface ProductDetail {
@@ -99,6 +101,9 @@ export interface CartItem {
   id: number
   skuId: number
   spuId: number
+  shopId: number
+  shopName: string
+  shopActive: boolean
   spuTitle: string
   skuName: string
   mainImage: string
@@ -176,6 +181,7 @@ export interface Order {
   reviewDeadline: string | null
   userId: number
   shopId: number
+  shopName: string | null
 }
 
 export interface CreateOrderPayload {
@@ -234,6 +240,8 @@ export interface AfterSale {
   receiptDeadline: string | null
   reshipRemindAt: string | null
   items: OrderItem[]
+  shopId: number
+  shopName: string | null
 }
 
 export interface ApplyAfterSalePayload {
@@ -281,6 +289,8 @@ export interface Review {
   myReportStatus: ReviewReportStatus | null
   myReportStatusLabel: string | null
   pendingReportCount: number
+  shopId: number
+  shopName: string | null
 }
 
 export interface ProductReviews {
@@ -464,8 +474,23 @@ export interface AdminUser {
   statusLabel: string
   statusReason: string | null
   shopId: number | null
+  shopName: string | null
   createdAt: string
   statusChangedAt: string | null
+}
+
+export interface AdminShop {
+  id: number
+  name: string
+  intro: string | null
+  contact: string | null
+  returnAddress: string | null
+  status: 'ACTIVE' | 'DISABLED'
+  statusLabel: string
+  statusReason: string | null
+  statusChangedAt: string | null
+  merchantCount: number
+  productCount: number
 }
 
 export interface AdminCategory {
@@ -628,6 +653,8 @@ export interface Subscription {
   status: SubscriptionStatus
   statusLabel: string
   createdAt: string
+  shopId: number
+  shopName: string | null
 }
 
 export interface MerchantSubscription {

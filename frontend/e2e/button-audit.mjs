@@ -45,7 +45,7 @@ async function settle(page) {
 
 async function consumerRoutes(page) {
   const [products, orders, afterSales] = await Promise.all([
-    api(page, '/api/products?page=1&size=3'),
+    api(page, '/api/shops/1/products?page=1&size=3'),
     api(page, '/api/orders?page=1&size=5'),
     api(page, '/api/after-sales?page=1&size=5'),
   ])
@@ -53,10 +53,11 @@ async function consumerRoutes(page) {
   const orderNo = orders?.data?.items?.[0]?.orderNo
   const afterSaleNo = afterSales?.data?.items?.[0]?.afterSaleNo
   const routes = [
-    '/shop',
-    '/shop/menu',
-    '/shop/products',
-    productId && `/shop/products/${productId}`,
+    '/shops',
+    '/shops/1',
+    '/shops/1/menu',
+    '/shops/1/products',
+    productId && `/shops/1/products/${productId}`,
     '/shop/cart',
     '/shop/checkout',
     '/shop/orders',
@@ -93,7 +94,7 @@ async function merchantRoutes(page) {
 }
 
 async function adminRoutes() {
-  return ['/admin', '/admin/accounts', '/admin/catalog', '/admin/orders', '/admin/reviews', '/admin/insights']
+  return ['/admin', '/admin/accounts', '/admin/shops', '/admin/catalog', '/admin/orders', '/admin/reviews', '/admin/insights']
 }
 
 const browser = await chromium.launch({ channel, headless: true })

@@ -24,6 +24,13 @@ public class DailyMenuController {
         return ApiResponse.ok(dailyMenuService.publicMenu(date));
     }
 
+    @GetMapping("/shops/{shopId}/daily-menu")
+    public ApiResponse<DailyMenuDto> publicMenuByShop(
+            @PathVariable Long shopId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return ApiResponse.ok(dailyMenuService.publicMenu(shopId, date));
+    }
+
     @GetMapping("/merchant/daily-menu")
     @PreAuthorize("hasRole('MERCHANT')")
     public ApiResponse<MerchantDailyMenuDto> merchantMenu(

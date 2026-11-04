@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import {
   ArrowDown,
@@ -11,9 +11,12 @@ import {
   Tickets,
   User,
 } from '@element-plus/icons-vue'
+import { fetchShop } from '../api/catalog'
 import { fetchUnreadCount } from '../api/message'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
+import type { ShopInfo } from '../types'
+import { shopMenuPath, shopPath, shopProductsPath } from '../utils/shopRoute'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -29,18 +32,57 @@ const keyword = ref('')
 const unread = ref(0)
 const installEvent = ref<BeforeInstallPromptEvent | null>(null)
 const canInstall = computed(() => !!installEvent.value)
+const currentShop = ref<ShopInfo | null>(null)
 
-const tabs = [
-  { path: '/shop', label: '首页', icon: House, match: (path: string) => path === '/shop' },
-  { path: '/shop/menu', label: '菜单', icon: Dish, match: (path: string) => path.startsWith('/shop/menu') },
+const shopId = computed(() => {
+  const raw = route.params.shopId
+  return typeof raw === 'string' && raw ? raw : null
+})
+const homePath = computed(() => (shopId.value ? shopPath(shopId.value) : '/shops'))
+const menuPath = computed(() => (shopId.value ? shopMenuPath(shopId.value) : '/shops'))
+const productsPath = computed(() => (shopId.value ? shopProductsPath(shopId.value) : '/shops'))
+const brandName = computed(() => currentShop.value?.name ?? (shopId.value ? '店铺' : '轻食商城'))
+
+interface TabItem {
+  path: string
+  label: string
+  icon: Component
+  match: (path: string) => boolean
+}
+
+const tabs = computed<TabItem[]>(() => [
+  {
+    path: homePath.value,
+    label: '首页',
+    icon: House,
+    match: (path: string) => shopId.value !== null && path === homePath.value,
+  },
+  {
+    path: menuPath.value,
+    label: '菜单',
+    icon: Dish,
+    match: (path: string) => shopId.value !== null && path.startsWith(shopMenuPath(shopId.value)),
+  },
   { path: '/shop/cart', label: '购物车', icon: ShoppingCart, match: (path: string) => path.startsWith('/shop/cart') },
   { path: '/shop/orders', label: '订单', icon: Tickets, match: (path: string) => path.startsWith('/shop/orders') },
   { path: '/shop/profile', label: '我的', icon: User, match: (path: string) => path.startsWith('/shop/profile') },
-]
+])
+
+async function loadCurrentShop() {
+  if (!shopId.value) {
+    currentShop.value = null
+    return
+  }
+  try {
+    currentShop.value = await fetchShop(shopId.value)
+  } catch {
+    currentShop.value = null
+  }
+}
 
 const showTabbar = computed(() => !route.meta.hideTabbar)
 
-function isTabActive(tab: (typeof tabs)[number]): boolean {
+function isTabActive(tab: TabItem): boolean {
   return tab.match(route.path)
 }
 
@@ -69,8 +111,13 @@ async function refreshUnread() {
 }
 
 function submitSearch() {
+  if (!shopId.value) return
   const q = keyword.value.trim()
-  router.push({ name: 'shop-products', query: q ? { keyword: q } : {} })
+  router.push({
+    name: 'shop-products',
+    params: { shopId: shopId.value },
+    query: q ? { keyword: q } : {},
+  })
 }
 
 function goLogin() {
@@ -100,8 +147,14 @@ async function handleCommand(command: string) {
 onMounted(() => {
   cart.refresh()
   refreshUnread()
+  loadCurrentShop()
   window.addEventListener('beforeinstallprompt', onBeforeInstall)
 })
+
+watch(
+  () => route.params.shopId,
+  () => loadCurrentShop(),
+)
 
 onUnmounted(() => {
   window.removeEventListener('beforeinstallprompt', onBeforeInstall)
@@ -120,18 +173,19 @@ watch(
   <div class="shop-shell" :class="{ 'without-tabbar': !showTabbar }">
     <header class="shop-header">
       <div class="header-inner">
-        <RouterLink to="/shop" class="brand">
-          轻食小铺
-          <span>LIGHTWEIGHT COMMERCE</span>
+        <RouterLink :to="homePath" class="brand">
+          {{ brandName }}
+          <span>{{ shopId ? 'CURRENT STORE' : 'MULTI-STORE MARKETPLACE' }}</span>
         </RouterLink>
 
         <nav class="main-nav">
-          <RouterLink to="/shop">首页</RouterLink>
-          <RouterLink to="/shop/menu">今日菜单</RouterLink>
-          <RouterLink to="/shop/products">全部商品</RouterLink>
+          <RouterLink :to="homePath">首页</RouterLink>
+          <RouterLink :to="menuPath">今日菜单</RouterLink>
+          <RouterLink :to="productsPath">全部商品</RouterLink>
+          <RouterLink to="/shops">切换店铺</RouterLink>
         </nav>
 
-        <div class="search-box">
+        <div v-if="shopId" class="search-box">
           <el-input
             v-model="keyword"
             placeholder="搜索沙拉、谷物碗、饮品…"
@@ -190,10 +244,10 @@ watch(
 
     <footer class="shop-footer">
       <div>
-        <strong>轻食小铺</strong>
-        <span>新鲜、轻负担的日常餐食</span>
+        <strong>{{ brandName }}</strong>
+        <span>{{ shopId ? '本店商品 · 本店结算' : '多店商城 · 选择你喜欢的店铺' }}</span>
       </div>
-      <span>© 2026 轻食小铺</span>
+      <span>© 2026 轻食商城</span>
     </footer>
 
     <nav v-if="showTabbar" class="mobile-tabbar" aria-label="底部导航">

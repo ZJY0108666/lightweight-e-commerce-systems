@@ -218,7 +218,7 @@ async function closeDialog(page) {
 {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   const page = await context.newPage()
-  await page.route('**/api/daily-menu**', (route) =>
+  await page.route('**/api/shops/1/daily-menu**', (route) =>
     route.fulfill({
       json: envelope({
         date: '2026-10-31',
@@ -231,12 +231,12 @@ async function closeDialog(page) {
     }),
   )
   await record('consumer /menu 空状态“去商品列表”可用', async () => {
-    await page.goto(`${baseUrl}/shop/menu`)
+    await page.goto(`${baseUrl}/shops/1/menu`)
     await page.waitForLoadState('networkidle').catch(() => {})
     const btn = page.getByRole('button', { name: '去商品列表' }).first()
     await btn.waitFor({ timeout: 5000 })
     await btn.click()
-    await page.waitForURL('**/shop/products', { timeout: 5000 })
+    await page.waitForURL('**/shops/1/products', { timeout: 5000 })
   })
   await context.close()
 }
@@ -245,14 +245,14 @@ async function closeDialog(page) {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 } })
   const page = await context.newPage()
   await record('consumer 移动端筛选抽屉 + 应用筛选可用', async () => {
-    await page.goto(`${baseUrl}/shop/products`)
+    await page.goto(`${baseUrl}/shops/1/products`)
     await page.waitForLoadState('networkidle').catch(() => {})
     await page.getByRole('button', { name: '筛选' }).first().click()
     await page.locator('.mobile-filter-drawer').waitFor({ state: 'visible', timeout: 4000 })
     const priceInputs = page.locator('.mobile-filter-drawer .el-input-number input')
     await priceInputs.nth(0).fill('10')
     await priceInputs.nth(1).fill('1000')
-    const response = page.waitForResponse((r) => r.url().includes('/api/products'), { timeout: 5000 })
+    const response = page.waitForResponse((r) => r.url().includes('/api/shops/1/products'), { timeout: 5000 })
     await page.getByRole('button', { name: '应用筛选' }).first().click()
     await response
   })

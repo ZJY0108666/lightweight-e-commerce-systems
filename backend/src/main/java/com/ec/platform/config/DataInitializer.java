@@ -6,6 +6,7 @@ import com.ec.platform.catalog.Category;
 import com.ec.platform.catalog.CategoryRepository;
 import com.ec.platform.catalog.Shop;
 import com.ec.platform.catalog.ShopRepository;
+import com.ec.platform.catalog.ShopStatus;
 import com.ec.platform.catalog.Sku;
 import com.ec.platform.catalog.Spu;
 import com.ec.platform.catalog.SpuRepository;
@@ -55,36 +56,35 @@ public class DataInitializer implements CommandLineRunner {
         Shop shop = seedShop();
         ensureShopReturnAddress(shop);
         bindMerchantToShop(shop);
+        Shop secondShop = seedSecondShop();
+        bindSecondMerchant(secondShop);
         Map<String, Category> categories = seedCategories();
         seedProducts(shop, categories);
-        seedDailyMenu();
+        seedSecondShopProducts(secondShop, categories);
+        seedDailyMenu(shop);
+        seedDailyMenu(secondShop);
         seedConsumerAddress();
     }
 
-    private void seedDailyMenu() {
+    private void seedDailyMenu(Shop shop) {
         LocalDate today = LocalDate.now();
-        if (dailyMenuRepository.findByMenuDate(today).isPresent()) {
+        if (dailyMenuRepository.findByShopIdAndMenuDate(shop.getId(), today).isPresent()) {
             return;
         }
-        List<Spu> products = spuRepository.findByStatusOrderByIdDesc(SpuStatus.ON_SALE);
+        List<Spu> products = spuRepository
+                .findByShopIdAndStatusOrderByIdDesc(shop.getId(), SpuStatus.ON_SALE);
         if (products.isEmpty()) {
             return;
         }
-        Map<Long, Integer> quotas = Map.of(
-                1L, 30,
-                2L, 20,
-                3L, 20,
-                5L, 18,
-                6L, 15,
-                8L, 25
-        );
+        Map<Long, Integer> quotas = shop.getId() == 1L
+                ? Map.of(1L, 30, 2L, 20, 3L, 20, 5L, 18, 6L, 15, 8L, 25)
+                : Map.of();
         List<Spu> selected = products.stream()
-                .filter(spu -> quotas.containsKey(spu.getId()))
+                .filter(spu -> quotas.isEmpty() || quotas.containsKey(spu.getId()))
+                .limit(quotas.isEmpty() ? 4 : 6)
                 .toList();
-        if (selected.isEmpty()) {
-            selected = products.stream().limit(6).toList();
-        }
         DailyMenu menu = new DailyMenu();
+        menu.setShopId(shop.getId());
         menu.setMenuDate(today);
         menu.setCutoffAt(today.atTime(23, 59, 59));
         menu.setPickupNote("今日 23:59 前下单 · 到店自提 12:00—13:00");
@@ -100,7 +100,7 @@ public class DataInitializer implements CommandLineRunner {
             item.setSortOrder(sort++);
             dailyMenuItemRepository.save(item);
         }
-        log.info("Seeded today's daily menu with {} items", selected.size());
+        log.info("Seeded today's daily menu for shop {} with {} items", shop.getId(), selected.size());
     }
 
     private void seedUsers() {
@@ -120,15 +120,49 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private Shop seedShop() {
-        return shopRepository.findFirstByOrderByIdAsc().orElseGet(() -> {
-            Shop shop = new Shop();
-            shop.setName("轻食小铺");
-            shop.setIntro("新鲜、轻负担的日常餐食，适合工作日午间与下午茶。");
-            shop.setContact("营业时间 10:00–20:00");
-            shop.setReturnAddress(DEFAULT_RETURN_ADDRESS);
-            Shop saved = shopRepository.save(shop);
+        Shop shop = shopRepository.findFirstByOrderByIdAsc().orElseGet(() -> {
+            Shop created = new Shop();
+            created.setName("轻食小铺");
+            created.setIntro("新鲜、轻负担的日常餐食，适合工作日午间与下午茶。");
+            created.setContact("营业时间 10:00–20:00");
+            created.setReturnAddress(DEFAULT_RETURN_ADDRESS);
+            created.setStatus(ShopStatus.ACTIVE);
+            Shop saved = shopRepository.save(created);
             log.info("Seeded demo shop: {}", saved.getName());
             return saved;
+        });
+        if (shop.getStatus() == null) {
+            shop.setStatus(ShopStatus.ACTIVE);
+            shop = shopRepository.save(shop);
+        }
+        return shop;
+    }
+
+    private Shop seedSecondShop() {
+        return shopRepository.findFirstByName("暖谷食堂").orElseGet(() -> {
+            Shop shop = new Shop();
+            shop.setName("暖谷食堂");
+            shop.setIntro("暖胃家常饭，适合想吃一顿热乎的午间。");
+            shop.setContact("营业时间 10:30–20:30");
+            shop.setReturnAddress("上海市徐汇区漕溪北路 90 号 1 楼（暖谷食堂退货处）");
+            shop.setStatus(ShopStatus.ACTIVE);
+            Shop saved = shopRepository.save(shop);
+            log.info("Seeded second demo shop: {}", saved.getName());
+            return saved;
+        });
+    }
+
+    private void bindSecondMerchant(Shop shop) {
+        userRepository.findByUsername("merchant2").ifPresentOrElse(user -> {
+            if (!shop.getId().equals(user.getShopId())) {
+                user.setShopId(shop.getId());
+                userRepository.save(user);
+            }
+        }, () -> {
+            User user = createUser("merchant2", "Merchant@123", Role.MERCHANT,
+                    "暖谷食堂", shop.getId());
+            userRepository.save(user);
+            log.info("Seeded second merchant account: merchant2");
         });
     }
 
@@ -245,6 +279,47 @@ public class DataInitializer implements CommandLineRunner {
 
         spuRepository.saveAll(products);
         log.info("Seeded {} demo products", products.size());
+    }
+
+    private void seedSecondShopProducts(Shop shop, Map<String, Category> categories) {
+        if (spuRepository.countByShopId(shop.getId()) > 0) {
+            return;
+        }
+        if (categories.isEmpty()) {
+            log.warn("No categories found, skip second shop product seeding");
+            return;
+        }
+        List<Spu> products = new ArrayList<>();
+        products.add(createProduct(shop, categories.get("谷物碗"),
+                "暖谷菌菇鸡腿饭", "热乎 · 菌菇 · 现煎",
+                "香煎鸡腿排配菌菇、糙米与时蔬，酱汁分装。",
+                "/products/teriyaki-bowl.svg",
+                List.of(new SkuSeed("标准份", 3000, 20)),
+                520, 30, 58, 18, "大豆,麸质",
+                "HIGH_PROTEIN", "MUSCLE_GAIN,BALANCED"));
+        products.add(createProduct(shop, categories.get("汤品"),
+                "番茄牛腩汤", "慢炖 · 酸甜 · 暖胃",
+                "番茄与牛腩慢炖，配一小份米饭，适合午间。",
+                "/products/pumpkin-soup.svg",
+                List.of(new SkuSeed("标准份", 2600, 18)),
+                380, 26, 34, 14, "乳制品",
+                "HIGH_PROTEIN,GLUTEN_FREE", "BALANCED"));
+        products.add(createProduct(shop, categories.get("饮品"),
+                "桂花乌龙茶", "清香 · 无糖 · 冰饮",
+                "桂花窨制乌龙茶，无糖无奶。",
+                "/products/jasmine-tea.svg",
+                List.of(new SkuSeed("中杯", 1300, 40)),
+                8, 0, 2, 0, null,
+                "VEGETARIAN,GLUTEN_FREE,DAIRY_FREE,LOW_CALORIE", "BALANCED"));
+        products.add(createProduct(shop, categories.get("热食"),
+                "照烧豆腐饭", "素食 · 酱香 · 饱腹",
+                "照烧豆腐配糙米与西兰花，酱汁单独分装。",
+                "/products/pasta.svg",
+                List.of(new SkuSeed("标准份", 2400, 16)),
+                420, 18, 56, 12, "大豆,麸质",
+                "VEGETARIAN", "BALANCED"));
+        spuRepository.saveAll(products);
+        log.info("Seeded {} products for shop {}", products.size(), shop.getName());
     }
 
     private void seedConsumerAddress() {

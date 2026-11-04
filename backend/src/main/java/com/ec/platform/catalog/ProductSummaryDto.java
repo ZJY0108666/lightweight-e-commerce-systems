@@ -14,6 +14,8 @@ public record ProductSummaryDto(
         int calories,
         int proteinGrams,
         String dietTags,
-        String goalTags
+        String goalTags,
+        Long shopId,
+        String shopName
 ) {
 }

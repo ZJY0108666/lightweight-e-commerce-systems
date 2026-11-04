@@ -100,6 +100,7 @@ function goDetail(afterSale: AfterSale) {
 
         <div class="sale-body">
           <div class="sale-meta">
+            <span>店铺 {{ item.shopName || `#${item.shopId}` }}</span>
             <span>订单 {{ item.orderNo }}</span>
             <span>原因：{{ item.reason }}</span>
           </div>

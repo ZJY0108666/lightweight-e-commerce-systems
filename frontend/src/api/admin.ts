@@ -3,6 +3,7 @@ import type {
   AdminCategory,
   AdminOverview,
   AdminProduct,
+  AdminShop,
   AdminUser,
   AdminTrend,
   AfterSale,
@@ -54,11 +55,52 @@ export async function createMerchantAccount(payload: {
   password: string
   nickname: string
   phone?: string
+  shopId: number
 }): Promise<AdminUser> {
   const response = await http.post<ApiEnvelope<AdminUser>>(
     '/admin/accounts/merchants',
     payload,
   )
+  return response.data.data
+}
+
+export async function fetchAdminShops(params: {
+  status?: string
+  keyword?: string
+  page?: number
+  size?: number
+}): Promise<PageResult<AdminShop>> {
+  const response = await http.get<ApiEnvelope<PageResult<AdminShop>>>('/admin/shops', { params })
+  return response.data.data
+}
+
+export async function createAdminShop(payload: {
+  name: string
+  intro?: string
+  contact?: string
+  returnAddress?: string
+}): Promise<AdminShop> {
+  const response = await http.post<ApiEnvelope<AdminShop>>('/admin/shops', payload)
+  return response.data.data
+}
+
+export async function updateAdminShop(
+  id: number,
+  payload: { name: string; intro?: string; contact?: string; returnAddress?: string },
+): Promise<AdminShop> {
+  const response = await http.put<ApiEnvelope<AdminShop>>(`/admin/shops/${id}`, payload)
+  return response.data.data
+}
+
+export async function updateAdminShopStatus(
+  id: number,
+  status: 'ACTIVE' | 'DISABLED',
+  reason?: string,
+): Promise<AdminShop> {
+  const response = await http.post<ApiEnvelope<AdminShop>>(`/admin/shops/${id}/status`, {
+    status,
+    reason,
+  })
   return response.data.data
 }
 

@@ -14,6 +14,8 @@ public record SubscriptionDto(
         int quantity,
         SubscriptionStatus status,
         String statusLabel,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        Long shopId,
+        String shopName
 ) {
 }

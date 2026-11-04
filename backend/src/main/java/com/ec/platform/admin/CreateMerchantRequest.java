@@ -1,6 +1,7 @@
 package com.ec.platform.admin;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -16,6 +17,8 @@ public record CreateMerchantRequest(
         @Size(max = 30, message = "昵称最多 30 个字符")
         String nickname,
         @Pattern(regexp = "^[0-9+\\- ]{6,20}$", message = "手机号格式不正确")
-        String phone
+        String phone,
+        @NotNull(message = "请选择店铺")
+        Long shopId
 ) {
 }

@@ -7,6 +7,7 @@ import {
   DataAnalysis,
   Goods,
   House,
+  Shop,
   Tickets,
   UserFilled,
 } from '@element-plus/icons-vue'
@@ -49,6 +50,10 @@ async function handleCommand(command: string) {
           <RouterLink to="/admin/accounts">
             <el-icon><UserFilled /></el-icon>
             账号管理
+          </RouterLink>
+          <RouterLink to="/admin/shops">
+            <el-icon><Shop /></el-icon>
+            店铺管理
           </RouterLink>
           <RouterLink to="/admin/catalog">
             <el-icon><Goods /></el-icon>

@@ -1,40 +1,54 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, ShoppingCart } from '@element-plus/icons-vue'
 import { fetchCart, removeCart, updateCart } from '../../api/cart'
 import { useCartStore } from '../../stores/cart'
 import type { CartItem } from '../../types'
 import { formatPrice } from '../../utils/format'
+import { shopPath, shopProductPath } from '../../utils/shopRoute'
 
 const router = useRouter()
 const cartStore = useCartStore()
 
 const items = ref<CartItem[]>([])
-const selectedIds = ref<number[]>([])
 const loading = ref(false)
+
+interface ShopGroup {
+  shopId: number
+  shopName: string
+  shopActive: boolean
+  items: CartItem[]
+}
+
+const groups = computed<ShopGroup[]>(() => {
+  const byShop = new Map<number, ShopGroup>()
+  for (const item of items.value) {
+    const group = byShop.get(item.shopId) ?? {
+      shopId: item.shopId,
+      shopName: item.shopName,
+      shopActive: item.shopActive,
+      items: [],
+    }
+    group.items.push(item)
+    group.shopActive = group.shopActive && item.shopActive
+    byShop.set(item.shopId, group)
+  }
+  return [...byShop.values()]
+})
 
 function selectable(item: CartItem): boolean {
   return item.valid && item.stock > 0 && item.stock >= item.quantity
 }
 
-const allSelected = computed(() => {
-  const ids = items.value.filter(selectable).map((item) => item.id)
-  return ids.length > 0 && ids.every((id) => selectedIds.value.includes(id))
-})
+function groupSelectable(group: ShopGroup): CartItem[] {
+  return group.items.filter(selectable)
+}
 
-const selectedItems = computed(() =>
-  items.value.filter((item) => selectedIds.value.includes(item.id)),
-)
-
-const selectedCount = computed(() =>
-  selectedItems.value.reduce((sum, item) => sum + item.quantity, 0),
-)
-
-const totalCents = computed(() =>
-  selectedItems.value.reduce((sum, item) => sum + item.priceCents * item.quantity, 0),
-)
+function groupTotal(group: ShopGroup): number {
+  return groupSelectable(group).reduce((sum, item) => sum + item.priceCents * item.quantity, 0)
+}
 
 onMounted(load)
 
@@ -42,18 +56,12 @@ async function load() {
   loading.value = true
   try {
     items.value = await fetchCart()
-    selectedIds.value = items.value.filter(selectable).map((item) => item.id)
     await cartStore.refresh()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '购物车加载失败')
   } finally {
     loading.value = false
   }
-}
-
-function toggleAll() {
-  const selectableIds = items.value.filter(selectable).map((item) => item.id)
-  selectedIds.value = allSelected.value ? [] : selectableIds
 }
 
 async function changeQuantity(item: CartItem, value: unknown) {
@@ -86,19 +94,18 @@ async function remove(item: CartItem) {
   }
 }
 
-function checkout() {
-  if (selectedItems.value.length === 0) {
-    ElMessage.warning('请选择要结算的商品')
+function checkoutGroup(group: ShopGroup) {
+  const selectableItems = groupSelectable(group)
+  if (selectableItems.length === 0) {
+    ElMessage.warning('该店铺没有可结算的商品')
     return
   }
-  const invalid = selectedItems.value.find((item) => !selectable(item))
-  if (invalid) {
-    ElMessage.warning('存在失效或库存不足的商品，请先调整数量')
-    return
+  if (selectableItems.length !== group.items.length) {
+    ElMessage.warning('已跳过失效或库存不足的商品')
   }
   router.push({
     name: 'shop-checkout',
-    query: { ids: selectedItems.value.map((item) => item.id).join(',') },
+    query: { ids: selectableItems.map((item) => item.id).join(',') },
   })
 }
 </script>
@@ -109,36 +116,48 @@ function checkout() {
       <div>
         <p class="eyebrow">YOUR CART</p>
         <h1>购物车</h1>
-        <p class="heading-sub">购物车不锁定价格和库存，结算时会再次校验。</p>
+        <p class="heading-sub">不同店铺分别结算；购物车不锁定价格和库存。</p>
       </div>
-      <el-button text @click="router.push('/shop/products')">继续挑选</el-button>
+      <el-button text @click="router.push('/shops')">继续逛店铺</el-button>
     </header>
 
     <el-empty v-if="!loading && items.length === 0" description="购物车还是空的">
-      <el-button type="primary" @click="router.push('/shop/products')">
+      <el-button type="primary" @click="router.push('/shops')">
         <el-icon><ShoppingCart /></el-icon>
         去逛逛
       </el-button>
     </el-empty>
 
     <template v-else>
-      <div class="list-head">
-        <el-checkbox :model-value="allSelected" @change="toggleAll">全选</el-checkbox>
-        <span>商品信息</span>
-        <span>单价</span>
-        <span>数量</span>
-        <span>小计</span>
-        <span>操作</span>
-      </div>
+      <section v-for="group in groups" :key="group.shopId" class="shop-group">
+      <header class="group-head">
+        <div class="group-title">
+          <RouterLink :to="shopPath(group.shopId)" class="shop-link">
+            {{ group.shopName }}
+          </RouterLink>
+          <el-tag v-if="!group.shopActive" size="small" type="info" effect="plain">
+            店铺已停用
+          </el-tag>
+          <el-tag v-else size="small" type="success" effect="plain">营业中</el-tag>
+        </div>
+        <span class="group-count">{{ group.items.length }} 件商品</span>
+      </header>
 
-      <el-checkbox-group v-model="selectedIds" class="cart-list">
-        <div v-for="item in items" :key="item.id" class="cart-row" :class="{ invalid: !selectable(item) }">
-          <el-checkbox :value="item.id" :disabled="!selectable(item)" class="row-check" />
-
+      <div class="cart-list">
+        <div
+          v-for="item in group.items"
+          :key="item.id"
+          class="cart-row"
+          :class="{ invalid: !selectable(item) }"
+        >
           <div class="product-cell">
             <img :src="item.mainImage" :alt="item.spuTitle" />
             <div class="product-text">
-              <button type="button" class="title-link" @click="router.push(`/shop/products/${item.spuId}`)">
+              <button
+                type="button"
+                class="title-link"
+                @click="router.push(shopProductPath(item.shopId, item.spuId))"
+              >
                 {{ item.spuTitle }}
               </button>
               <span class="sku-name">{{ item.skuName }}</span>
@@ -176,20 +195,22 @@ function checkout() {
             <el-icon><Delete /></el-icon>
           </el-button>
         </div>
-      </el-checkbox-group>
-
-      <div class="summary-bar">
-        <div class="summary-info">
-          <span>已选 <strong>{{ selectedCount }}</strong> 件</span>
-          <span class="summary-total">合计 <strong>{{ formatPrice(totalCents) }}</strong></span>
-        </div>
-        <div class="summary-actions">
-          <span class="summary-note">支付后由商家发货</span>
-          <el-button type="primary" size="large" :disabled="selectedItems.length === 0" @click="checkout">
-            去结算
-          </el-button>
-        </div>
       </div>
+
+      <footer class="group-footer">
+        <span class="group-total">
+          本店小计 <strong>{{ formatPrice(groupTotal(group)) }}</strong>
+        </span>
+        <el-button
+          type="primary"
+          size="large"
+          :disabled="groupSelectable(group).length === 0"
+          @click="checkoutGroup(group)"
+        >
+          去结算
+        </el-button>
+      </footer>
+      </section>
     </template>
   </div>
 </template>
@@ -228,20 +249,44 @@ function checkout() {
   color: var(--muted);
 }
 
-.list-head,
-.cart-row {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 96px 132px 96px 42px;
-  align-items: center;
-  gap: 14px;
+.shop-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid var(--line);
+  border-radius: 18px;
 }
 
-.list-head {
-  padding: 10px 16px;
-  font-size: 11px;
-  letter-spacing: 0.06em;
+.group-head,
+.group-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.shop-link {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.shop-link:hover {
+  color: var(--brand);
+}
+
+.group-count {
+  font-size: 12px;
   color: var(--muted);
-  border-bottom: 1px solid var(--line);
 }
 
 .cart-list {
@@ -251,6 +296,10 @@ function checkout() {
 }
 
 .cart-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 132px 96px 42px;
+  align-items: center;
+  gap: 14px;
   padding: 14px 16px;
   font-size: 14px;
   line-height: 1.5;
@@ -266,10 +315,6 @@ function checkout() {
 
 .cart-row.invalid {
   opacity: 0.62;
-}
-
-.row-check {
-  justify-self: start;
 }
 
 .product-cell {
@@ -332,10 +377,6 @@ function checkout() {
   color: var(--accent);
 }
 
-.quantity-cell {
-  justify-self: start;
-}
-
 .quantity-cell :deep(.el-input-number) {
   width: 112px;
 }
@@ -344,57 +385,24 @@ function checkout() {
   justify-self: end;
 }
 
-.summary-bar {
-  position: sticky;
-  bottom: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  margin-top: 6px;
-  padding: 16px 20px;
-  background: rgba(251, 250, 246, 0.94);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: 0 16px 36px rgba(31, 55, 47, 0.1);
-  backdrop-filter: blur(12px);
+.group-footer {
+  padding-top: 4px;
 }
 
-.summary-info {
-  display: flex;
-  align-items: baseline;
-  gap: 18px;
+.group-total {
   font-size: 13px;
   color: var(--muted);
 }
 
-.summary-info strong {
-  color: var(--ink);
-}
-
-.summary-total strong {
+.group-total strong {
+  margin-left: 6px;
   font-size: 22px;
   color: var(--accent);
 }
 
-.summary-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.summary-note {
-  font-size: 11px;
-  color: #9a9587;
-}
-
 @media (max-width: 900px) {
-  .list-head {
-    display: none;
-  }
-
   .cart-row {
-    grid-template-columns: 30px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px 12px;
   }
 
@@ -402,7 +410,6 @@ function checkout() {
   .quantity-cell,
   .subtotal,
   .remove-button {
-    grid-column: 2;
     justify-self: start;
   }
 
@@ -421,16 +428,6 @@ function checkout() {
     justify-self: end;
     margin-top: -32px;
   }
-
-  .summary-bar {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .summary-actions {
-    width: 100%;
-    justify-content: space-between;
-  }
 }
 
 @media (max-width: 520px) {
@@ -439,32 +436,25 @@ function checkout() {
     flex-direction: column;
   }
 
-  .summary-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .summary-actions :deep(.el-button) {
-    width: 100%;
-  }
-
   .cart-page {
     gap: 16px;
     padding-bottom: env(safe-area-inset-bottom);
   }
 
-  .summary-bar {
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    padding: 12px 14px;
-    border-radius: 14px;
+  .shop-group {
+    padding: 14px;
   }
 
-  .summary-info {
-    gap: 10px;
-    font-size: 12px;
+  .group-footer {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
-  .summary-total strong {
+  .group-footer :deep(.el-button) {
+    width: 100%;
+  }
+
+  .group-total strong {
     font-size: 20px;
   }
 }

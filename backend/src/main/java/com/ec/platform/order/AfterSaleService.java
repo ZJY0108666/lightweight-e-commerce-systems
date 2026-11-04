@@ -2,6 +2,7 @@ package com.ec.platform.order;
 
 import com.ec.platform.catalog.Shop;
 import com.ec.platform.catalog.ShopRepository;
+import com.ec.platform.catalog.ShopStatus;
 import com.ec.platform.catalog.Sku;
 import com.ec.platform.catalog.SkuDto;
 import com.ec.platform.catalog.SkuRepository;
@@ -75,6 +76,11 @@ public class AfterSaleService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
         if (!order.getUserId().equals(userId)) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "订单不存在");
+        }
+        Shop shop = shopRepository.findById(order.getShopId())
+                .orElseThrow(() -> new BusinessException("店铺已停用"));
+        if (shop.getStatus() != ShopStatus.ACTIVE) {
+            throw new BusinessException("店铺已停用");
         }
         if (afterSaleRepository.findByOrderId(order.getId()).isPresent()) {
             throw new BusinessException("该订单已申请过售后，每笔订单最多一次");
@@ -638,7 +644,9 @@ public class AfterSaleService {
                 afterSale.getReturnDeadline(),
                 afterSale.getReceiptDeadline(),
                 afterSale.getReshipRemindAt(),
-                items
+                items,
+                afterSale.getShopId(),
+                shopRepository.findById(afterSale.getShopId()).map(Shop::getName).orElse(null)
         );
     }
 }

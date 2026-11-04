@@ -2,7 +2,9 @@ package com.ec.platform.admin;
 
 import com.ec.platform.audit.AdminAction;
 import com.ec.platform.audit.OperationLogService;
+import com.ec.platform.catalog.Shop;
 import com.ec.platform.catalog.ShopRepository;
+import com.ec.platform.catalog.ShopStatus;
 import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.PageResult;
 import com.ec.platform.user.Role;
@@ -49,7 +51,8 @@ public class AdminAccountService {
         UserStatus parsedStatus = parseStatus(status, false);
         String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
         Page<User> result = userRepository.searchByRole(parsedRole, parsedStatus, normalizedKeyword, pageable);
-        return PageResult.of(result.map(AdminUserDto::from).getContent(),
+        return PageResult.of(result.map(user -> AdminUserDto.from(user, shopName(user.getShopId())))
+                        .getContent(),
                 result.getTotalElements(), safePage, safeSize);
     }
 
@@ -68,7 +71,7 @@ public class AdminAccountService {
                 "USER", user.getId(),
                 user.getUsername() + " / " + user.getRole().getLabel(),
                 request.reason().trim());
-        return AdminUserDto.from(saved);
+        return AdminUserDto.from(saved, shopName(saved.getShopId()));
     }
 
     public AdminUserDto resetPassword(Long id, ResetPasswordRequest request) {
@@ -77,7 +80,7 @@ public class AdminAccountService {
         User saved = userRepository.save(user);
         operationLogService.record(AdminAction.RESET_PASSWORD, "USER", user.getId(),
                 user.getUsername() + " / " + user.getRole().getLabel(), "管理员重置账号密码");
-        return AdminUserDto.from(saved);
+        return AdminUserDto.from(saved, shopName(saved.getShopId()));
     }
 
     public AdminUserDto createMerchant(CreateMerchantRequest request) {
@@ -85,9 +88,14 @@ public class AdminAccountService {
         if (userRepository.existsByUsername(username)) {
             throw new BusinessException(HttpStatus.CONFLICT, "用户名已存在");
         }
-        Long shopId = shopRepository.findFirstByOrderByIdAsc()
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "店铺不存在"))
-                .getId();
+        if (request.shopId() == null) {
+            throw new BusinessException("请选择店铺");
+        }
+        Shop shop = shopRepository.findById(request.shopId())
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "店铺不存在"));
+        if (shop.getStatus() != ShopStatus.ACTIVE) {
+            throw new BusinessException("店铺已停用，不能绑定商家");
+        }
         User user = new User();
         user.setUsername(username);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
@@ -95,11 +103,18 @@ public class AdminAccountService {
         user.setNickname(request.nickname().trim());
         user.setPhone(request.phone() == null || request.phone().isBlank() ? null : request.phone().trim());
         user.setStatus(UserStatus.ACTIVE);
-        user.setShopId(shopId);
+        user.setShopId(shop.getId());
         User saved = userRepository.save(user);
         operationLogService.record(AdminAction.CREATE_MERCHANT, "USER", saved.getId(),
-                saved.getUsername() + " / 商家", "管理员创建商家账号");
-        return AdminUserDto.from(saved);
+                saved.getUsername() + " / 商家", "管理员创建商家账号并绑定店铺");
+        return AdminUserDto.from(saved, shop.getName());
+    }
+
+    private String shopName(Long shopId) {
+        if (shopId == null) {
+            return null;
+        }
+        return shopRepository.findById(shopId).map(Shop::getName).orElse(null);
     }
 
     private User manageableUser(Long id) {

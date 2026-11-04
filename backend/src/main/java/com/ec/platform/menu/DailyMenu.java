@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "daily_menus", uniqueConstraints =
-        @UniqueConstraint(name = "uk_daily_menus_date", columnNames = "menu_date"))
+        @UniqueConstraint(name = "uk_daily_menus_shop_date", columnNames = {"shop_id", "menu_date"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,6 +19,9 @@ public class DailyMenu {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "shop_id", nullable = false)
+    private Long shopId;
 
     @Column(name = "menu_date", nullable = false)
     private LocalDate menuDate;

@@ -3,13 +3,14 @@ import { RouterLink } from 'vue-router'
 import type { ProductSummary } from '../types'
 import { formatPrice } from '../utils/format'
 import { dietLabels, goalLabels } from '../utils/food'
+import { shopProductPath } from '../utils/shopRoute'
 
 defineProps<{ product: ProductSummary }>()
 </script>
 
 <template>
   <RouterLink
-    :to="`/shop/products/${product.id}`"
+    :to="shopProductPath(product.shopId, product.id)"
     class="product-card"
     :class="{ soldOut: product.soldOut, invalid: !product.valid }"
   >

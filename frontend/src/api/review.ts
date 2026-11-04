@@ -8,13 +8,15 @@ import type {
 } from '../types'
 
 export async function fetchProductReviews(
+  shopId: number | string,
   spuId: number | string,
   page = 1,
   size = 5,
 ): Promise<ProductReviews> {
-  const response = await http.get<ApiEnvelope<ProductReviews>>(`/products/${spuId}/reviews`, {
-    params: { page, size },
-  })
+  const response = await http.get<ApiEnvelope<ProductReviews>>(
+    `/shops/${shopId}/products/${spuId}/reviews`,
+    { params: { page, size } },
+  )
   return response.data.data
 }
 

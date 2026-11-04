@@ -118,13 +118,17 @@ class M3MerchantAdminIntegrationTest extends M3TestSupport {
         assertEquals("ACTIVE", restored.path("status").asText());
         login("m3target01", "Passw0rd!");
 
+        long shopId = getJson("/api/shops", null).path("data").get(0).path("id").asLong();
         JsonNode merchant2 = postOk("/api/admin/accounts/merchants", Map.of(
                 "username", "m3merchant01",
                 "password", "Merchant@123",
                 "nickname", "M3 商家",
-                "phone", "13900002222"
+                "phone", "13900002222",
+                "shopId", shopId
         ), admin).path("data");
         assertEquals("MERCHANT", merchant2.path("role").asText());
+        assertEquals(shopId, merchant2.path("shopId").asLong());
+        assertTrue(merchant2.path("shopName").asText().length() > 0);
         MockHttpSession newMerchant = login("m3merchant01", "Merchant@123");
         assertEquals("MERCHANT", getJson("/api/auth/me", newMerchant)
                 .path("data").path("role").asText());

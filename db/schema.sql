@@ -66,7 +66,8 @@ CREATE TABLE `after_sales` (
   `type` enum('EXCHANGE','ONLY_REFUND','RETURN_REFUND') NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_after_sales_no` (`after_sale_no`),
-  UNIQUE KEY `uk_after_sales_order` (`order_id`)
+  UNIQUE KEY `uk_after_sales_order` (`order_id`),
+  KEY `idx_after_sales_shop_created` (`shop_id`,`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `cart_items`;
@@ -187,7 +188,8 @@ CREATE TABLE `orders` (
   `status` enum('AFTER_SALE','CANCELLED','COMPLETED','PENDING_PAYMENT','PENDING_RECEIPT','PENDING_SHIPMENT','REFUNDED') NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_orders_order_no` (`order_no`),
-  UNIQUE KEY `uk_orders_user_request` (`user_id`,`client_request_id`)
+  UNIQUE KEY `uk_orders_user_request` (`user_id`,`client_request_id`),
+  KEY `idx_orders_shop_created` (`shop_id`,`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `payments`;
@@ -277,8 +279,12 @@ CREATE TABLE `shops` (
   `contact` varchar(100) DEFAULT NULL,
   `intro` varchar(300) DEFAULT NULL,
   `return_address` varchar(300) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  `status` enum('ACTIVE','DISABLED') NOT NULL DEFAULT 'ACTIVE',
+  `status_reason` varchar(200) DEFAULT NULL,
+  `status_changed_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_shops_status` (`status`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `skus`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -322,6 +328,7 @@ CREATE TABLE `spus` (
   PRIMARY KEY (`id`),
   KEY `FK4kgs60kg9mleh4cp17vqmhkp0` (`category_id`),
   KEY `FKl7akjddfl5olc08k1i9p42ym3` (`shop_id`),
+  KEY `idx_spus_shop_status` (`shop_id`,`status`),
   CONSTRAINT `FK4kgs60kg9mleh4cp17vqmhkp0` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`),
   CONSTRAINT `FKl7akjddfl5olc08k1i9p42ym3` FOREIGN KEY (`shop_id`) REFERENCES `shops` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -375,6 +382,7 @@ DROP TABLE IF EXISTS `daily_menus`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `daily_menus` (
   `id` bigint NOT NULL AUTO_INCREMENT,
+  `shop_id` bigint NOT NULL,
   `menu_date` date NOT NULL,
   `cutoff_at` datetime(6) NOT NULL,
   `pickup_note` varchar(200) DEFAULT NULL,
@@ -382,7 +390,9 @@ CREATE TABLE `daily_menus` (
   `created_at` datetime(6) NOT NULL,
   `updated_at` datetime(6) NOT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_daily_menus_date` (`menu_date`)
+  UNIQUE KEY `uk_daily_menus_shop_date` (`shop_id`,`menu_date`),
+  KEY `idx_daily_menus_shop` (`shop_id`),
+  CONSTRAINT `fk_daily_menus_shop` FOREIGN KEY (`shop_id`) REFERENCES `shops` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `daily_menu_items`;

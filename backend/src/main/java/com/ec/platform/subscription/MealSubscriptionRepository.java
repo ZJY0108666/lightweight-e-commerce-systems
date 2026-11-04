@@ -11,5 +11,9 @@ public interface MealSubscriptionRepository extends JpaRepository<MealSubscripti
 
     List<MealSubscription> findByStatusOrderByCreatedAtDesc(SubscriptionStatus status);
 
+    List<MealSubscription> findByShopIdAndStatusOrderByCreatedAtDesc(Long shopId, SubscriptionStatus status);
+
+    long countByShopIdAndStatus(Long shopId, SubscriptionStatus status);
+
     Optional<MealSubscription> findByIdAndUserId(Long id, Long userId);
 }

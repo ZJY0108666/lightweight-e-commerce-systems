@@ -38,6 +38,8 @@ public record AfterSaleDto(
         LocalDateTime returnDeadline,
         LocalDateTime receiptDeadline,
         LocalDateTime reshipRemindAt,
-        List<OrderItemDto> items
+        List<OrderItemDto> items,
+        Long shopId,
+        String shopName
 ) {
 }

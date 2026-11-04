@@ -15,10 +15,15 @@ public record AdminUserDto(
         String statusLabel,
         String statusReason,
         Long shopId,
+        String shopName,
         LocalDateTime createdAt,
         LocalDateTime statusChangedAt
 ) {
     public static AdminUserDto from(User user) {
+        return from(user, null);
+    }
+
+    public static AdminUserDto from(User user, String shopName) {
         return new AdminUserDto(
                 user.getId(),
                 user.getUsername(),
@@ -30,6 +35,7 @@ public record AdminUserDto(
                 user.getStatus().getLabel(),
                 user.getStatusReason(),
                 user.getShopId(),
+                shopName,
                 user.getCreatedAt(),
                 user.getStatusChangedAt()
         );

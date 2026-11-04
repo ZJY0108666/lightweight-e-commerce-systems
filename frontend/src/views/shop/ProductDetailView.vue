@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ShoppingCart, Star, StarFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -12,11 +12,14 @@ import { useCartStore } from '../../stores/cart'
 import type { ProductDetail, ProductReviews, Review, SkuInfo } from '../../types'
 import { formatDateTime, formatPrice } from '../../utils/format'
 import { dietLabels, goalLabels, splitTags } from '../../utils/food'
+import { shopProductsPath } from '../../utils/shopRoute'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const cart = useCartStore()
+const shopId = computed(() => String(route.params.shopId ?? ''))
+const productsPath = computed(() => shopProductsPath(shopId.value))
 
 const product = ref<ProductDetail | null>(null)
 const loading = ref(true)
@@ -41,12 +44,13 @@ const canBuy = computed(
 )
 
 onMounted(load)
+watch(() => [route.params.shopId, route.params.id], load)
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    product.value = await fetchProduct(route.params.id as string)
+    product.value = await fetchProduct(shopId.value, route.params.id as string)
     const firstSku = product.value.skus.find((sku) => sku.stock > 0) ?? product.value.skus[0]
     selectedSkuId.value = firstSku?.id ?? null
     quantity.value = 1
@@ -66,7 +70,7 @@ async function loadReviews(page: number) {
   if (!product.value) return
   reviewsLoading.value = true
   try {
-    reviews.value = await fetchProductReviews(product.value.id, page, REVIEW_PAGE_SIZE)
+    reviews.value = await fetchProductReviews(shopId.value, product.value.id, page, REVIEW_PAGE_SIZE)
     reviewPage.value = page
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '评价加载失败')
@@ -173,7 +177,7 @@ function changeQuantity(value: number | undefined) {
     <div v-if="loading" v-loading="loading" class="loading-block"></div>
 
     <el-empty v-else-if="error || !product" :description="error || '商品不存在'">
-      <el-button type="primary" plain @click="router.push('/shop/products')">回到商品列表</el-button>
+      <el-button type="primary" plain @click="router.push(productsPath)">回到商品列表</el-button>
     </el-empty>
 
     <template v-else>

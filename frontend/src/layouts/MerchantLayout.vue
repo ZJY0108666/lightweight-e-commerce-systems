@@ -17,14 +17,26 @@ import {
   User,
 } from '@element-plus/icons-vue'
 import ChangePasswordDialog from '../components/ChangePasswordDialog.vue'
+import { fetchMerchantShop } from '../api/merchantCatalog'
 import { fetchUnreadCount } from '../api/message'
 import { useAuthStore } from '../stores/auth'
+import type { MerchantShop } from '../types'
+import { shopPath } from '../utils/shopRoute'
 
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
 const passwordVisible = ref(false)
 const unread = ref(0)
+const shop = ref<MerchantShop | null>(null)
+
+async function loadShop() {
+  try {
+    shop.value = await fetchMerchantShop()
+  } catch {
+    shop.value = null
+  }
+}
 
 async function refreshUnread() {
   try {
@@ -34,8 +46,14 @@ async function refreshUnread() {
   }
 }
 
-onMounted(refreshUnread)
-watch(() => route.fullPath, refreshUnread)
+onMounted(() => {
+  refreshUnread()
+  loadShop()
+})
+watch(() => route.fullPath, () => {
+  refreshUnread()
+  loadShop()
+})
 
 async function handleCommand(command: string) {
   if (command === 'password') {
@@ -56,7 +74,7 @@ async function handleCommand(command: string) {
         <div class="brand">
           <el-icon :size="22"><Shop /></el-icon>
           <div>
-            <strong>轻食小铺</strong>
+            <strong>{{ shop?.name ?? '商家后台' }}</strong>
             <span>MERCHANT CONSOLE</span>
           </div>
         </div>
@@ -65,6 +83,10 @@ async function handleCommand(command: string) {
           <RouterLink to="/merchant/overview">
             <el-icon><DataLine /></el-icon>
             概览
+          </RouterLink>
+          <RouterLink v-if="shop" :to="shopPath(shop.id)">
+            <el-icon><Shop /></el-icon>
+            查看店铺
           </RouterLink>
           <RouterLink to="/merchant/menu">
             <el-icon><Dish /></el-icon>

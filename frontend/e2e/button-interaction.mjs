@@ -165,7 +165,7 @@ const consumer = await (async () => {
   const failures = []
   const ids = await page.evaluate(async () => {
     const j = async (u) => (await (await fetch(u)).json()).data
-    const products = await j('/api/products?page=1&size=3')
+    const products = await j('/api/shops/1/products?page=1&size=3')
     const orders = await j('/api/orders?page=1&size=5')
     const sales = await j('/api/after-sales?page=1&size=5')
     return {
@@ -176,20 +176,20 @@ const consumer = await (async () => {
   })
 
   failures.push(
-    ...(await runPage(page, 'consumer', '/shop', [
+    ...(await runPage(page, 'consumer', '/shops/1', [
       ['开始选购', 'url'],
       ['我的订单', 'url'],
     ])),
   )
   failures.push(
-    ...(await runPage(page, 'consumer', '/shop/menu', [
+    ...(await runPage(page, 'consumer', '/shops/1/menu', [
       ['订阅午餐', 'dialog'],
       ['刷新菜单', 'network'],
       ['去商品列表', 'url'],
     ])),
   )
   failures.push(
-    ...(await runPage(page, 'consumer', '/shop/products', [
+    ...(await runPage(page, 'consumer', '/shops/1/products', [
       [
         '应用',
         'network',
@@ -205,7 +205,7 @@ const consumer = await (async () => {
   )
   if (ids.productId) {
     failures.push(
-      ...(await runPage(page, 'consumer', `/shop/products/${ids.productId}`, [
+      ...(await runPage(page, 'consumer', `/shops/1/products/${ids.productId}`, [
         ['返回', 'any'],
       ])),
     )

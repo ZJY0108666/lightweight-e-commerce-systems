@@ -33,10 +33,13 @@ public class SecurityConfig {
 
     private final ObjectMapper objectMapper;
     private final AccountStatusFilter accountStatusFilter;
+    private final ShopStatusFilter shopStatusFilter;
 
-    public SecurityConfig(ObjectMapper objectMapper, AccountStatusFilter accountStatusFilter) {
+    public SecurityConfig(ObjectMapper objectMapper, AccountStatusFilter accountStatusFilter,
+                          ShopStatusFilter shopStatusFilter) {
         this.objectMapper = objectMapper;
         this.accountStatusFilter = accountStatusFilter;
+        this.shopStatusFilter = shopStatusFilter;
     }
 
     @Bean
@@ -78,6 +81,7 @@ public class SecurityConfig {
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .addFilterBefore(accountStatusFilter,
                         org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(shopStatusFilter, AccountStatusFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/health", "/api/auth/login", "/api/auth/register",
@@ -86,8 +90,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**",
                                 "/favicon.ico", "/favicon.svg", "/icons.svg",
                                 "/products/**", "/uploads/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/categories", "/api/shop",
-                                "/api/products", "/api/products/**", "/api/daily-menu").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/categories", "/api/shop", "/api/shops",
+                                "/api/shops/**", "/api/products", "/api/products/**",
+                                "/api/daily-menu").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/**").permitAll()
                         .anyRequest().authenticated())

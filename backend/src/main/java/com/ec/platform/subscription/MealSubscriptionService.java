@@ -1,5 +1,8 @@
 package com.ec.platform.subscription;
 
+import com.ec.platform.catalog.Shop;
+import com.ec.platform.catalog.ShopRepository;
+import com.ec.platform.catalog.ShopStatus;
 import com.ec.platform.catalog.Spu;
 import com.ec.platform.catalog.SpuRepository;
 import com.ec.platform.catalog.SpuStatus;
@@ -36,21 +39,25 @@ public class MealSubscriptionService {
     private final SpuRepository spuRepository;
     private final UserRepository userRepository;
     private final MessageService messageService;
+    private final ShopRepository shopRepository;
 
     public MealSubscriptionService(MealSubscriptionRepository subscriptionRepository,
                                    SpuRepository spuRepository,
                                    UserRepository userRepository,
-                                   MessageService messageService) {
+                                   MessageService messageService,
+                                   ShopRepository shopRepository) {
         this.subscriptionRepository = subscriptionRepository;
         this.spuRepository = spuRepository;
         this.userRepository = userRepository;
         this.messageService = messageService;
+        this.shopRepository = shopRepository;
     }
 
     public SubscriptionDto create(CreateSubscriptionRequest request) {
         Long userId = SecurityUtils.currentUserId();
         Spu spu = spuRepository.findByIdAndStatus(request.spuId(), SpuStatus.ON_SALE)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "商品不存在或已下架"));
+        requireActiveShop(spu.getShop().getId());
         String slot = request.pickupSlot().trim();
         if (!PICKUP_SLOTS.contains(slot)) {
             throw new BusinessException("自提时段不正确");
@@ -99,6 +106,7 @@ public class MealSubscriptionService {
         if (subscription.getStatus() != SubscriptionStatus.PAUSED) {
             throw new BusinessException("只有已暂停的订阅可以恢复");
         }
+        requireActiveShop(subscription.getShopId());
         subscription.setStatus(SubscriptionStatus.ACTIVE);
         return toDto(subscriptionRepository.save(subscription));
     }
@@ -123,9 +131,8 @@ public class MealSubscriptionService {
         List<MerchantSubscriptionDto> subscriptions = new ArrayList<>();
         int total = 0;
         for (MealSubscription subscription : subscriptionRepository
-                .findByStatusOrderByCreatedAtDesc(SubscriptionStatus.ACTIVE)) {
-            if (!subscription.getShopId().equals(shopId)
-                    || subscription.getStartDate().isAfter(target)
+                .findByShopIdAndStatusOrderByCreatedAtDesc(shopId, SubscriptionStatus.ACTIVE)) {
+            if (subscription.getStartDate().isAfter(target)
                     || !splitWeekdays(subscription.getWeekdays()).contains(weekday)) {
                 continue;
             }
@@ -156,6 +163,17 @@ public class MealSubscriptionService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订阅不存在"));
     }
 
+    private void requireActiveShop(Long shopId) {
+        if (shopId == null) {
+            throw new BusinessException("店铺已停用");
+        }
+        Shop shop = shopRepository.findById(shopId)
+                .orElseThrow(() -> new BusinessException("店铺已停用"));
+        if (shop.getStatus() != ShopStatus.ACTIVE) {
+            throw new BusinessException("店铺已停用");
+        }
+    }
+
     private List<String> normalizeWeekdays(List<String> weekdays) {
         Set<String> normalized = new LinkedHashSet<>();
         for (String weekday : weekdays) {
@@ -179,6 +197,7 @@ public class MealSubscriptionService {
     }
 
     private SubscriptionDto toDto(MealSubscription subscription) {
+        Shop shop = shopRepository.findById(subscription.getShopId()).orElse(null);
         return new SubscriptionDto(
                 subscription.getId(),
                 subscription.getSpuId(),
@@ -189,7 +208,9 @@ public class MealSubscriptionService {
                 subscription.getQuantity(),
                 subscription.getStatus(),
                 subscription.getStatus().getLabel(),
-                subscription.getCreatedAt()
+                subscription.getCreatedAt(),
+                subscription.getShopId(),
+                shop == null ? null : shop.getName()
         );
     }
 }

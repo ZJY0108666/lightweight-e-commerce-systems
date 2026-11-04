@@ -1,4 +1,4 @@
-# API 契约 v0.8（M1—M6）
+# API 契约 v0.9（M1—M9）
 
 - Base URL：`/api`
 - 请求/响应：`application/json; charset=UTF-8`
@@ -13,11 +13,33 @@
 
 `code = 0` 表示成功；失败时 HTTP 状态码同时表达错误类型。
 
-## 1. 公开商品接口（游客可访问）
+## 0. M9 多商家接口（游客可访问）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/shops` | 营业中店铺列表 |
+| GET | `/api/shops/{shopId}` | 店铺公开信息；不存在/停用 404 |
+| GET | `/api/shops/{shopId}/products` | 本店在售商品，筛选/排序参数与原 `/api/products` 相同 |
+| GET | `/api/shops/{shopId}/products/{id}` | 本店商品详情；跨店/停用 404 |
+| GET | `/api/shops/{shopId}/daily-menu?date=` | 本店今日菜单 |
+| GET | `/api/shops/{shopId}/products/{spuId}/reviews?page=&size=` | 本店商品评价；跨店/停用/下架 404 |
+
+兼容别名（M9 期间保留）：`/api/shop`、`/api/products`、`/api/products/{id}`、`/api/products/{spuId}/reviews`、`/api/daily-menu` 指向默认营业中店（1 号店）。
+
+**M9 DTO 变化：**
+
+- `ProductSummaryDto` 增加 `shopId/shopName`。
+- `CartItemDto` 增加 `shopId/shopName/shopActive`；停用店 `valid=false`、`invalidReason="店铺已停用"`。
+- `OrderDto` 增加 `shopName`（已有 `shopId`）。
+- `AfterSaleDto`、`SubscriptionDto` 增加 `shopId/shopName`。
+- `ReviewDto` 增加 `shopId/shopName`。
+- `AdminUserDto` 增加 `shopName`；新增 `AdminShopDto`。
+- 管理员店铺接口：`GET/POST /api/admin/shops`、`PUT /api/admin/shops/{id}`、`POST /api/admin/shops/{id}/status`；创建商家 `POST /api/admin/accounts/merchants` 增加必填 `shopId`。
+- 跨店商家资源统一 404；同店业务非法状态 400；停用前存在未完成订单/售后/ACTIVE 订阅返回 409；停用店消费者写操作 400。
 
 ### GET `/api/shop`
 
-返回单商家店铺信息。
+返回默认营业中店铺信息（兼容别名）。
 
 ### GET `/api/categories`
 

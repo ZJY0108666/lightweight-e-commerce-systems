@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowRight, CircleCheck } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import DailyMenuCard from '../../components/DailyMenuCard.vue'
@@ -9,9 +9,15 @@ import { fetchCategories, fetchProducts, fetchShop } from '../../api/catalog'
 import { fetchDailyMenu } from '../../api/menu'
 import { useAuthStore } from '../../stores/auth'
 import type { Category, DailyMenu, ProductSummary, ShopInfo } from '../../types'
+import { shopMenuPath, shopProductsPath } from '../../utils/shopRoute'
 
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+
+const shopId = computed(() => String(route.params.shopId ?? ''))
+const productsPath = computed(() => shopProductsPath(shopId.value))
+const menuPath = computed(() => shopMenuPath(shopId.value))
 
 const shop = ref<ShopInfo | null>(null)
 const categories = ref<Category[]>([])
@@ -25,15 +31,16 @@ const menuCutoffPassed = computed(() => {
 })
 
 onMounted(load)
+watch(shopId, load)
 
 async function load() {
   loading.value = true
   try {
     const [shopInfo, categoryList, productPage, menu] = await Promise.all([
-      fetchShop(),
+      fetchShop(shopId.value),
       fetchCategories(),
-      fetchProducts({ page: 1, size: 8 }),
-      fetchDailyMenu().catch(() => null),
+      fetchProducts(shopId.value, { page: 1, size: 8 }),
+      fetchDailyMenu(shopId.value).catch(() => null),
     ])
     shop.value = shopInfo
     categories.value = categoryList
@@ -47,7 +54,11 @@ async function load() {
 }
 
 function goCategory(categoryId: number) {
-  router.push({ name: 'shop-products', query: { categoryId: String(categoryId) } })
+  router.push({
+    name: 'shop-products',
+    params: { shopId: shopId.value },
+    query: { categoryId: String(categoryId) },
+  })
 }
 
 function goPrimaryAction() {
@@ -64,12 +75,12 @@ function goPrimaryAction() {
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">TODAY'S LIGHT KITCHEN</p>
-        <h1>{{ shop?.name ?? '轻食小铺' }}</h1>
+        <h1>{{ shop?.name ?? '店铺' }}</h1>
         <p class="hero-intro">
           {{ shop?.intro ?? '新鲜、轻负担的日常餐食。' }}
         </p>
         <div class="hero-actions">
-          <el-button type="primary" size="large" @click="router.push('/shop/products')">
+          <el-button type="primary" size="large" @click="router.push(productsPath)">
             开始选购
             <el-icon class="btn-icon"><ArrowRight /></el-icon>
           </el-button>
@@ -105,7 +116,7 @@ function goPrimaryAction() {
           <p class="eyebrow">TODAY'S MENU</p>
           <h2>今日限量菜单</h2>
         </div>
-        <RouterLink to="/shop/menu" class="text-link">查看今日菜单 <el-icon><ArrowRight /></el-icon></RouterLink>
+        <RouterLink :to="menuPath" class="text-link">查看今日菜单 <el-icon><ArrowRight /></el-icon></RouterLink>
       </div>
       <p class="daily-note">
         {{ dailyMenu.pickupNote || '每日限量 · 售完即止' }}
@@ -117,6 +128,7 @@ function goPrimaryAction() {
           :key="item.spuId"
           :item="item"
           :cutoff-passed="menuCutoffPassed"
+          :shop-id="shopId"
         />
       </div>
     </section>
@@ -127,7 +139,7 @@ function goPrimaryAction() {
           <p class="eyebrow">EXPLORE</p>
           <h2>今天想吃点什么</h2>
         </div>
-        <RouterLink to="/shop/products" class="text-link">全部商品 <el-icon><ArrowRight /></el-icon></RouterLink>
+        <RouterLink :to="productsPath" class="text-link">全部商品 <el-icon><ArrowRight /></el-icon></RouterLink>
       </div>
       <div class="category-list">
         <button
@@ -149,7 +161,7 @@ function goPrimaryAction() {
           <p class="eyebrow">FRESH PICKS</p>
           <h2>本店推荐</h2>
         </div>
-        <RouterLink to="/shop/products" class="text-link">查看全部 <el-icon><ArrowRight /></el-icon></RouterLink>
+        <RouterLink :to="productsPath" class="text-link">查看全部 <el-icon><ArrowRight /></el-icon></RouterLink>
       </div>
       <div class="product-grid">
         <ProductCard v-for="product in products" :key="product.id" :product="product" />
@@ -162,7 +174,7 @@ function goPrimaryAction() {
     <section class="promise-strip">
       <div>
         <strong>01</strong>
-        <span>单商家店铺</span>
+        <span>独立店铺经营</span>
       </div>
       <div>
         <strong>02</strong>

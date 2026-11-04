@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "shops")
 @Getter
@@ -27,4 +29,14 @@ public class Shop {
 
     @Column(name = "return_address", length = 300)
     private String returnAddress;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ShopStatus status = ShopStatus.ACTIVE;
+
+    @Column(name = "status_reason", length = 200)
+    private String statusReason;
+
+    @Column(name = "status_changed_at")
+    private LocalDateTime statusChangedAt;
 }

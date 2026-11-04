@@ -3,6 +3,7 @@ package com.ec.platform.catalog;
 import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.PageResult;
 import com.ec.platform.review.ReviewRepository;
+import com.ec.platform.catalog.ShopStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,10 +38,18 @@ public class CatalogService {
                 .toList();
     }
 
+    public List<ShopDto> listShops() {
+        return shopRepository.findByStatusOrderByIdAsc(ShopStatus.ACTIVE).stream()
+                .map(ShopDto::from)
+                .toList();
+    }
+
     public ShopDto getShop() {
-        Shop shop = shopRepository.findFirstByOrderByIdAsc()
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "店铺不存在"));
-        return ShopDto.from(shop);
+        return getShop(defaultShopId());
+    }
+
+    public ShopDto getShop(Long shopId) {
+        return ShopDto.from(requireActiveShop(shopId));
     }
 
     public PageResult<ProductSummaryDto> listProducts(String keyword,
@@ -53,6 +62,22 @@ public class CatalogService {
                                                       String dietTag,
                                                       int page,
                                                       int size) {
+        return listProducts(defaultShopId(), keyword, categoryId, sort,
+                minPriceCents, maxPriceCents, inStock, goal, dietTag, page, size);
+    }
+
+    public PageResult<ProductSummaryDto> listProducts(Long shopId,
+                                                      String keyword,
+                                                      Long categoryId,
+                                                      String sort,
+                                                      Long minPriceCents,
+                                                      Long maxPriceCents,
+                                                      Boolean inStock,
+                                                      String goal,
+                                                      String dietTag,
+                                                      int page,
+                                                      int size) {
+        requireActiveShop(shopId);
         if ((minPriceCents != null && minPriceCents < 0)
                 || (maxPriceCents != null && maxPriceCents < 0)
                 || (minPriceCents != null && maxPriceCents != null && minPriceCents > maxPriceCents)) {
@@ -61,13 +86,16 @@ public class CatalogService {
         String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
         List<Spu> products;
         if (normalizedKeyword == null && categoryId == null) {
-            products = spuRepository.findByStatusOrderByIdDesc(SpuStatus.ON_SALE);
+            products = spuRepository.findByShopIdAndStatusOrderByIdDesc(shopId, SpuStatus.ON_SALE);
         } else if (normalizedKeyword == null) {
-            products = spuRepository.findByStatusAndCategoryIdOrderByIdDesc(SpuStatus.ON_SALE, categoryId);
+            products = spuRepository.findByShopIdAndStatusAndCategoryIdOrderByIdDesc(
+                    shopId, SpuStatus.ON_SALE, categoryId);
         } else if (categoryId == null) {
-            products = spuRepository.searchByKeywordOnly(SpuStatus.ON_SALE, normalizedKeyword);
+            products = spuRepository.searchByKeywordOnlyForShop(
+                    shopId, SpuStatus.ON_SALE, normalizedKeyword);
         } else {
-            products = spuRepository.searchByKeyword(SpuStatus.ON_SALE, normalizedKeyword, categoryId);
+            products = spuRepository.searchByKeywordForShop(
+                    shopId, SpuStatus.ON_SALE, normalizedKeyword, categoryId);
         }
 
         if (minPriceCents != null || maxPriceCents != null || Boolean.TRUE.equals(inStock)
@@ -100,7 +128,12 @@ public class CatalogService {
     }
 
     public ProductDetailDto getProduct(Long id) {
-        Spu spu = spuRepository.findByIdAndStatus(id, SpuStatus.ON_SALE)
+        return getProduct(defaultShopId(), id);
+    }
+
+    public ProductDetailDto getProduct(Long shopId, Long id) {
+        requireActiveShop(shopId);
+        Spu spu = spuRepository.findByIdAndShopIdAndStatus(id, shopId, SpuStatus.ON_SALE)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "商品不存在或已下架"));
         List<SkuDto> skus = spu.getSkus().stream()
                 .filter(Sku::isActive)
@@ -149,8 +182,28 @@ public class CatalogService {
                 spu.getCalories(),
                 spu.getProteinGrams(),
                 spu.getDietTags(),
-                spu.getGoalTags()
+                spu.getGoalTags(),
+                spu.getShop().getId(),
+                spu.getShop().getName()
         );
+    }
+
+    private Long defaultShopId() {
+        return shopRepository.findFirstByOrderByIdAsc()
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "店铺不存在"))
+                .getId();
+    }
+
+    private Shop requireActiveShop(Long shopId) {
+        if (shopId == null) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "店铺不存在");
+        }
+        Shop shop = shopRepository.findById(shopId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "店铺不存在"));
+        if (shop.getStatus() != ShopStatus.ACTIVE) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "店铺不存在");
+        }
+        return shop;
     }
 
     private boolean hasText(String value) {

@@ -13,7 +13,7 @@ declare module 'vue-router' {
 }
 
 const routes: RouteRecordRaw[] = [
-  { path: '/', redirect: '/shop' },
+  { path: '/', redirect: '/shops' },
   {
     path: '/login',
     name: 'login',
@@ -21,32 +21,51 @@ const routes: RouteRecordRaw[] = [
     meta: { public: true },
   },
   {
-    path: '/shop',
+    path: '/shops',
     component: () => import('../layouts/ConsumerLayout.vue'),
     children: [
       {
         path: '',
+        name: 'shop-list',
+        component: () => import('../views/shop/ShopListView.vue'),
+        meta: { public: true },
+      },
+      {
+        path: ':shopId',
         name: 'shop-home',
         component: () => import('../views/shop/ShopHomeView.vue'),
         meta: { public: true },
       },
       {
-        path: 'menu',
+        path: ':shopId/menu',
         name: 'shop-menu',
         component: () => import('../views/shop/DailyMenuView.vue'),
         meta: { public: true },
       },
       {
-        path: 'products',
+        path: ':shopId/products',
         name: 'shop-products',
         component: () => import('../views/shop/ProductListView.vue'),
         meta: { public: true },
       },
       {
-        path: 'products/:id',
+        path: ':shopId/products/:id',
         name: 'shop-product-detail',
         component: () => import('../views/shop/ProductDetailView.vue'),
         meta: { public: true, hideTabbar: true },
+      },
+    ],
+  },
+  {
+    path: '/shop',
+    component: () => import('../layouts/ConsumerLayout.vue'),
+    children: [
+      { path: '', redirect: '/shops/1' },
+      { path: 'menu', redirect: '/shops/1/menu' },
+      { path: 'products', redirect: '/shops/1/products' },
+      {
+        path: 'products/:id',
+        redirect: (to) => `/shops/1/products/${String(to.params.id)}`,
       },
       {
         path: 'cart',
@@ -190,6 +209,11 @@ const routes: RouteRecordRaw[] = [
         path: 'accounts',
         name: 'admin-accounts',
         component: () => import('../views/admin/AdminAccountsView.vue'),
+      },
+      {
+        path: 'shops',
+        name: 'admin-shops',
+        component: () => import('../views/admin/AdminShopsView.vue'),
       },
       {
         path: 'catalog',

@@ -178,13 +178,14 @@ async function confirm(order: Order) {
 
     <div v-loading="loading" class="order-list">
       <el-empty v-if="!loading && orders.length === 0" description="这里还没有订单">
-        <el-button type="primary" plain @click="router.push('/shop/products')">去选购</el-button>
+        <el-button type="primary" plain @click="router.push('/shops')">去选购</el-button>
       </el-empty>
 
       <article v-for="order in orders" :key="order.orderNo" class="order-card">
         <header class="order-head">
           <div>
             <span class="order-no">{{ order.orderNo }}</span>
+            <span class="order-shop">{{ order.shopName || `店铺 #${order.shopId}` }}</span>
             <span class="order-time">{{ formatDateTime(order.createdAt) }}</span>
           </div>
           <el-tag :type="orderStatusTagType(order.status)" effect="plain">
@@ -349,6 +350,11 @@ async function confirm(order: Order) {
   font-family: var(--mono);
   font-size: 12px;
   color: var(--ink);
+}
+
+.order-shop {
+  font-size: 11px;
+  color: var(--brand);
 }
 
 .order-time {

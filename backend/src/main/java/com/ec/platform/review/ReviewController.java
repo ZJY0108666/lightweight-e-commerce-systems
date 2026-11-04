@@ -26,6 +26,15 @@ public class ReviewController {
         return ApiResponse.ok(reviewService.productReviews(spuId, page, size));
     }
 
+    @GetMapping("/shops/{shopId}/products/{spuId}/reviews")
+    public ApiResponse<ProductReviewsDto> productReviewsByShop(
+            @PathVariable Long shopId,
+            @PathVariable Long spuId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "5") int size) {
+        return ApiResponse.ok(reviewService.productReviews(shopId, spuId, page, size));
+    }
+
     @PostMapping("/orders/{orderNo}/reviews")
     @PreAuthorize("hasRole('CONSUMER')")
     public ApiResponse<ReviewDto> submit(@PathVariable String orderNo,

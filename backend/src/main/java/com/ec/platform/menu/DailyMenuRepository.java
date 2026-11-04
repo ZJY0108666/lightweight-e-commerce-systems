@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface DailyMenuRepository extends JpaRepository<DailyMenu, Long> {
 
-    Optional<DailyMenu> findByMenuDate(LocalDate menuDate);
+    Optional<DailyMenu> findByShopIdAndMenuDate(Long shopId, LocalDate menuDate);
 }

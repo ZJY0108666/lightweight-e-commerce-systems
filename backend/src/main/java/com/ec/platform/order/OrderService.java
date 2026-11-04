@@ -4,6 +4,9 @@ import com.ec.platform.address.Address;
 import com.ec.platform.address.AddressRepository;
 import com.ec.platform.cart.CartItem;
 import com.ec.platform.cart.CartItemRepository;
+import com.ec.platform.catalog.Shop;
+import com.ec.platform.catalog.ShopRepository;
+import com.ec.platform.catalog.ShopStatus;
 import com.ec.platform.catalog.Sku;
 import com.ec.platform.catalog.SkuRepository;
 import com.ec.platform.catalog.Spu;
@@ -54,6 +57,7 @@ public class OrderService {
     private final StockLogService stockLogService;
     private final OrderProperties orderProperties;
     private final DailyMenuService dailyMenuService;
+    private final ShopRepository shopRepository;
 
     public OrderService(OrderRepository orderRepository,
                         PaymentRepository paymentRepository,
@@ -64,7 +68,8 @@ public class OrderService {
                         MessageService messageService,
                         StockLogService stockLogService,
                         OrderProperties orderProperties,
-                        DailyMenuService dailyMenuService) {
+                        DailyMenuService dailyMenuService,
+                        ShopRepository shopRepository) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.addressRepository = addressRepository;
@@ -75,6 +80,7 @@ public class OrderService {
         this.stockLogService = stockLogService;
         this.orderProperties = orderProperties;
         this.dailyMenuService = dailyMenuService;
+        this.shopRepository = shopRepository;
     }
 
     public OrderDto create(CreateOrderRequest request) {
@@ -132,7 +138,8 @@ public class OrderService {
             totalCents += subtotalCents;
         }
 
-        dailyMenuService.assertOrderable(orderItems, LocalDateTime.now());
+        requireActiveShop(shopId);
+        dailyMenuService.assertOrderable(shopId, orderItems, LocalDateTime.now());
 
         Order order = new Order();
         order.setOrderNo(generateOrderNo());
@@ -203,6 +210,7 @@ public class OrderService {
         if (order.getCancelDeadline() != null && order.getCancelDeadline().isBefore(LocalDateTime.now())) {
             throw new BusinessException("订单已超时，请重新下单");
         }
+        requireActiveShop(order.getShopId());
 
         Payment payment = paymentRepository.findByOrderId(order.getId())
                 .orElseGet(() -> {
@@ -463,8 +471,20 @@ public class OrderService {
                 items,
                 reviewDeadline(order),
                 order.getUserId(),
-                order.getShopId()
+                order.getShopId(),
+                shopRepository.findById(order.getShopId()).map(Shop::getName).orElse(null)
         );
+    }
+
+    private void requireActiveShop(Long shopId) {
+        if (shopId == null) {
+            throw new BusinessException("店铺不存在");
+        }
+        Shop shop = shopRepository.findById(shopId)
+                .orElseThrow(() -> new BusinessException("店铺已停用"));
+        if (shop.getStatus() != ShopStatus.ACTIVE) {
+            throw new BusinessException("店铺已停用");
+        }
     }
 
     private LocalDateTime reviewDeadline(Order order) {

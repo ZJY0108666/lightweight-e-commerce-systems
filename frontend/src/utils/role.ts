@@ -3,7 +3,7 @@ import type { Role } from '../types'
 export function homeFor(role: Role): string {
   switch (role) {
     case 'CONSUMER':
-      return '/shop'
+      return '/shops'
     case 'MERCHANT':
       return '/merchant/overview'
     case 'ADMIN':

@@ -17,8 +17,10 @@ const viewports = [
 ]
 
 const pages = [
-  { role: 'consumer', path: '/shop', name: 'consumer-home', allWidths: true },
-  { role: 'consumer', path: '/shop/products/1', name: 'consumer-product', allWidths: true },
+  { role: 'consumer', path: '/shops', name: 'consumer-shops', allWidths: true },
+  { role: 'consumer', path: '/shops/1', name: 'consumer-home', allWidths: true },
+  { role: 'consumer', path: '/shops/1/menu', name: 'consumer-menu', allWidths: true },
+  { role: 'consumer', path: '/shops/1/products/1', name: 'consumer-product', allWidths: true },
   { role: 'consumer', path: '/shop/orders', name: 'consumer-orders', allWidths: true },
   { role: 'consumer', path: '/shop/profile?tab=messages', name: 'consumer-messages', allWidths: true },
   { role: 'merchant', path: '/merchant/products', name: 'merchant-products', allWidths: false },
@@ -26,6 +28,7 @@ const pages = [
   { role: 'merchant', path: '/merchant/inventory', name: 'merchant-inventory', allWidths: false },
   { role: 'admin', path: '/admin', name: 'admin-dashboard', allWidths: false },
   { role: 'admin', path: '/admin/accounts', name: 'admin-accounts', allWidths: false },
+  { role: 'admin', path: '/admin/shops', name: 'admin-shops', allWidths: false },
   { role: 'admin', path: '/admin/orders', name: 'admin-orders', allWidths: false },
   { role: 'admin', path: '/admin/reviews', name: 'admin-reviews', allWidths: false },
   { role: 'admin', path: '/admin/insights', name: 'admin-insights', allWidths: false },

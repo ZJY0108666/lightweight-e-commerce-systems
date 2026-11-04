@@ -52,6 +52,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     long countByShopIdAndStatus(Long shopId, OrderStatus status);
 
+    long countByShopIdAndStatusIn(Long shopId, Collection<OrderStatus> statuses);
+
     @Query("select coalesce(sum(o.totalCents), 0) from Order o where o.shopId = :shopId and o.status in :statuses")
     long sumRevenueByShop(@Param("shopId") Long shopId,
                           @Param("statuses") Collection<OrderStatus> statuses);

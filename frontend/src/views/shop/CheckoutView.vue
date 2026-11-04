@@ -55,8 +55,17 @@ const selectedAddress = computed(() =>
   addresses.value.find((address) => address.id === selectedAddressId.value),
 )
 
+const mixedShop = computed(
+  () => new Set(selectedItems.value.map((item) => item.shopId)).size > 1,
+)
+const selectedShopName = computed(() => selectedItems.value[0]?.shopName ?? '')
+
 const canSubmit = computed(
-  () => selectedItems.value.length > 0 && selectedAddressId.value !== null && !hasInvalidItem.value,
+  () =>
+    selectedItems.value.length > 0 &&
+    selectedAddressId.value !== null &&
+    !hasInvalidItem.value &&
+    !mixedShop.value,
 )
 
 onMounted(load)
@@ -99,6 +108,10 @@ async function submit() {
   }
   if (hasInvalidItem.value) {
     ElMessage.warning('存在失效或库存不足的商品，请回购物车调整')
+    return
+  }
+  if (mixedShop.value) {
+    ElMessage.warning('一笔订单只能结算同一家店铺的商品')
     return
   }
 
@@ -180,7 +193,9 @@ async function submit() {
             <p class="eyebrow">ITEMS</p>
             <h2>商品清单</h2>
           </div>
-          <span class="item-count">共 {{ selectedItems.length }} 项</span>
+          <span class="item-count">
+            {{ selectedShopName }} · 共 {{ selectedItems.length }} 项
+          </span>
         </div>
 
         <div class="item-list">
@@ -204,6 +219,13 @@ async function submit() {
         </div>
       </section>
 
+      <el-alert
+        v-if="mixedShop"
+        type="error"
+        :closable="false"
+        show-icon
+        title="所选商品来自多家店铺，请回到购物车按店铺分别结算。"
+      />
       <el-alert
         v-if="hasInvalidItem"
         type="warning"

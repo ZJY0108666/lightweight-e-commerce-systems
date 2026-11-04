@@ -3,6 +3,12 @@ package com.ec.platform.review;
 import com.ec.platform.audit.AdminAction;
 import com.ec.platform.audit.OperationLogService;
 import com.ec.platform.auth.EcUserPrincipal;
+import com.ec.platform.catalog.Shop;
+import com.ec.platform.catalog.ShopRepository;
+import com.ec.platform.catalog.ShopStatus;
+import com.ec.platform.catalog.Spu;
+import com.ec.platform.catalog.SpuRepository;
+import com.ec.platform.catalog.SpuStatus;
 import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.PageResult;
 import com.ec.platform.common.SecurityUtils;
@@ -51,6 +57,8 @@ public class ReviewService {
     private final AfterSaleRepository afterSaleRepository;
     private final MessageService messageService;
     private final OperationLogService operationLogService;
+    private final ShopRepository shopRepository;
+    private final SpuRepository spuRepository;
 
     public ReviewService(ReviewRepository reviewRepository,
                          ReviewReplyRepository reviewReplyRepository,
@@ -58,7 +66,9 @@ public class ReviewService {
                          OrderRepository orderRepository,
                          AfterSaleRepository afterSaleRepository,
                          MessageService messageService,
-                         OperationLogService operationLogService) {
+                         OperationLogService operationLogService,
+                         ShopRepository shopRepository,
+                         SpuRepository spuRepository) {
         this.reviewRepository = reviewRepository;
         this.reviewReplyRepository = reviewReplyRepository;
         this.reviewReportRepository = reviewReportRepository;
@@ -66,6 +76,8 @@ public class ReviewService {
         this.afterSaleRepository = afterSaleRepository;
         this.messageService = messageService;
         this.operationLogService = operationLogService;
+        this.shopRepository = shopRepository;
+        this.spuRepository = spuRepository;
     }
 
     public ReviewDto submit(String orderNo, SubmitReviewRequest request) {
@@ -77,6 +89,7 @@ public class ReviewService {
         if (order.getStatus() != OrderStatus.COMPLETED) {
             throw new BusinessException("只有已完成且未退款的订单可以评价");
         }
+        requireActiveShopForWrite(order.getShopId());
 
         LocalDateTime base = reviewBase(order);
         if (base == null) {
@@ -150,6 +163,16 @@ public class ReviewService {
 
     @Transactional(readOnly = true)
     public ProductReviewsDto productReviews(Long spuId, int page, int size) {
+        Shop shop = shopRepository.findFirstByOrderByIdAsc()
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "店铺不存在"));
+        return productReviews(shop.getId(), spuId, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public ProductReviewsDto productReviews(Long shopId, Long spuId, int page, int size) {
+        requireActiveShop(shopId);
+        spuRepository.findByIdAndShopIdAndStatus(spuId, shopId, SpuStatus.ON_SALE)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "商品不存在或已下架"));
         int safePage = Math.max(1, page);
         int safeSize = Math.min(50, Math.max(1, size));
         Pageable pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
@@ -161,6 +184,23 @@ public class ReviewService {
         Double average = reviewRepository.averageRating(spuId);
         double rounded = average == null ? 0.0 : Math.round(average * 10) / 10.0;
         return new ProductReviewsDto(rounded, result.getTotalElements(), safePage, safeSize, items);
+    }
+
+    private Shop requireActiveShop(Long shopId) {
+        Shop shop = shopRepository.findById(shopId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "店铺不存在"));
+        if (shop.getStatus() != ShopStatus.ACTIVE) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "店铺不存在");
+        }
+        return shop;
+    }
+
+    private void requireActiveShopForWrite(Long shopId) {
+        Shop shop = shopRepository.findById(shopId)
+                .orElseThrow(() -> new BusinessException("店铺已停用"));
+        if (shop.getStatus() != ShopStatus.ACTIVE) {
+            throw new BusinessException("店铺已停用");
+        }
     }
 
     public ReviewDto report(Long reviewId, ReportReviewRequest request) {
@@ -226,7 +266,7 @@ public class ReviewService {
 
         messageService.sendToUser(review.getUserId(), MessageType.REVIEW, "商家回复了你的评价",
                 "你对「" + review.getSpuTitle() + "」的评价收到商家回复。",
-                "/shop/products/" + review.getSpuId());
+                "/shops/" + review.getShopId() + "/products/" + review.getSpuId());
         return toDto(review, SecurityUtils.currentUserOrNull());
     }
 
@@ -347,7 +387,7 @@ public class ReviewService {
     private void notifyHidden(Review review, String reason) {
         messageService.sendToUser(review.getUserId(), MessageType.REVIEW, "评价已被平台隐藏",
                 "你对「" + review.getSpuTitle() + "」的评价已被平台隐藏。原因：" + reason,
-                "/shop/products/" + review.getSpuId());
+                "/shops/" + review.getShopId() + "/products/" + review.getSpuId());
         messageService.sendToShop(review.getShopId(), MessageType.REVIEW, "本店评价被平台隐藏",
                 "「" + review.getSpuTitle() + "」的一条评价已被平台隐藏。原因：" + reason,
                 "/merchant/reviews");
@@ -392,7 +432,9 @@ public class ReviewService {
                 canReport,
                 myReport == null ? null : myReport.getStatus().name(),
                 myReport == null ? null : myReport.getStatus().getLabel(),
-                pendingReports
+                pendingReports,
+                review.getShopId(),
+                shopRepository.findById(review.getShopId()).map(Shop::getName).orElse(null)
         );
     }
 

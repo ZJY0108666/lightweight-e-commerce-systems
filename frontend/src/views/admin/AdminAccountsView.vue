@@ -5,10 +5,11 @@ import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import {
   createMerchantAccount,
   fetchAdminAccounts,
+  fetchAdminShops,
   resetAdminUserPassword,
   updateAdminUserStatus,
 } from '../../api/admin'
-import type { AdminUser } from '../../types'
+import type { AdminShop, AdminUser } from '../../types'
 import { formatDateTime } from '../../utils/format'
 import { passwordError } from '../../utils/password'
 
@@ -38,11 +39,14 @@ const resetForm = reactive({ newPassword: '', confirm: '' })
 
 const createDialogVisible = ref(false)
 const creating = ref(false)
+const shops = ref<AdminShop[]>([])
+const shopsLoading = ref(false)
 const createForm = reactive({
   username: '',
   password: '',
   nickname: '',
   phone: '',
+  shopId: null as number | null,
 })
 
 onMounted(load)
@@ -148,17 +152,34 @@ async function submitReset() {
   }
 }
 
-function openCreateMerchant() {
+async function openCreateMerchant() {
   createForm.username = ''
   createForm.password = ''
   createForm.nickname = ''
   createForm.phone = ''
+  createForm.shopId = null
   createDialogVisible.value = true
+  shopsLoading.value = true
+  try {
+    const result = await fetchAdminShops({ status: 'ACTIVE', page: 1, size: 50 })
+    shops.value = result.items
+    if (shops.value.length === 1) {
+      createForm.shopId = shops.value[0].id
+    }
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '店铺加载失败')
+  } finally {
+    shopsLoading.value = false
+  }
 }
 
 async function submitCreateMerchant() {
   if (!createForm.username.trim() || !createForm.password || !createForm.nickname.trim()) {
     ElMessage.warning('用户名、密码和昵称不能为空')
+    return
+  }
+  if (!createForm.shopId) {
+    ElMessage.warning('请选择要绑定的店铺')
     return
   }
   const pwdError = passwordError(createForm.password)
@@ -173,6 +194,7 @@ async function submitCreateMerchant() {
       password: createForm.password,
       nickname: createForm.nickname.trim(),
       phone: createForm.phone.trim() || undefined,
+      shopId: createForm.shopId,
     })
     ElMessage.success('商家账号已创建')
     createDialogVisible.value = false
@@ -255,6 +277,9 @@ async function submitCreateMerchant() {
         </el-table-column>
         <el-table-column prop="phoneMasked" label="手机号" width="130" />
         <el-table-column prop="roleLabel" label="角色" width="90" />
+        <el-table-column label="店铺" width="140">
+          <template #default="{ row }">{{ row.shopName || '—' }}</template>
+        </el-table-column>
         <el-table-column label="状态" width="100">
           <template #default="{ row }">
             <el-tag :type="row.status === 'ACTIVE' ? 'success' : 'danger'" effect="plain">
@@ -377,12 +402,27 @@ async function submitCreateMerchant() {
         <el-form-item label="手机号（可选）">
           <el-input v-model="createForm.phone" maxlength="20" />
         </el-form-item>
+        <el-form-item label="绑定店铺（必选）">
+          <el-select
+            v-model="createForm.shopId"
+            :loading="shopsLoading"
+            placeholder="请选择店铺"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="shop in shops"
+              :key="shop.id"
+              :label="shop.name"
+              :value="shop.id"
+            />
+          </el-select>
+        </el-form-item>
       </el-form>
       <el-alert
         type="info"
         show-icon
         :closable="false"
-        title="单商家：新商家账号自动绑定当前唯一店铺。"
+        title="新商家账号只能绑定一个店铺；一个店铺可以有多个商家账号。"
       />
       <template #footer>
         <el-button @click="createDialogVisible = false">取消</el-button>

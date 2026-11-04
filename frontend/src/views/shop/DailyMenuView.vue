@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Clock, Refresh } from '@element-plus/icons-vue'
 import DailyMenuCard from '../../components/DailyMenuCard.vue'
 import SubscribeDialog from '../../components/SubscribeDialog.vue'
 import { fetchDailyMenu } from '../../api/menu'
 import type { DailyMenu } from '../../types'
+import { shopProductsPath } from '../../utils/shopRoute'
 
+const route = useRoute()
 const router = useRouter()
+const shopId = computed(() => String(route.params.shopId ?? ''))
+const productsPath = computed(() => shopProductsPath(shopId.value))
 const menu = ref<DailyMenu | null>(null)
 const loading = ref(false)
 const now = ref(Date.now())
@@ -38,6 +42,7 @@ onMounted(() => {
     now.value = Date.now()
   }, 1000)
 })
+watch(shopId, load)
 
 onUnmounted(() => {
   if (timer !== undefined) window.clearInterval(timer)
@@ -46,7 +51,7 @@ onUnmounted(() => {
 async function load() {
   loading.value = true
   try {
-    menu.value = await fetchDailyMenu()
+    menu.value = await fetchDailyMenu(shopId.value)
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '今日菜单加载失败')
   } finally {
@@ -98,11 +103,12 @@ async function load() {
         :key="item.spuId"
         :item="item"
         :cutoff-passed="cutoffPassed"
+        :shop-id="shopId"
       />
     </div>
 
     <el-empty v-else description="今日菜单还没有发布，先看看全部商品吧">
-      <el-button type="primary" plain @click="router.push('/shop/products')">去商品列表</el-button>
+      <el-button type="primary" plain @click="router.push(productsPath)">去商品列表</el-button>
     </el-empty>
 
     <SubscribeDialog v-model="subscribeVisible" :items="menu?.items ?? []" />

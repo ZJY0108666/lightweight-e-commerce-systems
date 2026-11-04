@@ -176,6 +176,7 @@ function goOrder() {
           <p class="eyebrow">AFTER-SALE DETAIL</p>
           <h1>售后详情</h1>
           <p class="sale-no">{{ afterSale.afterSaleNo }}</p>
+          <p class="sale-no">店铺 {{ afterSale.shopName || `#${afterSale.shopId}` }}</p>
         </div>
         <div class="heading-actions">
           <span class="sale-badge type">{{ afterSale.typeLabel }}</span>

@@ -21,6 +21,8 @@ public record ReviewDto(
         boolean canReport,
         String myReportStatus,
         String myReportStatusLabel,
-        long pendingReportCount
+        long pendingReportCount,
+        Long shopId,
+        String shopName
 ) {
 }

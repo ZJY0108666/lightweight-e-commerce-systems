@@ -9,8 +9,9 @@ import { useCartStore } from '../stores/cart'
 import type { DailyMenuItem } from '../types'
 import { formatPrice } from '../utils/format'
 import { dietLabels, goalLabels } from '../utils/food'
+import { shopProductPath } from '../utils/shopRoute'
 
-const props = defineProps<{ item: DailyMenuItem; cutoffPassed: boolean }>()
+const props = defineProps<{ item: DailyMenuItem; cutoffPassed: boolean; shopId: number | string }>()
 const auth = useAuthStore()
 const cart = useCartStore()
 const router = useRouter()
@@ -47,7 +48,7 @@ async function addToCart() {
 
 <template>
   <article class="menu-card" :class="{ soldOut: item.soldOut }">
-    <RouterLink :to="`/shop/products/${item.spuId}`" class="menu-image">
+    <RouterLink :to="shopProductPath(props.shopId, item.spuId)" class="menu-image">
       <img :src="item.mainImage" :alt="item.title" loading="lazy" />
       <span v-if="item.soldOut" class="sold-badge">今日售罄</span>
       <span v-else class="remaining-badge">还剩 {{ item.remaining }} 份</span>

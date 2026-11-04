@@ -16,11 +16,11 @@ export default defineConfig({
       injectRegister: 'auto',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: '轻食小铺 · 今日菜单',
-        short_name: '轻食小铺',
-        description: '每日限量轻食菜单、午餐订阅与到店自提',
-        id: '/shop',
-        start_url: '/shop',
+        name: '轻食商城 · 多店点餐',
+        short_name: '轻食商城',
+        description: '逛多家轻食店铺，按店下单、今日菜单与午餐订阅',
+        id: '/shops',
+        start_url: '/shops',
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
@@ -45,10 +45,10 @@ export default defineConfig({
         ],
         shortcuts: [
           {
-            name: '今日菜单',
-            short_name: '菜单',
-            url: '/shop/menu',
-            description: '查看今天供应什么',
+            name: '逛店铺',
+            short_name: '店铺',
+            url: '/shops',
+            description: '选择一家店铺开始点餐',
           },
           {
             name: '我的订单',

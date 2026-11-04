@@ -124,7 +124,7 @@ function goDetail() {
       >
         <template #extra>
           <el-button type="primary" @click="goDetail">查看订单详情</el-button>
-          <el-button plain @click="router.push('/shop')">继续逛逛</el-button>
+          <el-button plain @click="router.push('/shops')">继续逛逛</el-button>
         </template>
       </el-result>
 
@@ -135,7 +135,7 @@ function goDetail() {
         :sub-title="`订单 ${order.orderNo} 已取消，无法继续支付。`"
       >
         <template #extra>
-          <el-button type="primary" @click="router.push('/shop/products')">重新选购</el-button>
+          <el-button type="primary" @click="router.push('/shops')">重新选购</el-button>
           <el-button plain @click="goOrders">我的订单</el-button>
         </template>
       </el-result>

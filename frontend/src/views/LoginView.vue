@@ -85,7 +85,7 @@ async function handleRegister() {
 }
 
 function goShop() {
-  router.push('/shop')
+  router.push('/shops')
 }
 </script>
 
@@ -93,7 +93,7 @@ function goShop() {
   <div class="login-page">
     <section class="brand-panel">
       <div class="brand-top">
-        <div class="brand-mark">轻食小铺</div>
+        <div class="brand-mark">轻食商城</div>
         <p class="brand-kicker">LIGHTWEIGHT COMMERCE</p>
       </div>
 

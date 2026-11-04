@@ -21,9 +21,41 @@ public class CatalogController {
         return ApiResponse.ok(catalogService.listCategories());
     }
 
+    @GetMapping("/shops")
+    public ApiResponse<List<ShopDto>> shops() {
+        return ApiResponse.ok(catalogService.listShops());
+    }
+
+    @GetMapping("/shops/{shopId}")
+    public ApiResponse<ShopDto> shopByShop(@PathVariable Long shopId) {
+        return ApiResponse.ok(catalogService.getShop(shopId));
+    }
+
     @GetMapping("/shop")
     public ApiResponse<ShopDto> shop() {
         return ApiResponse.ok(catalogService.getShop());
+    }
+
+    @GetMapping("/shops/{shopId}/products")
+    public ApiResponse<PageResult<ProductSummaryDto>> productsByShop(
+            @PathVariable Long shopId,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(defaultValue = "newest") String sort,
+            @RequestParam(required = false) Long minPriceCents,
+            @RequestParam(required = false) Long maxPriceCents,
+            @RequestParam(required = false) Boolean inStock,
+            @RequestParam(required = false) String goal,
+            @RequestParam(required = false) String dietTag,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "12") int size) {
+        return ApiResponse.ok(catalogService.listProducts(shopId,
+                keyword, categoryId, sort, minPriceCents, maxPriceCents, inStock, goal, dietTag, page, size));
+    }
+
+    @GetMapping("/shops/{shopId}/products/{id}")
+    public ApiResponse<ProductDetailDto> productByShop(@PathVariable Long shopId, @PathVariable Long id) {
+        return ApiResponse.ok(catalogService.getProduct(shopId, id));
     }
 
     @GetMapping("/products")

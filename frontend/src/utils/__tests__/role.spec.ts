@@ -3,7 +3,7 @@ import { homeFor } from '../role'
 
 describe('homeFor', () => {
   it('routes consumers to the shop', () => {
-    expect(homeFor('CONSUMER')).toBe('/shop')
+    expect(homeFor('CONSUMER')).toBe('/shops')
   })
 
   it('routes merchants to the overview workbench', () => {

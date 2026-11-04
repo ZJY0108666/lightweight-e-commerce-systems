@@ -22,6 +22,7 @@ public record OrderDto(
         List<OrderItemDto> items,
         LocalDateTime reviewDeadline,
         Long userId,
-        Long shopId
+        Long shopId,
+        String shopName
 ) {
 }

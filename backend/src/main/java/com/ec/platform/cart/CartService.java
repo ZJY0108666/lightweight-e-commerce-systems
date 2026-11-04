@@ -1,5 +1,8 @@
 package com.ec.platform.cart;
 
+import com.ec.platform.catalog.Shop;
+import com.ec.platform.catalog.ShopRepository;
+import com.ec.platform.catalog.ShopStatus;
 import com.ec.platform.catalog.Sku;
 import com.ec.platform.catalog.SkuRepository;
 import com.ec.platform.catalog.Spu;
@@ -18,10 +21,13 @@ public class CartService {
 
     private final CartItemRepository cartItemRepository;
     private final SkuRepository skuRepository;
+    private final ShopRepository shopRepository;
 
-    public CartService(CartItemRepository cartItemRepository, SkuRepository skuRepository) {
+    public CartService(CartItemRepository cartItemRepository, SkuRepository skuRepository,
+                       ShopRepository shopRepository) {
         this.cartItemRepository = cartItemRepository;
         this.skuRepository = skuRepository;
+        this.shopRepository = shopRepository;
     }
 
     @Transactional(readOnly = true)
@@ -47,6 +53,9 @@ public class CartService {
         Spu spu = sku.getSpu();
         if (spu.getStatus() != SpuStatus.ON_SALE) {
             throw new BusinessException("商品已下架");
+        }
+        if (!isShopActive(spu)) {
+            throw new BusinessException("店铺已停用，无法加入购物车");
         }
         if (sku.getStock() <= 0) {
             throw new BusinessException("该规格已售罄");
@@ -99,13 +108,19 @@ public class CartService {
     private CartItemDto toDto(CartItem item) {
         Sku sku = item.getSku();
         Spu spu = sku.getSpu();
-        boolean valid = sku.isActive() && spu.getStatus() == SpuStatus.ON_SALE;
+        Shop shop = shopRepository.findById(spu.getShop().getId()).orElse(null);
+        boolean shopActive = shop != null && shop.getStatus() == ShopStatus.ACTIVE;
+        boolean valid = sku.isActive() && spu.getStatus() == SpuStatus.ON_SALE && shopActive;
         String invalidReason = !sku.isActive() ? "规格已下架"
-                : spu.getStatus() != SpuStatus.ON_SALE ? "商品已下架" : null;
+                : spu.getStatus() != SpuStatus.ON_SALE ? "商品已下架"
+                : !shopActive ? "店铺已停用" : null;
         return new CartItemDto(
                 item.getId(),
                 sku.getId(),
                 spu.getId(),
+                spu.getShop().getId(),
+                spu.getShop().getName(),
+                shopActive,
                 spu.getTitle(),
                 sku.getName(),
                 spu.getMainImage(),
@@ -116,5 +131,10 @@ public class CartService {
                 invalidReason,
                 sku.getPriceCents() * item.getQuantity()
         );
+    }
+
+    private boolean isShopActive(Spu spu) {
+        Shop shop = shopRepository.findById(spu.getShop().getId()).orElse(null);
+        return shop != null && shop.getStatus() == ShopStatus.ACTIVE;
     }
 }

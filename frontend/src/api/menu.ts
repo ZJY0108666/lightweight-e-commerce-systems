@@ -5,8 +5,8 @@ import type {
   MerchantDailyMenu,
 } from '../types'
 
-export async function fetchDailyMenu(date?: string): Promise<DailyMenu> {
-  const response = await http.get<ApiEnvelope<DailyMenu>>('/daily-menu', {
+export async function fetchDailyMenu(shopId: number | string, date?: string): Promise<DailyMenu> {
+  const response = await http.get<ApiEnvelope<DailyMenu>>(`/shops/${shopId}/daily-menu`, {
     params: date ? { date } : undefined,
   })
   return response.data.data

@@ -1,5 +1,5 @@
 -- EC Platform MySQL seed data (M4 demo)
--- 演示种子数据：1 个店铺、5 个分类、8 个商品、12 个 SKU、3 个账号、1 个默认地址。
+-- 演示种子数据：2 个店铺、5 个分类、12 个商品、16 个 SKU、4 个账号、1 个默认地址；两店各有一份今日菜单。
 USE ec_platform;
 SET FOREIGN_KEY_CHECKS=0;
 
@@ -16,7 +16,8 @@ SET FOREIGN_KEY_CHECKS=0;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
 /*!40000 ALTER TABLE `shops` DISABLE KEYS */;
-INSERT INTO `shops` (`id`, `name`, `contact`, `intro`, `return_address`) VALUES (1,'轻食小铺','营业时间 10:00–20:00','新鲜、轻负担的日常餐食，适合工作日午间与下午茶。','上海市徐汇区漕溪北路 88 号 6 楼 601（轻食小铺退货处）');
+INSERT INTO `shops` (`id`, `name`, `contact`, `intro`, `return_address`, `status`) VALUES (1,'轻食小铺','营业时间 10:00–20:00','新鲜、轻负担的日常餐食，适合工作日午间与下午茶。','上海市徐汇区漕溪北路 88 号 6 楼 601（轻食小铺退货处）','ACTIVE');
+INSERT INTO `shops` (`id`, `name`, `contact`, `intro`, `return_address`, `status`) VALUES (2,'暖谷食堂','营业时间 10:30–20:30','暖胃家常饭，适合想吃一顿热乎的午间。','上海市徐汇区漕溪北路 90 号 1 楼（暖谷食堂退货处）','ACTIVE');
 /*!40000 ALTER TABLE `shops` ENABLE KEYS */;
 
 /*!40000 ALTER TABLE `categories` DISABLE KEYS */;
@@ -31,6 +32,7 @@ INSERT INTO `categories` (`active`, `sort_order`, `id`, `name`) VALUES (_binary 
 INSERT INTO `users` (`created_at`, `id`, `shop_id`, `status_changed_at`, `phone`, `nickname`, `username`, `password_hash`, `status_reason`, `role`, `status`) VALUES ('2026-10-29 18:06:14.188548',1,NULL,NULL,'13800001234','小达','consumer','$2a$10$uTV6XDxh4gABpGXqnalMTeSZE6zRINIR07aUX75zQJep0SnNj2NR2',NULL,'CONSUMER','ACTIVE');
 INSERT INTO `users` (`created_at`, `id`, `shop_id`, `status_changed_at`, `phone`, `nickname`, `username`, `password_hash`, `status_reason`, `role`, `status`) VALUES ('2026-10-29 18:06:14.282892',2,1,NULL,NULL,'轻食小铺','merchant','$2a$10$i8gfeZBYurhVboK.qfZHoO3Gc/aiYU6TJFnp9DP.YCuse1Ehrreu2',NULL,'MERCHANT','ACTIVE');
 INSERT INTO `users` (`created_at`, `id`, `shop_id`, `status_changed_at`, `phone`, `nickname`, `username`, `password_hash`, `status_reason`, `role`, `status`) VALUES ('2026-10-29 18:06:14.357371',3,NULL,NULL,NULL,'平台管理员','admin','$2a$10$4A4KEtqHuXZBj2l36qnWK.s8dGQdPgjeWZ89LzMnirq8qejC.b5Qy',NULL,'ADMIN','ACTIVE');
+INSERT INTO `users` (`created_at`, `id`, `shop_id`, `status_changed_at`, `phone`, `nickname`, `username`, `password_hash`, `status_reason`, `role`, `status`) VALUES (NOW(6),4,2,NULL,NULL,'暖谷食堂','merchant2','$2a$10$i8gfeZBYurhVboK.qfZHoO3Gc/aiYU6TJFnp9DP.YCuse1Ehrreu2',NULL,'MERCHANT','ACTIVE');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 
 /*!40000 ALTER TABLE `spus` DISABLE KEYS */;
@@ -42,6 +44,10 @@ INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`
 INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (1,'2026-10-29 18:06:14.467456',NULL,NULL,6,1,'希腊酸奶莓果杯','酸甜 · 高蛋白 · 下午茶',NULL,'/products/yogurt.svg','希腊酸奶搭配蓝莓、草莓与少量坚果碎，适合下午加餐。',NULL,'ON_SALE');
 INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (4,'2026-10-29 18:06:14.471456',NULL,NULL,7,1,'罗勒番茄意面','素食 · 番茄 · 罗勒',NULL,'/products/pasta.svg','慢熬番茄酱汁配罗勒叶，可选标准份，现煮出餐。',NULL,'ON_SALE');
 INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (4,'2026-10-29 18:06:14.473964',NULL,NULL,8,1,'黑椒牛肉卷','现卷 · 黑椒 · 可双份',NULL,'/products/beef-wrap.svg','黑椒牛肉、洋葱与生菜卷入全麦饼皮，适合外带。',NULL,'ON_SALE');
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (2,NOW(6),NULL,NULL,9,2,'暖谷菌菇鸡腿饭','热乎 · 菌菇 · 现煎',NULL,'/products/teriyaki-bowl.svg','香煎鸡腿排配菌菇、糙米与时蔬，酱汁分装。',NULL,'ON_SALE');
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (3,NOW(6),NULL,NULL,10,2,'番茄牛腩汤','慢炖 · 酸甜 · 暖胃',NULL,'/products/pumpkin-soup.svg','番茄与牛腩慢炖，配一小份米饭，适合午间。',NULL,'ON_SALE');
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (5,NOW(6),NULL,NULL,11,2,'桂花乌龙茶','清香 · 无糖 · 冰饮',NULL,'/products/jasmine-tea.svg','桂花窨制乌龙茶，无糖无奶。',NULL,'ON_SALE');
+INSERT INTO `spus` (`category_id`, `created_at`, `force_off_at`, `forced_off_by`, `id`, `shop_id`, `title`, `subtitle`, `force_off_reason`, `main_image`, `description`, `pre_force_status`, `status`) VALUES (4,NOW(6),NULL,NULL,12,2,'照烧豆腐饭','素食 · 酱香 · 饱腹',NULL,'/products/pasta.svg','照烧豆腐配糙米与西兰花，酱汁单独分装。',NULL,'ON_SALE');
 /*!40000 ALTER TABLE `spus` ENABLE KEYS */;
 
 /*!40000 ALTER TABLE `skus` DISABLE KEYS */;
@@ -57,6 +63,10 @@ INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VA
 INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',16,10,2800,7,'标准份');
 INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',22,11,2600,8,'标准份');
 INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',10,12,4200,8,'双份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',20,13,3000,9,'标准份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',18,14,2600,10,'标准份');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',40,15,1300,11,'中杯');
+INSERT INTO `skus` (`active`, `stock`, `id`, `price_cents`, `spu_id`, `name`) VALUES (_binary '',16,16,2400,12,'标准份');
 /*!40000 ALTER TABLE `skus` ENABLE KEYS */;
 
 /*!40000 ALTER TABLE `addresses` DISABLE KEYS */;
@@ -86,14 +96,24 @@ UPDATE `spus` SET `calories`=560,`protein_grams`=32,`carbs_grams`=62,`fat_grams`
 UPDATE `spus` SET `calories`=260,`protein_grams`=18,`carbs_grams`=28,`fat_grams`=8,`allergens`='乳制品,坚果',`diet_tags`='HIGH_PROTEIN,VEGETARIAN,GLUTEN_FREE',`goal_tags`='FAT_LOSS,BALANCED' WHERE `id`=6;
 UPDATE `spus` SET `calories`=430,`protein_grams`=14,`carbs_grams`=68,`fat_grams`=11,`allergens`='麸质',`diet_tags`='VEGETARIAN',`goal_tags`='BALANCED' WHERE `id`=7;
 UPDATE `spus` SET `calories`=520,`protein_grams`=28,`carbs_grams`=46,`fat_grams`=24,`allergens`='麸质,乳制品',`diet_tags`='HIGH_PROTEIN',`goal_tags`='MUSCLE_GAIN,BALANCED' WHERE `id`=8;
+UPDATE `spus` SET `calories`=520,`protein_grams`=30,`carbs_grams`=58,`fat_grams`=18,`allergens`='大豆,麸质',`diet_tags`='HIGH_PROTEIN',`goal_tags`='MUSCLE_GAIN,BALANCED' WHERE `id`=9;
+UPDATE `spus` SET `calories`=380,`protein_grams`=26,`carbs_grams`=34,`fat_grams`=14,`allergens`='乳制品',`diet_tags`='HIGH_PROTEIN,GLUTEN_FREE',`goal_tags`='BALANCED' WHERE `id`=10;
+UPDATE `spus` SET `calories`=8,`protein_grams`=0,`carbs_grams`=2,`fat_grams`=0,`allergens`=NULL,`diet_tags`='VEGETARIAN,GLUTEN_FREE,DAIRY_FREE,LOW_CALORIE',`goal_tags`='BALANCED' WHERE `id`=11;
+UPDATE `spus` SET `calories`=420,`protein_grams`=18,`carbs_grams`=56,`fat_grams`=12,`allergens`='大豆,麸质',`diet_tags`='VEGETARIAN',`goal_tags`='BALANCED' WHERE `id`=12;
 
 -- M6 今日菜单种子（当天有效，截止当天 23:59，方便任意时间演示）
-INSERT INTO `daily_menus` (`id`, `menu_date`, `cutoff_at`, `pickup_note`, `published`, `created_at`, `updated_at`)
-VALUES (1, CURDATE(), TIMESTAMP(CURDATE(), '23:59:59'), '今日 23:59 前下单 · 到店自提 12:00—13:00', b'1', NOW(6), NOW(6));
+INSERT INTO `daily_menus` (`id`, `shop_id`, `menu_date`, `cutoff_at`, `pickup_note`, `published`, `created_at`, `updated_at`)
+VALUES (1, 1, CURDATE(), TIMESTAMP(CURDATE(), '23:59:59'), '今日 23:59 前下单 · 到店自提 12:00—13:00', b'1', NOW(6), NOW(6));
+INSERT INTO `daily_menus` (`id`, `shop_id`, `menu_date`, `cutoff_at`, `pickup_note`, `published`, `created_at`, `updated_at`)
+VALUES (2, 2, CURDATE(), TIMESTAMP(CURDATE(), '23:59:59'), '暖谷食堂 · 今日 23:59 前下单 · 到店自提 12:00—13:00', b'1', NOW(6), NOW(6));
 INSERT INTO `daily_menu_items` (`menu_id`, `spu_id`, `quota`, `sold_count`, `sort_order`) VALUES
 (1, 1, 30, 0, 1),
 (1, 2, 20, 0, 2),
 (1, 3, 20, 0, 3),
 (1, 5, 18, 0, 4),
 (1, 6, 15, 0, 5),
-(1, 8, 25, 0, 6);
+(1, 8, 25, 0, 6),
+(2, 9, 20, 0, 1),
+(2, 10, 18, 0, 2),
+(2, 11, 30, 0, 3),
+(2, 12, 16, 0, 4);

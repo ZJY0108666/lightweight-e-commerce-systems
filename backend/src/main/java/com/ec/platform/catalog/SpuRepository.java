@@ -13,6 +13,38 @@ public interface SpuRepository extends JpaRepository<Spu, Long> {
 
     List<Spu> findByStatusOrderByIdDesc(SpuStatus status);
 
+    List<Spu> findByShopIdAndStatusOrderByIdDesc(Long shopId, SpuStatus status);
+
+    List<Spu> findByShopIdAndStatusAndCategoryIdOrderByIdDesc(Long shopId, SpuStatus status, Long categoryId);
+
+    @Query("""
+            select s from Spu s
+            where s.shop.id = :shopId
+              and s.status = :status
+              and (lower(s.title) like lower(concat('%', :keyword, '%'))
+                   or lower(s.subtitle) like lower(concat('%', :keyword, '%')))
+            order by s.id desc
+            """)
+    List<Spu> searchByKeywordOnlyForShop(@Param("shopId") Long shopId,
+                                         @Param("status") SpuStatus status,
+                                         @Param("keyword") String keyword);
+
+    @Query("""
+            select s from Spu s
+            where s.shop.id = :shopId
+              and s.status = :status
+              and (:categoryId is null or s.category.id = :categoryId)
+              and (lower(s.title) like lower(concat('%', :keyword, '%'))
+                   or lower(s.subtitle) like lower(concat('%', :keyword, '%')))
+            order by s.id desc
+            """)
+    List<Spu> searchByKeywordForShop(@Param("shopId") Long shopId,
+                                     @Param("status") SpuStatus status,
+                                     @Param("keyword") String keyword,
+                                     @Param("categoryId") Long categoryId);
+
+    Optional<Spu> findByIdAndShopIdAndStatus(Long id, Long shopId, SpuStatus status);
+
     @Query("""
             select s from Spu s
             where s.shop.id = :shopId

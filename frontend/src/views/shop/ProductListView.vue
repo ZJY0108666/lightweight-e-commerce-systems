@@ -10,6 +10,7 @@ import { dietOptions, goalOptions } from '../../utils/food'
 
 const route = useRoute()
 const router = useRouter()
+const shopId = computed(() => String(route.params.shopId ?? ''))
 
 const categories = ref<Category[]>([])
 const products = ref<ProductSummary[]>([])
@@ -69,6 +70,7 @@ onMounted(async () => {
 
 watch(
   () => [
+    route.params.shopId,
     route.query.keyword,
     route.query.categoryId,
     route.query.sort,
@@ -89,7 +91,7 @@ watch(
 async function load() {
   loading.value = true
   try {
-    const result = await fetchProducts({
+    const result = await fetchProducts(shopId.value, {
       keyword: keyword.value || undefined,
       categoryId: categoryId.value,
       sort: sort.value,
@@ -118,7 +120,7 @@ function updateQuery(patch: Record<string, string | undefined>) {
       query[key] = value
     }
   })
-  router.push({ name: 'shop-products', query })
+  router.push({ name: 'shop-products', params: { shopId: shopId.value }, query })
 }
 
 function selectCategory(id?: number) {
