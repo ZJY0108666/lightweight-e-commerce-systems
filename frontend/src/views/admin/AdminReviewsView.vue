@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
+import ReviewImages from '../../components/ReviewImages.vue'
 import { fetchAdminReviews, fetchReports, handleReport, hideReview } from '../../api/review'
 import type { Review, ReviewReport, ReviewReportStatus } from '../../types'
 import { formatDateTime } from '../../utils/format'
@@ -200,6 +201,7 @@ function changeReportPage(next: number) {
                 <div>
                   <strong>{{ row.spuTitle }} · {{ row.skuName }}</strong>
                   <p>{{ row.content }}</p>
+                  <ReviewImages v-if="row.images.length" :images="row.images" />
                   <span>{{ row.reviewerNickname }} · 订单 {{ row.orderNo }}</span>
                 </div>
               </div>

@@ -5,6 +5,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Location, Van } from '@element-plus/icons-vue'
 import AfterSaleApplyDialog from '../../components/AfterSaleApplyDialog.vue'
 import ReviewDialog from '../../components/ReviewDialog.vue'
+import ReviewImages from '../../components/ReviewImages.vue'
 import { fetchAfterSaleByOrder } from '../../api/afterSale'
 import { cancelOrder, confirmOrder, fetchOrder } from '../../api/order'
 import { fetchOrderReviews } from '../../api/review'
@@ -327,6 +328,10 @@ async function confirm() {
                 </el-tag>
               </div>
               <p>{{ reviewFor(item.id)?.content }}</p>
+              <ReviewImages
+                v-if="reviewFor(item.id)?.images?.length"
+                :images="reviewFor(item.id)?.images ?? []"
+              />
               <div v-if="reviewFor(item.id)?.reply" class="own-reply">
                 <strong>商家回复</strong>
                 {{ reviewFor(item.id)?.reply?.content }}

@@ -22,10 +22,17 @@ export async function fetchProductReviews(
 
 export async function submitReview(
   orderNo: string,
-  payload: { orderItemId: number; rating: number; content: string },
+  payload: { orderItemId: number; rating: number; content: string; images?: string[] },
 ): Promise<Review> {
   const response = await http.post<ApiEnvelope<Review>>(`/orders/${orderNo}/reviews`, payload)
   return response.data.data
+}
+
+export async function uploadReviewImage(file: File): Promise<string> {
+  const form = new FormData()
+  form.append('file', file)
+  const response = await http.post<ApiEnvelope<{ url: string }>>('/reviews/images', form)
+  return response.data.data.url
 }
 
 export async function fetchMyReviews(page = 1, size = 10): Promise<PageResult<Review>> {

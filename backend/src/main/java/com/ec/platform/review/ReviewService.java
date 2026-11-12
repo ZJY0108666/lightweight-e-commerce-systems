@@ -3,6 +3,7 @@ package com.ec.platform.review;
 import com.ec.platform.audit.AdminAction;
 import com.ec.platform.audit.OperationLogService;
 import com.ec.platform.auth.EcUserPrincipal;
+import com.ec.platform.catalog.ImageStorageService;
 import com.ec.platform.catalog.Shop;
 import com.ec.platform.catalog.ShopRepository;
 import com.ec.platform.catalog.ShopStatus;
@@ -30,12 +31,17 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 @Service
 @Transactional
@@ -49,6 +55,9 @@ public class ReviewService {
             AfterSaleStatus.REFUNDING
     );
     private static final int REVIEW_WINDOW_DAYS = 30;
+    private static final int MAX_REVIEW_IMAGES = 3;
+    private static final Pattern REVIEW_IMAGE_PATTERN =
+            Pattern.compile("^/uploads/[0-9a-f]{32}\\.(jpg|jpeg|png|webp)$");
 
     private final ReviewRepository reviewRepository;
     private final ReviewReplyRepository reviewReplyRepository;
@@ -59,6 +68,7 @@ public class ReviewService {
     private final OperationLogService operationLogService;
     private final ShopRepository shopRepository;
     private final SpuRepository spuRepository;
+    private final ImageStorageService imageStorageService;
 
     public ReviewService(ReviewRepository reviewRepository,
                          ReviewReplyRepository reviewReplyRepository,
@@ -68,7 +78,8 @@ public class ReviewService {
                          MessageService messageService,
                          OperationLogService operationLogService,
                          ShopRepository shopRepository,
-                         SpuRepository spuRepository) {
+                         SpuRepository spuRepository,
+                         ImageStorageService imageStorageService) {
         this.reviewRepository = reviewRepository;
         this.reviewReplyRepository = reviewReplyRepository;
         this.reviewReportRepository = reviewReportRepository;
@@ -78,6 +89,7 @@ public class ReviewService {
         this.operationLogService = operationLogService;
         this.shopRepository = shopRepository;
         this.spuRepository = spuRepository;
+        this.imageStorageService = imageStorageService;
     }
 
     public ReviewDto submit(String orderNo, SubmitReviewRequest request) {
@@ -115,6 +127,7 @@ public class ReviewService {
         if (content.isEmpty()) {
             throw new BusinessException("评价内容不能为空");
         }
+        List<String> images = normalizeImages(request.images());
 
         Review review = new Review();
         review.setOrderItemId(item.getId());
@@ -130,6 +143,7 @@ public class ReviewService {
         review.setMainImage(item.getMainImage());
         review.setRating(request.rating());
         review.setContent(content);
+        review.setImages(images.isEmpty() ? null : String.join(",", images));
         Review saved = reviewRepository.save(review);
 
         item.setReviewed(true);
@@ -424,6 +438,7 @@ public class ReviewService {
                 maskNickname(review.getUserNickname()),
                 review.getRating(),
                 review.getContent(),
+                splitImages(review.getImages()),
                 review.isHidden(),
                 review.getHiddenReason(),
                 review.getCreatedAt(),
@@ -511,5 +526,40 @@ public class ReviewService {
         }
         String trimmed = nickname.trim();
         return trimmed.substring(0, 1) + "**";
+    }
+
+    public String uploadImage(MultipartFile file) {
+        return imageStorageService.store(file);
+    }
+
+    private List<String> normalizeImages(List<String> images) {
+        if (images == null || images.isEmpty()) {
+            return List.of();
+        }
+        if (images.size() > MAX_REVIEW_IMAGES) {
+            throw new BusinessException("最多上传 3 张图片");
+        }
+        LinkedHashSet<String> unique = new LinkedHashSet<>();
+        for (String image : images) {
+            if (image == null || image.isBlank()) {
+                continue;
+            }
+            String url = image.trim();
+            if (!REVIEW_IMAGE_PATTERN.matcher(url).matches()) {
+                throw new BusinessException("评价图片地址不合法，请重新上传");
+            }
+            unique.add(url);
+        }
+        return new ArrayList<>(unique);
+    }
+
+    private List<String> splitImages(String value) {
+        if (value == null || value.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(image -> !image.isEmpty())
+                .toList();
     }
 }

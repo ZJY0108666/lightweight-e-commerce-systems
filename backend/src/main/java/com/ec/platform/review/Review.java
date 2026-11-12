@@ -62,6 +62,9 @@ public class Review {
     @Column(nullable = false, length = 500)
     private String content;
 
+    @Column(length = 600)
+    private String images;
+
     @Column(nullable = false)
     private boolean hidden = false;
 

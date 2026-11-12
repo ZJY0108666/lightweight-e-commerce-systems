@@ -10,6 +10,7 @@
     "smoke:m1": "node e2e/m1-smoke.mjs",
     "smoke:m2": "node e2e/m2-smoke.mjs",
     "smoke:m3": "node e2e/m3-smoke.mjs",
+    "smoke:m10": "node e2e/m10-smoke.mjs",
     "concurrency": "node e2e/concurrency.mjs",
     "layout:check": "node e2e/layout-check.mjs",
     "audit:buttons": "node e2e/button-audit.mjs",

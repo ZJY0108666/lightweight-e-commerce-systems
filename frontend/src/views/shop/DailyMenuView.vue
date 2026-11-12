@@ -2,8 +2,9 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Clock, Refresh } from '@element-plus/icons-vue'
+import { Clock, Dish, Refresh } from '@element-plus/icons-vue'
 import DailyMenuCard from '../../components/DailyMenuCard.vue'
+import NutritionistDialog from '../../components/NutritionistDialog.vue'
 import SubscribeDialog from '../../components/SubscribeDialog.vue'
 import { fetchDailyMenu } from '../../api/menu'
 import { useAuthStore } from '../../stores/auth'
@@ -19,6 +20,7 @@ const menu = ref<DailyMenu | null>(null)
 const loading = ref(false)
 const now = ref(Date.now())
 const subscribeVisible = ref(false)
+const nutritionVisible = ref(false)
 let timer: number | undefined
 
 const cutoffPassed = computed(() => {
@@ -74,6 +76,19 @@ function openSubscribe() {
   }
   subscribeVisible.value = true
 }
+
+function openNutritionist() {
+  if (!auth.user) {
+    ElMessage.warning('请先登录后再咨询 AI 营养师')
+    router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
+  if (auth.user.role !== 'CONSUMER') {
+    ElMessage.warning('只有消费者可以咨询 AI 营养师')
+    return
+  }
+  nutritionVisible.value = true
+}
 </script>
 
 <template>
@@ -90,16 +105,27 @@ function openSubscribe() {
         <span><el-icon><Clock /></el-icon> 距截单</span>
         <strong :class="{ passed: cutoffPassed }">{{ countdown }}</strong>
         <small>{{ menu?.pickupNote || '下单后到店自提' }}</small>
-        <el-button
-          v-if="menu?.items.length"
-          type="primary"
-          plain
-          size="small"
-          class="subscribe-button"
-          @click="openSubscribe"
-        >
-          订阅午餐
-        </el-button>
+        <div v-if="menu?.items.length" class="hero-actions">
+          <el-button
+            type="primary"
+            plain
+            size="small"
+            class="subscribe-button"
+            @click="openNutritionist"
+          >
+            <el-icon><Dish /></el-icon>
+            AI 营养师
+          </el-button>
+          <el-button
+            type="primary"
+            plain
+            size="small"
+            class="subscribe-button"
+            @click="openSubscribe"
+          >
+            订阅午餐
+          </el-button>
+        </div>
       </div>
     </header>
 
@@ -128,6 +154,7 @@ function openSubscribe() {
     </el-empty>
 
     <SubscribeDialog v-model="subscribeVisible" :items="menu?.items ?? []" @created="load" />
+    <NutritionistDialog v-model="nutritionVisible" :shop-id="shopId" />
   </div>
 </template>
 
@@ -204,8 +231,16 @@ function openSubscribe() {
   color: rgba(246, 241, 230, 0.68);
 }
 
-.subscribe-button {
+.hero-actions {
+  display: flex;
+  gap: 8px;
   margin-top: 8px;
+}
+
+.hero-actions .subscribe-button {
+  flex: 1;
+  margin-top: 0;
+  margin-left: 0;
   color: #f6f1e6;
   border-color: rgba(246, 241, 230, 0.5);
   background: transparent;

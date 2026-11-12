@@ -13,6 +13,7 @@ spring:
       enabled: false
 
 ec:
+  upload-dir: ./target/test-uploads
   order:
     pay-timeout-minutes: 30
     auto-confirm-minutes: 10080

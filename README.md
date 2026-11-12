@@ -6,7 +6,8 @@
 
 - 课程基线：**41 条 FR（39 Must + 2 Should）**、19 个用例、订单 7 状态、售后 8 状态、22 个页面；M9 多商家作为增量扩展，不推翻原基线。
 - 产品化扩展：**M6—M9** 今日菜单、午餐订阅与订阅预留、AI 店长、顾客分层、H5/PWA，以及多店铺/租户隔离；说明见 `docs/m7/course-extension.md` 与 `docs/m9/`。
-- 质量：**70 项后端测试**（64 项基线 + 6 项 M9 多店测试）、15 项前端单测、M1—M3 三套冒烟、36 个布局检查页面/视口、按钮/交互/边界/旅程审计。
+- **M10 增量**：消费者健康档案、AI 营养师（规则推荐 + AI 文案润色）、评价晒图；说明见 `docs/m10/`。
+- 质量：**73 项后端测试**（64 项基线 + 6 项 M9 多店 + 3 项 M10）、15 项前端单测、M1—M3 与 M10 冒烟、36 个布局检查页面/视口、按钮/交互/边界/旅程审计。
 - M9 需求与隔离设计：`docs/m9/README.md`、`docs/m9/01-多商家需求与隔离设计.md`、`docs/m9/02-变更影响与追溯分析.md`、`docs/m9/03-验收与测试矩阵.md`。
 - 按钮白盒测试：`docs/m9/04-按钮白盒测试报告.md`（36 页/307 按钮，含已修复项与非阻断待办）。
 
@@ -17,8 +18,9 @@
 | **代码地图（先看这里）** | [`代码地图.md`](代码地图.md) |
 | 后端代码 | [`backend/`](backend/)（[backend/README.md](backend/README.md)） |
 | 前端代码 | [`frontend/`](frontend/)（[frontend/README.md](frontend/README.md)） |
-| 数据库/迁移 | [`db/schema.sql`](db/schema.sql)、[`db/migration-m9.sql`](db/migration-m9.sql) |
+| 数据库/迁移 | [`db/schema.sql`](db/schema.sql)、[`db/migration-m9.sql`](db/migration-m9.sql)、[`db/migration-m10.sql`](db/migration-m10.sql) |
 | M9 需求/验收/白盒 | [`docs/m9/`](docs/m9/) |
+| M10 健康档案 / AI 营养师 / 评价晒图 | [`docs/m10/`](docs/m10/) |
 | 一键启动 | [`start.bat`](start.bat) |
 
 ## 产品预览
@@ -65,6 +67,20 @@
 - **数据库**：已有 M8 MySQL 库执行 `db/migration-m9.sql`；H2 开发库建议重置后重新播种。M9 迁移已在临时 MySQL 库和本机 `ec_platform`（迁移前已备份）验证通过。完整规则见 `docs/m9/`。
 - **发版状态**：M9 本地交付物已构建并实测：`Desktop/电商系统_Gitee下载版_M9.0.zip`（95MB，内置裁剪 JRE）、源码包 23MB、截图包 1.5MB；尚未上传 Gitee 发行版。M8 的 Gitee 运行包仍保留。
 
+## M10 增量：健康档案、AI 营养师与评价晒图
+
+| 健康档案 | AI 营养师 |
+| --- | --- |
+| ![健康档案](docs/m10/m10-health-profile.png) | ![AI 营养师](docs/m10/m10-nutritionist.png) |
+| 订单评价晒图 | 商品详情买家秀 |
+| ![订单评价](docs/m10/m10-order-review.png) | ![商品买家秀](docs/m10/m10-product-review.png) |
+
+- **健康档案**：身高、体重、目标、过敏原、饮食偏好；自动计算 BMI 与每日/午餐热量、蛋白目标。
+- **AI 营养师**：从当日菜单中按目标排序、严格避开过敏原、控制午餐热量，给出 1—3 个菜品和推荐理由；支持追问，可一键加购。默认规则推荐，配置 `EC_AI_*` 后由模型在给定菜单范围内润色。
+- **评价晒图**：每笔评价最多 3 张实拍（≤2MB/张），商品详情、订单详情、我的评价、商家与管理员评价五处展示。
+- **数据库**：已有 MySQL 库执行 `db/migration-m10.sql`（新增 `health_profiles` 表与 `reviews.images` 列），再启动后端。
+- **验证**：新增 `M10NutritionReviewIntegrationTest`（3 项）与 `npm run smoke:m10` 浏览器冒烟；健康档案、过敏原过滤、晒图三端展示均实测通过。
+
 ## 下载即用（M9 本地包）
 
 M9 本地交付物（2026-11-04 构建，尚未上传 Gitee 发行版）：
@@ -88,9 +104,9 @@ M9 本地交付物（2026-11-04 构建，尚未上传 Gitee 发行版）：
 
 | 项目 | 结果 |
 | --- | --- |
-| 后端测试 | 70 项全部通过（64 项基线 + 6 项 M9 多店隔离） |
+| 后端测试 | 73 项全部通过（64 项基线 + 6 项 M9 多店隔离 + 3 项 M10） |
 | 前端单测 | 15 项全部通过（Vitest） |
-| 冒烟 | `smoke:m1` / `m2` / `m3` 共 21 个检查点 |
+| 冒烟 | `smoke:m1` / `m2` / `m3` 共 21 个检查点；`smoke:m10` 覆盖健康档案、营养师、晒图 |
 | 布局 | 16 个条目 / 36 个视口运行，0 横向溢出、0 控制台错误 |
 | 审计 | 按钮 34 页、交互 65 项、边界 10 项、旅程 9 项通过 |
 | 数据库 | MySQL M8→M9 迁移 + `ddl-auto=validate` 实测通过 |

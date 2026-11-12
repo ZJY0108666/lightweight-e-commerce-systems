@@ -18,6 +18,9 @@ import java.util.Map;
 @Service
 public class AiTextService {
 
+    private static final String MERCHANT_SYSTEM_PROMPT =
+            "你是一家轻食小店的经营助手。请用简洁、具体、可执行的中文回答，不编造数据。";
+
     private final ObjectMapper objectMapper;
     private final boolean enabled;
     private final String apiKey;
@@ -45,6 +48,10 @@ public class AiTextService {
     }
 
     public AiTextResult generate(String prompt, String fallback) {
+        return generate(MERCHANT_SYSTEM_PROMPT, prompt, fallback);
+    }
+
+    public AiTextResult generate(String systemPrompt, String prompt, String fallback) {
         if (!available()) {
             return new AiTextResult(fallback, false);
         }
@@ -54,8 +61,7 @@ public class AiTextService {
                     "temperature", 0.4,
                     "max_tokens", 600,
                     "messages", List.of(
-                            Map.of("role", "system", "content",
-                                    "你是一家轻食小店的经营助手。请用简洁、具体、可执行的中文回答，不编造数据。"),
+                            Map.of("role", "system", "content", systemPrompt),
                             Map.of("role", "user", "content", prompt)
                     )
             );

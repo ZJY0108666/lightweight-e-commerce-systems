@@ -110,6 +110,23 @@ CREATE TABLE `favorites` (
   CONSTRAINT `FK1ke12rkgrv2676cvrkfaq1ylc` FOREIGN KEY (`spu_id`) REFERENCES `spus` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `health_profiles`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `health_profiles` (
+  `height_cm` int NOT NULL,
+  `weight_kg` double NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  `allergens` varchar(200) DEFAULT NULL,
+  `diet_tags` varchar(200) DEFAULT NULL,
+  `goal` enum('BALANCED','FAT_LOSS','MUSCLE_GAIN') NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_health_profiles_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `messages`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -263,6 +280,7 @@ CREATE TABLE `reviews` (
   `spu_title` varchar(100) NOT NULL,
   `hidden_reason` varchar(300) DEFAULT NULL,
   `main_image` varchar(300) DEFAULT NULL,
+  `images` varchar(600) DEFAULT NULL,
   `content` varchar(500) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_reviews_order_item` (`order_item_id`),

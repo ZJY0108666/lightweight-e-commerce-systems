@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
+import ReviewImages from '../../components/ReviewImages.vue'
 import { fetchMerchantReviews, replyReview } from '../../api/review'
 import type { Review } from '../../types'
 import { formatDateTime } from '../../utils/format'
@@ -154,6 +155,7 @@ async function submitReply() {
             <span class="rating-text">{{ review.rating }} 星</span>
           </div>
           <p class="review-content">{{ review.content }}</p>
+          <ReviewImages v-if="review.images.length" :images="review.images" />
 
           <div v-if="review.reply" class="reply-box">
             <span class="reply-label">本店回复</span>

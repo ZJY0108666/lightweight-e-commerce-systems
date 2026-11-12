@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ShoppingCart, Star, StarFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import ReviewImages from '../../components/ReviewImages.vue'
 import { fetchProduct } from '../../api/catalog'
 import { addCart } from '../../api/cart'
 import { addFavorite, fetchFavorites, removeFavorite } from '../../api/favorite'
@@ -350,6 +351,7 @@ function changeQuantity(value: number | undefined) {
                 <span class="review-time">{{ formatDateTime(review.createdAt) }}</span>
               </header>
               <p class="review-content">{{ review.content }}</p>
+              <ReviewImages v-if="review.images.length" :images="review.images" />
               <div v-if="review.reply" class="reply-box">
                 <span class="reply-label">商家回复</span>
                 <p>{{ review.reply.content }}</p>

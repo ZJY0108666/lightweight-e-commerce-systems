@@ -5,8 +5,10 @@ import com.ec.platform.common.PageResult;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
@@ -61,5 +63,11 @@ public class ReviewController {
     public ApiResponse<ReviewDto> report(@PathVariable Long reviewId,
                                          @Valid @RequestBody ReportReviewRequest request) {
         return ApiResponse.ok(reviewService.report(reviewId, request));
+    }
+
+    @PostMapping("/reviews/images")
+    @PreAuthorize("hasRole('CONSUMER')")
+    public ApiResponse<Map<String, String>> uploadImage(@RequestParam("file") MultipartFile file) {
+        return ApiResponse.ok(Map.of("url", reviewService.uploadImage(file)));
     }
 }

@@ -280,6 +280,7 @@ export interface Review {
   reviewerNickname: string
   rating: number
   content: string
+  images: string[]
   hidden: boolean
   hiddenReason: string | null
   createdAt: string
@@ -757,6 +758,60 @@ export interface AiPoster {
   lines: string[]
   copyText: string
   aiPolished: boolean
+}
+
+export type HealthGoal = 'FAT_LOSS' | 'BALANCED' | 'MUSCLE_GAIN'
+
+export interface HealthProfile {
+  configured: boolean
+  heightCm: number | null
+  weightKg: number | null
+  goal: HealthGoal | null
+  goalLabel: string | null
+  allergens: string[]
+  dietTags: string[]
+  bmi: number | null
+  bmiLabel: string | null
+  dailyCalorieTarget: number | null
+  mealCalorieTarget: number | null
+  dailyProteinTargetGrams: number | null
+  mealProteinTargetGrams: number | null
+  updatedAt: string | null
+}
+
+export interface SaveHealthProfilePayload {
+  heightCm: number
+  weightKg: number
+  goal: HealthGoal
+  allergens: string[]
+  dietTags: string[]
+}
+
+export interface NutritionSuggestionItem {
+  spuId: number
+  title: string
+  mainImage: string
+  priceCents: number
+  defaultSkuId: number | null
+  calories: number
+  proteinGrams: number
+  reason: string
+  remaining: number
+}
+
+export interface NutritionistRecommendation {
+  profileConfigured: boolean
+  healthSummary: string
+  menuDate: string
+  menuPublished: boolean
+  mealCalorieTarget: number
+  mealProteinTargetGrams: number
+  items: NutritionSuggestionItem[]
+  totalCalories: number
+  totalProteinGrams: number
+  summary: string
+  aiGenerated: boolean
+  disclaimer: string
 }
 
 export interface LoginAudit {

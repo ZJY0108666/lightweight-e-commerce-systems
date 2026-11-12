@@ -1,6 +1,7 @@
 package com.ec.platform.review;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record ReviewDto(
         Long id,
@@ -13,6 +14,7 @@ public record ReviewDto(
         String reviewerNickname,
         int rating,
         String content,
+        List<String> images,
         boolean hidden,
         String hiddenReason,
         LocalDateTime createdAt,
