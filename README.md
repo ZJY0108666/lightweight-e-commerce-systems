@@ -1,4 +1,4 @@
-# 轻量级电商系统（M9 多商家）
+# 轻量级电商系统（M10.1 多商家 + 健康增量）
 
 多商家轻食电商平台：消费者、商家、管理员三角色，覆盖多店铺浏览、购物车按店分组、一单一店结算、模拟支付、发货、收货、三种售后、评价、回复、举报与平台治理。商家后台按登录态店铺严格隔离。
 
@@ -65,7 +65,7 @@
 - **今日菜单/订阅**：`daily_menus` 按 `(shop_id, menu_date)` 唯一；订阅预留显式按店汇总；公开评价按店铺维度访问。
 - **兼容**：旧单店公开 GET API/URL 指向默认营业中店铺；管理员创建商家接口是有意破坏性变更（必须带 `shopId`）。
 - **数据库**：已有 M8 MySQL 库执行 `db/migration-m9.sql`；H2 开发库建议重置后重新播种。M9 迁移已在临时 MySQL 库和本机 `ec_platform`（迁移前已备份）验证通过。完整规则见 `docs/m9/`。
-- **发版状态**：M9 本地交付物已构建并实测：`Desktop/电商系统_Gitee下载版_M9.0.zip`（95MB，内置裁剪 JRE）、源码包 23MB、截图包 1.5MB；尚未上传 Gitee 发行版。M8 的 Gitee 运行包仍保留。
+- **发版状态**：M10.1 已发布到个人 Gitee 发行版 `m10.1`（运行包、源码包、截图包、SHA256）；运行包启动脚本改为轮询 `/api/health` 就绪后再打开浏览器，修复首次启动打开空白页的问题。组仓库 `zhashutiaoya/99996666` 同步 M10.1 源码与发行物，运行包不入 git。
 
 ## M10 增量：健康档案、AI 营养师与评价晒图
 
@@ -81,17 +81,15 @@
 - **数据库**：已有 MySQL 库执行 `db/migration-m10.sql`（新增 `health_profiles` 表与 `reviews.images` 列），再启动后端。
 - **验证**：新增 `M10NutritionReviewIntegrationTest`（3 项）与 `npm run smoke:m10` 浏览器冒烟；健康档案、过敏原过滤、晒图三端展示均实测通过。
 
-## 下载即用（M9 本地包）
+## 下载即用（M10.1 发行版）
 
-M9 本地交付物（2026-11-04 构建，尚未上传 Gitee 发行版）：
-
-1. 解压 `Desktop/电商系统_Gitee下载版_M9.0.zip`（95MB，内置裁剪 JRE，无需安装 Java/MySQL/Node）
-2. 双击 `启动演示.bat`，浏览器访问 <http://127.0.0.1:8090/>
-3. 源码包：`Desktop/轻量级电商系统_M9.0_源码_20261104.zip`（23MB）；截图包：`Desktop/电商系统_M9.0_截图.zip`（1.5MB）
+1. 从 Gitee 发行版 `m10.1` 下载 `ec-platform_M10.1_gitee-download.zip`（约 93MB，内置裁剪 JRE，无需安装 Java/MySQL/Node）
+2. 解压后双击 `启动演示.bat`；脚本会等 `/api/health` 就绪后再自动打开浏览器，也可以手动访问 <http://127.0.0.1:8090/>
+3. 源码包 `ec-platform_M10.1_source.zip`；截图包 `ec-platform_M10.1_screenshots.zip`；SHA256 见发行版附件与 `发行版/M10.1/SHA256SUMS.txt`
 
 演示账号：`consumer / Consumer@123`、`merchant / Merchant@123`（轻食小铺）、`merchant2 / Merchant@123`（暖谷食堂）、`admin / Admin@123`。
 
-> M8 的历史 Gitee 发行版 `v1.2.0.product-mvp` 仍保留，可回退使用。M9 本地包是两店种子；每个人在本机运行一份，数据互不相通。
+> 运行包为两店 + M10 健康增量种子；首次启动约 5—15 秒。每个人在本机运行一份，数据互不相通。M9.1 及更早发行版仍在 Gitee Releases 保留。
 
 ## 技术栈
 
@@ -111,7 +109,7 @@ M9 本地交付物（2026-11-04 构建，尚未上传 Gitee 发行版）：
 | 审计 | 按钮 34 页、交互 65 项、边界 10 项、旅程 9 项通过 |
 | 数据库 | MySQL M8→M9 迁移 + `ddl-auto=validate` 实测通过 |
 | PWA | Service Worker active，离线应用壳可打开 |
-| 运行包 | M9 本地包 8090 解压启动、两家店/API 实测通过 |
+| 运行包 | M10.1 8090 打包态：M10 冒烟 + M1—M3 回归、两家店隔离、晒图/营养师实测通过 |
 
 ## 目录
 
