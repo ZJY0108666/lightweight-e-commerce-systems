@@ -161,10 +161,18 @@ export interface OrderItem {
   reviewed: boolean
 }
 
+export type FulfillmentType = 'DELIVERY' | 'PICKUP'
+
 export interface Order {
   orderNo: string
   status: OrderStatus
   statusLabel: string
+  fulfillmentType: FulfillmentType
+  fulfillmentLabel: string
+  pickupSlot: string | null
+  pickupDate: string | null
+  pickupCode: string | null
+  pickedUpAt: string | null
   totalCents: number
   receiver: string
   phone: string
@@ -186,6 +194,8 @@ export interface Order {
 
 export interface CreateOrderPayload {
   addressId: number
+  fulfillmentType?: FulfillmentType
+  pickupSlot?: string
   items: Array<{ skuId: number; quantity: number }>
   clientRequestId: string
 }
@@ -644,6 +654,88 @@ export interface MerchantDailyMenu {
   candidates: DailyMenuCandidate[]
 }
 
+export interface PrepSlot {
+  slot: string
+  portions: number
+}
+
+export interface MerchantPrepItem {
+  spuId: number
+  title: string
+  mainImage: string
+  onMenu: boolean
+  quota: number | null
+  soldCount: number
+  subscriptionPortions: number
+  totalPortions: number
+  slots: PrepSlot[]
+  recipeCount: number
+}
+
+export interface PurchaseLine {
+  name: string
+  unit: string
+  quantity: number
+}
+
+export interface MissingRecipe {
+  spuId: number
+  title: string
+  totalPortions: number
+}
+
+export interface PrepSnapshotItem {
+  spuId: number
+  title: string
+  mainImage: string
+  onMenu: boolean
+  soldCount: number
+  subscriptionPortions: number
+  totalPortions: number
+  slotsText: string | null
+}
+
+export interface PrepSnapshot {
+  id: number
+  lockedAt: string
+  lockedByName: string | null
+  cutoffAt: string | null
+  subscriptionPortions: number
+  soldCount: number
+  totalPortions: number
+  purchaseNote: string | null
+  items: PrepSnapshotItem[]
+  purchaseLines: PurchaseLine[]
+}
+
+export interface MerchantPrepSummary {
+  date: string
+  shopName: string
+  generatedAt: string
+  published: boolean
+  cutoffAt: string | null
+  cutoffPassed: boolean
+  subscriptionPortions: number
+  soldCount: number
+  totalPortions: number
+  slots: PrepSlot[]
+  items: MerchantPrepItem[]
+  suggestedPurchaseLines: PurchaseLine[]
+  purchaseLines: PurchaseLine[]
+  purchaseCustomized: boolean
+  purchaseNote: string | null
+  lockedSnapshot: PrepSnapshot | null
+  missingRecipes: MissingRecipe[]
+}
+
+export interface Ingredient {
+  id: number
+  name: string
+  quantityPerPortion: number
+  unit: string
+  sortOrder: number
+}
+
 export type SubscriptionStatus = 'ACTIVE' | 'PAUSED' | 'CANCELLED'
 
 export interface Subscription {
@@ -760,7 +852,7 @@ export interface AiPoster {
   aiPolished: boolean
 }
 
-export type HealthGoal = 'FAT_LOSS' | 'BALANCED' | 'MUSCLE_GAIN'
+export type HealthGoal = 'FAT_LOSS' | 'BALANCED' | 'MUSCLE_GAIN' | 'SUGAR_CONTROL'
 
 export interface HealthProfile {
   configured: boolean
@@ -785,6 +877,118 @@ export interface SaveHealthProfilePayload {
   goal: HealthGoal
   allergens: string[]
   dietTags: string[]
+}
+
+export interface NutritionPlanDish {
+  spuId: number
+  title: string
+  subtitle: string | null
+  mainImage: string
+  priceCents: number
+  calories: number
+  proteinGrams: number
+  carbsGrams: number
+  fatGrams: number
+  dietTags: string | null
+  goalTags: string | null
+  allergens: string[]
+  reason: string
+}
+
+export interface NutritionPlanDay {
+  date: string
+  weekday: string
+  menuPublished: boolean
+  selected: NutritionPlanDish | null
+  alternatives: NutritionPlanDish[]
+  note: string | null
+}
+
+export interface NutritionPlan {
+  shopId: number
+  shopName: string
+  startDate: string
+  endDate: string
+  goal: HealthGoal
+  goalLabel: string
+  profileConfigured: boolean
+  dailyCalorieTarget: number
+  mealCalorieTarget: number
+  dailyProteinTargetGrams: number
+  mealProteinTargetGrams: number
+  mealCarbsTargetGrams: number
+  allergens: string[]
+  dietTags: string[]
+  days: NutritionPlanDay[]
+  note: string
+}
+
+export interface PlanSubscribeDay {
+  date: string
+  spuId: number
+}
+
+export interface PlanSubscribeResult {
+  subscriptions: Subscription[]
+  summary: string
+  totalPortions: number
+}
+
+export type PickupStatus = 'READY' | 'PICKED_UP'
+
+export interface Pickup {
+  id: number
+  code: string
+  pickupDate: string
+  pickupSlot: string
+  spuId: number | null
+  spuTitle: string
+  quantity: number
+  status: PickupStatus
+  statusLabel: string
+  source: 'SUBSCRIPTION' | 'ORDER'
+  sourceLabel: string
+  reference: string
+  shopId: number
+  shopName: string | null
+  pickedUpAt: string | null
+}
+
+export interface MerchantPickup {
+  id: number
+  code: string
+  pickupDate: string
+  pickupSlot: string
+  spuId: number | null
+  spuTitle: string
+  quantity: number
+  status: PickupStatus
+  statusLabel: string
+  source: 'SUBSCRIPTION' | 'ORDER'
+  sourceLabel: string
+  reference: string
+  userNickname: string
+  userPhone: string | null
+  pickedUpAt: string | null
+  pickedUpByName: string | null
+}
+
+export interface PickupSlotInfo {
+  slot: string
+  capacity: number
+  booked: number
+  remaining: number
+}
+
+export interface MerchantPickupList {
+  date: string
+  slots: PickupSlotInfo[]
+  pickups: MerchantPickup[]
+  totalPickups: number
+  pendingPickups: number
+  pickedPickups: number
+  totalPortions: number
+  pickedPortions: number
 }
 
 export interface NutritionSuggestionItem {

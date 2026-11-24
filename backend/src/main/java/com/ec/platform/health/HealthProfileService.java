@@ -55,8 +55,7 @@ public class HealthProfileService {
 
         double bmi = weight / Math.pow(height / 100.0, 2);
         double roundedBmi = BigDecimal.valueOf(bmi).setScale(1, RoundingMode.HALF_UP).doubleValue();
-        int dailyCalories = roundToTen(weight * calorieFactor(goal));
-        int dailyProtein = (int) Math.round(weight * proteinFactor(goal));
+        Targets targets = targetsFor(goal, weight);
         return new HealthProfileDto(
                 true,
                 height,
@@ -67,19 +66,29 @@ public class HealthProfileService {
                 splitTags(profile.getDietTags()),
                 roundedBmi,
                 bmiLabel(roundedBmi),
-                dailyCalories,
-                roundToTen(dailyCalories * MEAL_RATIO),
-                dailyProtein,
-                (int) Math.round(dailyProtein * MEAL_RATIO),
+                targets.dailyCalories(),
+                targets.mealCalories(),
+                targets.dailyProtein(),
+                targets.mealProtein(),
                 profile.getUpdatedAt()
         );
+    }
+
+    public Targets targetsFor(HealthGoal goal, double weightKg) {
+        int dailyCalories = roundToTen(weightKg * calorieFactor(goal));
+        int dailyProtein = (int) Math.round(weightKg * proteinFactor(goal));
+        return new Targets(dailyCalories, roundToTen(dailyCalories * MEAL_RATIO), dailyProtein,
+                (int) Math.round(dailyProtein * MEAL_RATIO));
+    }
+
+    public record Targets(int dailyCalories, int mealCalories, int dailyProtein, int mealProtein) {
     }
 
     private HealthGoal parseGoal(String raw) {
         try {
             return HealthGoal.valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException | NullPointerException ex) {
-            throw new BusinessException("健康目标只能是 FAT_LOSS、BALANCED 或 MUSCLE_GAIN");
+            throw new BusinessException("健康目标只能是 FAT_LOSS、BALANCED、MUSCLE_GAIN 或 SUGAR_CONTROL");
         }
     }
 
@@ -122,6 +131,7 @@ public class HealthProfileService {
             case FAT_LOSS -> 25;
             case BALANCED -> 30;
             case MUSCLE_GAIN -> 35;
+            case SUGAR_CONTROL -> 27;
         };
     }
 
@@ -130,6 +140,7 @@ public class HealthProfileService {
             case FAT_LOSS -> 1.6;
             case BALANCED -> 1.2;
             case MUSCLE_GAIN -> 1.8;
+            case SUGAR_CONTROL -> 1.4;
         };
     }
 

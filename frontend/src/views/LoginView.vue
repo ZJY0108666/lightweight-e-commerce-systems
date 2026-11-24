@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Lock, User } from '@element-plus/icons-vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { ArrowRight } from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
 import { passwordError } from '../utils/password'
 
@@ -84,44 +84,77 @@ async function handleRegister() {
     registering.value = false
   }
 }
-
-function goShop() {
-  router.push('/shops')
-}
 </script>
 
 <template>
   <div class="login-page">
-    <section class="brand-panel">
-      <div class="brand-top">
-        <div class="brand-mark">轻食商城</div>
-        <p class="brand-kicker">LIGHTWEIGHT COMMERCE</p>
-      </div>
+    <a class="skip-link" href="#login-form">跳到登录表单</a>
 
-      <div class="brand-copy">
-        <h1>一套能讲清楚的<br />电商闭环。</h1>
-        <p>
-          消费者、商家、管理员三角色；7 个订单状态、8 个售后状态；
-          从下单到评价，每一步都能追踪。
-        </p>
-        <ul class="brand-points">
-          <li>多商家店铺，租户数据隔离</li>
-          <li>三种售后：仅退款 / 退货退款 / 换货</li>
-          <li>订单、售后与评价全链路可追踪</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="login-panel">
-      <div class="login-card">
-        <div class="login-heading">
-          <p class="eyebrow">SIGN IN</p>
-          <h2>登录工作台</h2>
-          <p class="login-subtitle">请输入账号密码，进入对应角色端。</p>
+    <main class="brand-stage">
+      <header class="brand-lockup">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M6 21h28c0 7.73-6.27 14-14 14S6 28.73 6 21Z" fill="#1f6f5c" />
+          <path d="M20 20C21.5 12.5 27 7 34 7c0 7-5.5 13-14 13Z" fill="#c97a43" />
+        </svg>
+        <div class="brand-name">
+          <strong>轻食商城</strong>
+          <span>QINGSHI MARKET</span>
         </div>
+      </header>
 
-        <form class="login-form" @submit.prevent="handleLogin">
-          <div class="field">
+      <section class="stage-copy">
+        <p class="stage-kicker">每日现做 · 限量供应</p>
+        <h1>
+          把认真吃饭，<br />
+          <span class="accent">变成一件轻松的事。</span>
+        </h1>
+        <p class="lede">
+          今日菜单每天现做、售完即止；也可以提前订阅一周午餐，到店顺路自提。
+          吃得认真，不必费力。
+        </p>
+      </section>
+
+      <div class="collage">
+        <figure class="dish dish-main">
+          <img src="/products/quinoa-bowl.svg" alt="香煎鸡胸藜麦碗" />
+        </figure>
+        <figure class="dish dish-side">
+          <img src="/products/shrimp-salad.svg" alt="鲜虾时蔬沙拉" />
+        </figure>
+        <figure class="dish dish-drink">
+          <img src="/products/jasmine-tea.svg" alt="冷萃茉莉茶" />
+        </figure>
+        <div class="collage-note">
+          <strong>每日现做</strong>
+          <span>售完即止</span>
+        </div>
+      </div>
+
+      <footer class="stage-points">
+        <div>
+          <strong>今日菜单</strong>
+          <span>现做限量，售完即止</span>
+        </div>
+        <div>
+          <strong>午餐订阅</strong>
+          <span>按周预订，到店自提</span>
+        </div>
+        <div>
+          <strong>营养档案</strong>
+          <span>热量蛋白质，一目了然</span>
+        </div>
+      </footer>
+    </main>
+
+    <aside class="auth-panel">
+      <div class="auth-inner">
+        <header class="auth-head">
+          <h2>欢迎回来</h2>
+          <p>登录你的账户，继续今天的一餐。</p>
+        </header>
+
+        <form id="login-form" class="auth-form" @submit.prevent="handleLogin">
+          <label class="field">
             <span class="field-label">用户名</span>
             <el-input
               v-model="form.username"
@@ -129,14 +162,10 @@ function goShop() {
               placeholder="请输入用户名"
               autocomplete="username"
               clearable
-            >
-              <template #prefix>
-                <el-icon><User /></el-icon>
-              </template>
-            </el-input>
-          </div>
+            />
+          </label>
 
-          <div class="field">
+          <label class="field">
             <span class="field-label">密码</span>
             <el-input
               v-model="form.password"
@@ -145,14 +174,13 @@ function goShop() {
               placeholder="请输入密码"
               autocomplete="current-password"
               show-password
-            >
-              <template #prefix>
-                <el-icon><Lock /></el-icon>
-              </template>
-            </el-input>
-          </div>
+            />
+          </label>
 
-          <p v-if="error" class="form-error">{{ error }}</p>
+          <p v-if="error" class="form-error" role="alert">
+            <span class="error-dot" aria-hidden="true">!</span>
+            {{ error }}
+          </p>
 
           <el-button
             type="primary"
@@ -161,47 +189,64 @@ function goShop() {
             :loading="auth.loading"
             class="submit-button"
           >
-            进入系统
+            登录
             <el-icon class="submit-icon"><ArrowRight /></el-icon>
           </el-button>
         </form>
 
-        <div class="login-links">
-          <button type="button" class="text-button" @click="openRegister">注册消费者账号</button>
-          <span class="link-sep">·</span>
-          <button type="button" class="text-button" @click="goShop">游客先逛逛</button>
+        <div class="auth-links">
+          <p class="register-line">
+            还没有账号？
+            <button type="button" class="text-button" @click="openRegister">创建一个</button>
+          </p>
+          <RouterLink to="/shops" class="guest-link">
+            先逛逛，今天吃什么
+            <el-icon><ArrowRight /></el-icon>
+          </RouterLink>
         </div>
 
+        <p class="auth-note">商家与管理员使用同一入口登录。</p>
       </div>
-    </section>
+    </aside>
 
-    <el-dialog v-model="registerVisible" title="注册消费者账号" width="440px" destroy-on-close>
+    <el-dialog
+      v-model="registerVisible"
+      class="register-dialog"
+      modal-class="register-modal"
+      title="创建账号"
+      width="440px"
+      destroy-on-close
+    >
+      <p class="dialog-intro">注册后即可下单、订阅与评价。</p>
       <form class="register-form" @submit.prevent="handleRegister">
-        <div class="field">
+        <label class="field">
           <span class="field-label">用户名</span>
           <el-input v-model="registerForm.username" size="large" placeholder="4—20 位字母、数字或下划线" maxlength="20" />
-        </div>
-        <div class="field">
+        </label>
+        <label class="field">
           <span class="field-label">昵称</span>
           <el-input v-model="registerForm.nickname" size="large" placeholder="展示用昵称" maxlength="30" />
-        </div>
-        <div class="field">
-          <span class="field-label">手机号（可选）</span>
+        </label>
+        <label class="field">
+          <span class="field-label">手机号（选填）</span>
           <el-input v-model="registerForm.phone" size="large" placeholder="用于个人中心展示，可留空" maxlength="20" />
-        </div>
-        <div class="field">
+        </label>
+        <label class="field">
           <span class="field-label">密码</span>
           <el-input v-model="registerForm.password" type="password" size="large" show-password placeholder="8—30 位，含字母和数字" />
-        </div>
-        <div class="field">
+        </label>
+        <label class="field">
           <span class="field-label">确认密码</span>
           <el-input v-model="registerForm.confirm" type="password" size="large" show-password placeholder="再次输入密码" />
-        </div>
-        <p v-if="registerError" class="form-error">{{ registerError }}</p>
+        </label>
+        <p v-if="registerError" class="form-error" role="alert">
+          <span class="error-dot" aria-hidden="true">!</span>
+          {{ registerError }}
+        </p>
       </form>
       <template #footer>
         <el-button @click="registerVisible = false">取消</el-button>
-        <el-button type="primary" :loading="registering" @click="handleRegister">注册并登录</el-button>
+        <el-button type="primary" :loading="registering" @click="handleRegister">创建并登录</el-button>
       </template>
     </el-dialog>
   </div>
@@ -210,150 +255,271 @@ function goShop() {
 <style scoped>
 .login-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(440px, 0.92fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(420px, 0.88fr);
   background: var(--paper);
+  color: var(--ink);
 }
 
-.brand-panel {
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: #fbf9f2;
+  background: var(--brand-deep);
+  border-radius: 8px;
+  transform: translateY(-160%);
+  transition: transform 0.2s ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* ---------- 品牌侧 ---------- */
+
+.brand-stage {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 56px 64px;
-  color: #f6f1e6;
-  background:
-    radial-gradient(circle at 82% 18%, rgba(229, 154, 92, 0.34), transparent 34%),
-    radial-gradient(circle at 18% 76%, rgba(115, 173, 145, 0.28), transparent 40%),
-    linear-gradient(145deg, #133f35 0%, #1b5748 58%, #164537 100%);
+  padding: clamp(28px, 4vw, 52px) clamp(28px, 5vw, 76px) 28px;
   overflow: hidden;
+  isolation: isolate;
 }
 
-.brand-panel::after {
+.brand-stage::before {
   content: '';
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 46px 46px;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent 88%);
+  z-index: -1;
   pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
 }
 
-.brand-top,
-.brand-copy {
+.brand-lockup,
+.stage-copy,
+.collage,
+.stage-points {
   position: relative;
   z-index: 1;
 }
 
-.brand-mark {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.brand-kicker {
-  margin: 8px 0 0;
-  font-size: 11px;
-  letter-spacing: 0.28em;
-  color: rgba(246, 241, 230, 0.62);
-}
-
-.brand-copy {
-  max-width: 560px;
-  margin: 72px 0;
-}
-
-.eyebrow {
-  margin: 0 0 14px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: var(--accent);
-}
-
-.brand-panel .eyebrow {
-  color: #e8b27a;
-}
-
-.brand-copy h1 {
-  margin: 0;
-  font-size: clamp(42px, 5.4vw, 72px);
-  line-height: 1.06;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-}
-
-.brand-copy > p:not(.eyebrow) {
-  max-width: 470px;
-  margin: 28px 0 0;
-  font-size: 15px;
-  line-height: 1.9;
-  color: rgba(246, 241, 230, 0.72);
-}
-
-.brand-points {
-  display: grid;
-  gap: 12px;
-  margin: 32px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.brand-points li {
-  position: relative;
-  padding-left: 22px;
-  font-size: 14px;
-  color: rgba(246, 241, 230, 0.82);
-}
-
-.brand-points li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 7px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #e8b27a;
-  box-shadow: 0 0 0 4px rgba(232, 178, 122, 0.12);
-}
-
-.login-panel {
+.brand-lockup {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 40px;
+  gap: 12px;
+  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.login-card {
-  width: min(100%, 440px);
-  padding: 40px;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  box-shadow: 0 24px 70px rgba(31, 55, 47, 0.1);
-  backdrop-filter: blur(14px);
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
 }
 
-.login-heading h2 {
-  margin: 0;
-  font-size: 30px;
-  letter-spacing: -0.02em;
-  color: var(--ink);
+.brand-name {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
-.login-subtitle {
-  margin: 10px 0 0;
-  font-size: 14px;
+.brand-name strong {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.brand-name span {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.26em;
   color: var(--muted);
 }
 
-.login-form {
+.stage-copy {
+  max-width: 640px;
+  margin-top: clamp(32px, 8vh, 96px);
+  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.stage-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--brand);
+}
+
+.stage-kicker::before {
+  content: '';
+  width: 30px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+h1 {
+  margin: 20px 0 0;
+  font-size: clamp(38px, 4.2vw, 62px);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+h1 .accent {
+  color: var(--accent);
+}
+
+.lede {
+  max-width: 500px;
+  margin: 22px 0 0;
+  font-size: 15px;
+  line-height: 1.9;
+  color: #5f6d66;
+}
+
+/* ---------- 食物拼贴 ---------- */
+
+.collage {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 640px;
+  margin-top: clamp(28px, 5vh, 64px);
+  padding-top: 18px;
+  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.dish {
+  margin: 0;
+  overflow: hidden;
+  background: #fffdf7;
+  border: 1px solid rgba(31, 55, 47, 0.12);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(31, 55, 47, 0.12);
+}
+
+.dish img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dish-main {
+  width: 46%;
+  aspect-ratio: 4 / 3;
+  transform: rotate(-2deg);
+}
+
+.dish-side {
+  width: 32%;
+  aspect-ratio: 4 / 3;
+  transform: rotate(2.5deg) translateY(14px);
+}
+
+.dish-drink {
+  width: 22%;
+  aspect-ratio: 4 / 3;
+  transform: rotate(-1.5deg) translateY(-6px);
+}
+
+.collage-note {
+  position: absolute;
+  top: -6px;
+  right: 0;
+  display: grid;
+  gap: 1px;
+  padding: 9px 14px;
+  background: #fffdf7;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(31, 55, 47, 0.1);
+  transform: rotate(3deg);
+  animation: drift 6s ease-in-out infinite;
+}
+
+.collage-note strong {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.collage-note span {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+/* ---------- 底部能力点 ---------- */
+
+.stage-points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  max-width: 640px;
+  margin-top: auto;
+  padding-top: 22px;
+  border-top: 1px solid rgba(31, 55, 47, 0.12);
+  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+.stage-points strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.stage-points span {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #5f6d66;
+}
+
+/* ---------- 登录侧 ---------- */
+
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px clamp(28px, 4.5vw, 72px);
+  background: #fbf9f2;
+  border-left: 1px solid #e8e1d2;
+}
+
+.auth-inner {
+  width: min(100%, 380px);
+  margin: 0 auto;
+  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.auth-head h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.auth-head p {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: #5f6d66;
+}
+
+.auth-form {
   display: grid;
   gap: 18px;
-  margin-top: 30px;
+  margin-top: 34px;
 }
 
 .field {
@@ -364,41 +530,113 @@ function goShop() {
 .field-label {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--muted);
+  letter-spacing: 0.04em;
+  color: #46564f;
+}
+
+:deep(.el-input__wrapper) {
+  height: 50px;
+  padding: 0 14px;
+  background: #f5f2e8;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #e5dfd0 inset;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+:deep(.el-input__wrapper:hover) {
+  box-shadow: 0 0 0 1px #d3ccba inset;
+}
+
+:deep(.el-input__wrapper.is-focus) {
+  background: #fffdf8;
+  box-shadow: 0 0 0 1px var(--brand) inset, 0 0 0 4px rgba(31, 111, 92, 0.12);
+}
+
+:deep(.el-input__inner) {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+:deep(.el-input__inner::placeholder) {
+  color: #7d7568;
 }
 
 .form-error {
-  margin: -4px 0 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
   font-size: 13px;
-  color: #b44935;
+  line-height: 1.6;
+  color: #943c2b;
+  background: #fbeee8;
+  border: 1px solid #f0d3c7;
+  border-radius: 10px;
+}
+
+.error-dot {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  color: #fbeee8;
+  background: #b44935;
+  border-radius: 50%;
 }
 
 .submit-button {
   width: 100%;
-  margin-top: 2px;
-  height: 46px;
-  border-radius: 12px;
+  height: 50px;
+  margin-top: 4px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.04em;
+  border-radius: 12px;
+  box-shadow: 0 12px 26px rgba(31, 111, 92, 0.2);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.submit-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 30px rgba(31, 111, 92, 0.24);
+}
+
+.submit-button:active {
+  transform: translateY(0) scale(0.995);
 }
 
 .submit-icon {
   margin-left: 8px;
+  transition: transform 0.2s ease;
 }
 
-.login-links {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 16px;
-  font-size: 12px;
+.submit-button:hover .submit-icon {
+  transform: translateX(3px);
+}
+
+.auth-links {
+  display: grid;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.register-line {
+  margin: 0;
+  font-size: 13px;
+  color: #5f6d66;
 }
 
 .text-button {
   padding: 0;
   font: inherit;
+  font-weight: 600;
   color: var(--brand);
   background: transparent;
   border: 0;
@@ -407,10 +645,47 @@ function goShop() {
 
 .text-button:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.link-sep {
-  color: #c6c0b2;
+.guest-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.guest-link .el-icon {
+  color: var(--brand);
+  transition: transform 0.2s ease;
+}
+
+.guest-link:hover .el-icon {
+  transform: translateX(3px);
+}
+
+.text-button:focus-visible,
+.guest-link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.auth-note {
+  margin: 44px 0 0;
+  font-size: 11px;
+  color: #5f6d66;
+}
+
+/* ---------- 注册弹窗内容 ---------- */
+
+.dialog-intro {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: #5f6d66;
 }
 
 .register-form {
@@ -418,75 +693,258 @@ function goShop() {
   gap: 14px;
 }
 
-:deep(.el-input__wrapper) {
-  padding: 4px 14px;
-  border-radius: 10px;
-  background: #fbfaf6;
-  box-shadow: 0 0 0 1px var(--line) inset;
+/* ---------- 动效 ---------- */
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-:deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px var(--brand) inset;
+@keyframes drift {
+  0%,
+  100% {
+    transform: rotate(3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(3deg) translateY(-6px);
+  }
 }
 
-@media (max-width: 900px) {
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 1080px) {
   .login-page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .brand-panel {
-    min-height: 280px;
-    padding: 32px;
+  .brand-stage {
+    min-height: 0;
+    padding-bottom: 36px;
   }
 
-  .brand-copy {
-    margin: 36px 0 0;
+  .stage-copy {
+    margin-top: 36px;
   }
 
-  .brand-copy h1 {
-    font-size: 38px;
+  h1 {
+    font-size: clamp(36px, 6vw, 52px);
   }
 
-  .brand-copy > p:not(.eyebrow),
-  .brand-points {
+  .collage {
+    margin-top: 28px;
+  }
+
+  .stage-points {
+    margin-top: 32px;
+  }
+
+  .auth-panel {
+    justify-content: flex-start;
+    padding: 40px clamp(24px, 8vw, 96px) 56px;
+    border-left: 0;
+    border-top: 1px solid #e8e1d2;
+  }
+
+  .auth-inner {
+    width: min(100%, 460px);
+  }
+
+  .auth-note {
+    margin-top: 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .brand-stage {
+    padding: 22px 20px 28px;
+  }
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+  }
+
+  .brand-name strong {
+    font-size: 16px;
+  }
+
+  .stage-copy {
+    margin-top: 28px;
+  }
+
+  h1 {
+    margin-top: 14px;
+    font-size: clamp(30px, 8.4vw, 40px);
+  }
+
+  .lede {
+    margin-top: 16px;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .collage {
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 12px;
+  }
+
+  .collage-note {
     display: none;
   }
 
-  .login-panel {
-    padding: 24px;
+  .stage-points {
+    display: none;
   }
 
-  .login-card {
-    padding: 28px;
+  .auth-panel {
+    padding: 32px 20px calc(40px + env(safe-area-inset-bottom));
+  }
+
+  .auth-head h2 {
+    font-size: 26px;
+  }
+
+  .auth-form {
+    margin-top: 26px;
+  }
+
+  .auth-note {
+    margin-top: 28px;
   }
 }
 
-@media (max-width: 560px) {
-  .brand-panel {
-    min-height: 150px;
-    padding: 22px;
-    border-radius: 0 0 22px 22px;
+@media (prefers-reduced-motion: reduce) {
+  .brand-lockup,
+  .stage-copy,
+  .collage,
+  .stage-points,
+  .auth-inner,
+  .collage-note {
+    animation: none;
   }
 
-  .brand-copy {
-    margin: 14px 0 0;
+  .submit-button,
+  .submit-icon,
+  .guest-link .el-icon {
+    transition: none;
   }
+}
+</style>
 
-  .brand-copy h1 {
-    font-size: 25px;
-  }
+<style>
+/* 注册弹窗被 teleport 到 body，需在全局作用域内使用命名空间样式 */
+.register-modal {
+  background-color: rgba(23, 37, 31, 0.38);
+  backdrop-filter: blur(3px);
+}
 
-  .login-panel {
-    padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
-  }
+.register-dialog.el-dialog {
+  padding: 0;
+  background: #fbf9f2;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(31, 55, 47, 0.18);
+}
 
-  .login-card {
-    padding: 22px 18px;
-    border-radius: 18px;
-  }
+.register-dialog .el-dialog__header {
+  padding: 26px 28px 0;
+  margin: 0;
+}
 
-  .login-heading h2 {
-    font-size: 24px;
-  }
+.register-dialog .el-dialog__title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.register-dialog .el-dialog__headerbtn {
+  top: 18px;
+  right: 18px;
+}
+
+.register-dialog .el-dialog__body {
+  padding: 18px 28px 4px;
+}
+
+.register-dialog .el-dialog__footer {
+  padding: 16px 28px 24px;
+}
+
+.register-dialog .el-input__wrapper {
+  height: 46px;
+  padding: 0 14px;
+  background: #f5f2e8;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #e5dfd0 inset;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.register-dialog .el-input__wrapper:hover {
+  box-shadow: 0 0 0 1px #d3ccba inset;
+}
+
+.register-dialog .el-input__wrapper.is-focus {
+  background: #fffdf8;
+  box-shadow: 0 0 0 1px var(--brand) inset, 0 0 0 4px rgba(31, 111, 92, 0.12);
+}
+
+.register-dialog .el-dialog__footer .el-button:not(.el-button--primary) {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+
+.register-dialog .el-dialog__footer .el-button:not(.el-button--primary):hover {
+  color: var(--ink);
+  background: #efeadd;
+  border-color: transparent;
+}
+
+.register-dialog .field {
+  display: grid;
+  gap: 7px;
+}
+
+.register-dialog .field-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #46564f;
+}
+
+.register-dialog .form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #943c2b;
+  background: #fbeee8;
+  border: 1px solid #f0d3c7;
+  border-radius: 10px;
+}
+
+.register-dialog .error-dot {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  color: #fbeee8;
+  background: #b44935;
+  border-radius: 50%;
 }
 </style>

@@ -12,7 +12,8 @@ public final class OrderStateMachine {
 
     private static final Map<OrderStatus, Set<OrderStatus>> ALLOWED = Map.of(
             OrderStatus.PENDING_PAYMENT, Set.of(OrderStatus.PENDING_SHIPMENT, OrderStatus.CANCELLED),
-            OrderStatus.PENDING_SHIPMENT, Set.of(OrderStatus.PENDING_RECEIPT, OrderStatus.AFTER_SALE),
+            OrderStatus.PENDING_SHIPMENT, Set.of(OrderStatus.PENDING_RECEIPT, OrderStatus.AFTER_SALE,
+                    OrderStatus.COMPLETED),
             OrderStatus.PENDING_RECEIPT, Set.of(OrderStatus.COMPLETED),
             OrderStatus.COMPLETED, Set.of(OrderStatus.AFTER_SALE),
             OrderStatus.AFTER_SALE, Set.of(OrderStatus.REFUNDED, OrderStatus.PENDING_SHIPMENT, OrderStatus.COMPLETED),

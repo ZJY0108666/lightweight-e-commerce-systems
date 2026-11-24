@@ -9,7 +9,7 @@ import { fetchCategories, fetchProducts, fetchShop } from '../../api/catalog'
 import { fetchDailyMenu } from '../../api/menu'
 import { useAuthStore } from '../../stores/auth'
 import type { Category, DailyMenu, ProductSummary, ShopInfo } from '../../types'
-import { shopMenuPath, shopProductsPath } from '../../utils/shopRoute'
+import { shopMenuPath, shopPlanPath, shopProductsPath } from '../../utils/shopRoute'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,6 +18,7 @@ const auth = useAuthStore()
 const shopId = computed(() => String(route.params.shopId ?? ''))
 const productsPath = computed(() => shopProductsPath(shopId.value))
 const menuPath = computed(() => shopMenuPath(shopId.value))
+const planPath = computed(() => shopPlanPath(shopId.value))
 
 const shop = ref<ShopInfo | null>(null)
 const categories = ref<Category[]>([])
@@ -142,6 +143,27 @@ function goPrimaryAction() {
           :shop-id="shopId"
         />
       </div>
+    </section>
+
+    <section class="plan-cta">
+      <div class="plan-cta-copy">
+        <p class="eyebrow">NUTRITION SUBSCRIPTION</p>
+        <h2>按目标，订一周午餐</h2>
+        <p>
+          减脂、增肌、控糖、均衡——按你的健康档案和过敏原，从本店菜单自动排 7 天。
+          选中的星期每周重复，到店自提。
+        </p>
+        <div class="plan-goals">
+          <span>减脂 · 低卡高蛋白</span>
+          <span>增肌 · 蛋白优先</span>
+          <span>控糖 · 低碳水</span>
+          <span>均衡 · 营养平衡</span>
+        </div>
+      </div>
+      <RouterLink :to="planPath" class="plan-cta-link">
+        生成我的营养菜单
+        <el-icon><ArrowRight /></el-icon>
+      </RouterLink>
     </section>
 
     <section class="category-section">
@@ -488,6 +510,85 @@ function goPrimaryAction() {
   font-size: 12px;
   line-height: 1.6;
   color: var(--muted);
+}
+
+.plan-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+  padding: 28px 30px;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(232, 178, 122, 0.18), transparent 34%),
+    linear-gradient(135deg, #edf3ec, #f8f3e7 70%);
+  border: 1px solid #cfe2dc;
+  border-radius: 22px;
+}
+
+.plan-cta-copy {
+  max-width: 680px;
+}
+
+.plan-cta h2 {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 36px);
+  letter-spacing: -0.03em;
+}
+
+.plan-cta-copy > p:not(.eyebrow) {
+  max-width: 620px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.plan-goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.plan-goals span {
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--brand);
+  background: #fffdf8;
+  border: 1px solid #cfe2dc;
+  border-radius: 999px;
+}
+
+.plan-cta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f6f1e6;
+  white-space: nowrap;
+  background: var(--brand);
+  border-radius: 999px;
+  box-shadow: 0 10px 24px rgba(31, 111, 92, 0.18);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.plan-cta-link:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(31, 111, 92, 0.24);
+}
+
+@media (max-width: 720px) {
+  .plan-cta {
+    padding: 22px;
+  }
+
+  .plan-cta-link {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 @media (max-width: 1000px) {

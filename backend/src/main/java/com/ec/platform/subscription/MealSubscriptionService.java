@@ -10,6 +10,7 @@ import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.SecurityUtils;
 import com.ec.platform.message.MessageService;
 import com.ec.platform.message.MessageType;
+import com.ec.platform.pickup.PickupSlotService;
 import com.ec.platform.user.User;
 import com.ec.platform.user.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -28,9 +29,6 @@ import java.util.Set;
 @Transactional
 public class MealSubscriptionService {
 
-    private static final List<String> PICKUP_SLOTS = List.of(
-            "11:30-12:00", "12:00-12:30", "12:30-13:00"
-    );
     private static final List<String> WEEKDAYS = List.of(
             "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"
     );
@@ -40,36 +38,39 @@ public class MealSubscriptionService {
     private final UserRepository userRepository;
     private final MessageService messageService;
     private final ShopRepository shopRepository;
+    private final PickupSlotService pickupSlotService;
 
     public MealSubscriptionService(MealSubscriptionRepository subscriptionRepository,
                                    SpuRepository spuRepository,
                                    UserRepository userRepository,
                                    MessageService messageService,
-                                   ShopRepository shopRepository) {
+                                   ShopRepository shopRepository,
+                                   PickupSlotService pickupSlotService) {
         this.subscriptionRepository = subscriptionRepository;
         this.spuRepository = spuRepository;
         this.userRepository = userRepository;
         this.messageService = messageService;
         this.shopRepository = shopRepository;
+        this.pickupSlotService = pickupSlotService;
     }
 
     public SubscriptionDto create(CreateSubscriptionRequest request) {
         Long userId = SecurityUtils.currentUserId();
         Spu spu = spuRepository.findByIdAndStatus(request.spuId(), SpuStatus.ON_SALE)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "商品不存在或已下架"));
-        requireActiveShop(spu.getShop().getId());
+        Long shopId = spu.getShop().getId();
+        requireActiveShop(shopId);
         String slot = request.pickupSlot().trim();
-        if (!PICKUP_SLOTS.contains(slot)) {
-            throw new BusinessException("自提时段不正确");
-        }
+        pickupSlotService.requireSlot(shopId, slot);
         if (request.startDate().isBefore(LocalDate.now())) {
             throw new BusinessException("开始日期不能早于今天");
         }
         List<String> weekdays = normalizeWeekdays(request.weekdays());
+        pickupSlotService.ensureCapacity(shopId, slot, weekdays, request.quantity());
 
         MealSubscription subscription = new MealSubscription();
         subscription.setUserId(userId);
-        subscription.setShopId(spu.getShop().getId());
+        subscription.setShopId(shopId);
         subscription.setSpuId(spu.getId());
         subscription.setSpuTitle(spu.getTitle());
         subscription.setPickupSlot(slot);
@@ -107,6 +108,8 @@ public class MealSubscriptionService {
             throw new BusinessException("只有已暂停的订阅可以恢复");
         }
         requireActiveShop(subscription.getShopId());
+        pickupSlotService.ensureCapacity(subscription.getShopId(), subscription.getPickupSlot(),
+                splitWeekdays(subscription.getWeekdays()), subscription.getQuantity());
         subscription.setStatus(SubscriptionStatus.ACTIVE);
         return toDto(subscriptionRepository.save(subscription));
     }

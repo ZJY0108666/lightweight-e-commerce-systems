@@ -6,9 +6,11 @@ import { Location, Plus } from '@element-plus/icons-vue'
 import AddressDialog from '../../components/AddressDialog.vue'
 import { fetchAddresses } from '../../api/address'
 import { fetchCart } from '../../api/cart'
+import { fetchDailyMenu } from '../../api/menu'
 import { createOrder } from '../../api/order'
+import { fetchShopPickupSlots } from '../../api/pickup'
 import { useCartStore } from '../../stores/cart'
-import type { Address, CartItem } from '../../types'
+import type { Address, CartItem, DailyMenu, FulfillmentType, PickupSlotInfo } from '../../types'
 import { formatPrice } from '../../utils/format'
 
 const route = useRoute()
@@ -89,6 +91,24 @@ const mixedShop = computed(
   () => new Set(selectedItems.value.map((item) => item.shopId)).size > 1,
 )
 const selectedShopName = computed(() => selectedItems.value[0]?.shopName ?? '')
+const selectedShopId = computed(() => selectedItems.value[0]?.shopId ?? null)
+
+const dailyMenu = ref<DailyMenu | null>(null)
+const pickupSlots = ref<PickupSlotInfo[]>([])
+const fulfillment = ref<FulfillmentType>('DELIVERY')
+const selectedPickupSlot = ref('')
+const pickupLoading = ref(false)
+
+const pickupEligible = computed(() => {
+  if (!dailyMenu.value?.published || dailyMenu.value.items.length === 0) return false
+  if (selectedItems.value.length === 0 || mixedShop.value) return false
+  const menuSpuIds = new Set(dailyMenu.value.items.map((item) => item.spuId))
+  return selectedItems.value.every((item) => menuSpuIds.has(item.spuId))
+})
+const availablePickupSlots = computed(() =>
+  pickupSlots.value.filter((slot) => slot.remaining > 0),
+)
+const menuOrderBlocked = computed(() => pickupEligible.value && dailyMenu.value?.cutoffPassed === true)
 
 const canSubmit = computed(
   () =>
@@ -97,8 +117,39 @@ const canSubmit = computed(
     !hasInvalidItem.value &&
     !mixedShop.value &&
     missingSelectedIds.value.length === 0 &&
-    !tooManyItems.value,
+    !tooManyItems.value &&
+    !menuOrderBlocked.value &&
+    (fulfillment.value !== 'PICKUP' || selectedPickupSlot.value !== ''),
 )
+
+async function loadPickupOptions() {
+  const shopId = selectedShopId.value
+  if (!shopId || mixedShop.value) {
+    dailyMenu.value = null
+    pickupSlots.value = []
+    fulfillment.value = 'DELIVERY'
+    selectedPickupSlot.value = ''
+    return
+  }
+  pickupLoading.value = true
+  try {
+    const [menu, slots] = await Promise.all([
+      fetchDailyMenu(shopId).catch(() => null),
+      fetchShopPickupSlots(shopId).catch(() => [] as PickupSlotInfo[]),
+    ])
+    dailyMenu.value = menu
+    pickupSlots.value = slots
+    if (pickupEligible.value && slots.some((slot) => slot.remaining > 0)) {
+      fulfillment.value = 'PICKUP'
+      selectedPickupSlot.value = slots.find((slot) => slot.remaining > 0)?.slot ?? ''
+    } else {
+      fulfillment.value = 'DELIVERY'
+      selectedPickupSlot.value = ''
+    }
+  } finally {
+    pickupLoading.value = false
+  }
+}
 
 onMounted(load)
 
@@ -110,6 +161,7 @@ async function load() {
     addresses.value = addressList
     const preferred = addressList.find((address) => address.isDefault) ?? addressList[0]
     selectedAddressId.value = preferred?.id ?? null
+    await loadPickupOptions()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '结算信息加载失败')
   } finally {
@@ -154,11 +206,21 @@ async function submit() {
     ElMessage.warning('单笔订单最多 20 个商品规格')
     return
   }
+  if (menuOrderBlocked.value) {
+    ElMessage.warning('今日菜单已截单，请明天再来')
+    return
+  }
+  if (fulfillment.value === 'PICKUP' && !selectedPickupSlot.value) {
+    ElMessage.warning('请选择自提时段')
+    return
+  }
 
   submitting.value = true
   try {
     const order = await createOrder({
       addressId: selectedAddressId.value,
+      fulfillmentType: fulfillment.value,
+      pickupSlot: fulfillment.value === 'PICKUP' ? selectedPickupSlot.value : undefined,
       items: selectedItems.value.map((item) => ({
         skuId: item.skuId,
         quantity: item.quantity,
@@ -195,14 +257,20 @@ async function submit() {
       <section class="panel">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">DELIVERY</p>
-            <h2><el-icon><Location /></el-icon> 收货地址</h2>
+            <p class="eyebrow">{{ fulfillment === 'PICKUP' ? 'CONTACT' : 'DELIVERY' }}</p>
+            <h2>
+              <el-icon><Location /></el-icon>
+              {{ fulfillment === 'PICKUP' ? '联系信息' : '收货地址' }}
+            </h2>
           </div>
           <el-button text type="primary" @click="addressDialogVisible = true">
             <el-icon><Plus /></el-icon>
             新增地址
           </el-button>
         </div>
+        <p v-if="fulfillment === 'PICKUP'" class="pickup-contact-note">
+          自提订单不需要配送地址，这里的联系人和手机号仅用于取餐联系。
+        </p>
 
         <div v-if="addresses.length === 0" class="empty-address">
           还没有收货地址，请先新增一个。
@@ -225,6 +293,42 @@ async function submit() {
             <p>{{ address.addressLine }}</p>
             <span v-if="selectedAddressId === address.id" class="selected-mark">已选择</span>
           </button>
+        </div>
+      </section>
+
+      <section v-if="pickupEligible" class="panel fulfillment-panel" v-loading="pickupLoading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">FULFILLMENT</p>
+            <h2>取餐方式</h2>
+          </div>
+          <el-tag v-if="fulfillment === 'PICKUP'" type="success" effect="plain">
+            今日菜单自提
+          </el-tag>
+        </div>
+        <el-radio-group v-model="fulfillment">
+          <el-radio-button value="PICKUP">到店自提</el-radio-button>
+          <el-radio-button value="DELIVERY">配送</el-radio-button>
+        </el-radio-group>
+        <div v-if="fulfillment === 'PICKUP'" class="pickup-options">
+          <p>选择自提时段；到店把订单里的 6 位取餐码出示给店员。</p>
+          <div class="pickup-slot-grid">
+            <button
+              v-for="slot in pickupSlots"
+              :key="slot.slot"
+              type="button"
+              class="pickup-slot-card"
+              :class="{ active: selectedPickupSlot === slot.slot }"
+              :disabled="slot.remaining <= 0"
+              @click="selectedPickupSlot = slot.slot"
+            >
+              <strong>{{ slot.slot }}</strong>
+              <span>{{ slot.remaining > 0 ? `剩余 ${slot.remaining} 份` : '已满' }}</span>
+            </button>
+          </div>
+          <p v-if="availablePickupSlots.length === 0" class="pickup-full">
+            今天自提时段已满，请选择配送或明天再来。
+          </p>
         </div>
       </section>
 
@@ -288,11 +392,24 @@ async function submit() {
         show-icon
         title="部分商品已失效或库存不足，请回到购物车调整后再结算。"
       />
+      <el-alert
+        v-if="menuOrderBlocked"
+        type="warning"
+        :closable="false"
+        show-icon
+        title="今日菜单已截单，无法再下这份菜单；请明天再来或先看看其他商品。"
+      />
 
       <section class="submit-bar">
         <div class="submit-address">
-          <span>送至</span>
-          <strong>{{ selectedAddress ? selectedAddress.addressLine : '请选择收货地址' }}</strong>
+          <span>{{ fulfillment === 'PICKUP' ? '自提' : '送至' }}</span>
+          <strong>
+            {{
+              fulfillment === 'PICKUP'
+                ? `${selectedShopName} · ${selectedPickupSlot || '请选择自提时段'}`
+                : (selectedAddress ? selectedAddress.addressLine : '请选择收货地址')
+            }}
+          </strong>
         </div>
         <div class="submit-total">
           <span>应付金额</span>
@@ -351,6 +468,78 @@ async function submit() {
   background: rgba(255, 255, 255, 0.68);
   border: 1px solid var(--line);
   border-radius: 18px;
+}
+
+.pickup-contact-note {
+  margin: -6px 0 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pickup-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.pickup-options > p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pickup-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pickup-slot-card {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  font: inherit;
+  text-align: left;
+  background: #fbf9f2;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.pickup-slot-card strong {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.pickup-slot-card span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pickup-slot-card:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.pickup-slot-card.active {
+  background: #eef6f2;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand) inset;
+}
+
+.pickup-slot-card:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pickup-full {
+  color: #a44934 !important;
+}
+
+@media (max-width: 560px) {
+  .pickup-slot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .panel-heading {

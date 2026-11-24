@@ -10,9 +10,11 @@ import {
   DataLine,
   Dish,
   Goods,
+  KnifeFork,
   MagicStick,
   RefreshLeft,
   Shop,
+  Stamp,
   Tickets,
   User,
 } from '@element-plus/icons-vue'
@@ -92,9 +94,17 @@ async function handleCommand(command: string) {
             <el-icon><Dish /></el-icon>
             菜单
           </RouterLink>
+          <RouterLink to="/merchant/prep">
+            <el-icon><KnifeFork /></el-icon>
+            备餐
+          </RouterLink>
           <RouterLink to="/merchant/subscriptions">
             <el-icon><Calendar /></el-icon>
             订阅
+          </RouterLink>
+          <RouterLink to="/merchant/pickups">
+            <el-icon><Stamp /></el-icon>
+            取餐
           </RouterLink>
           <RouterLink to="/merchant/ai">
             <el-icon><MagicStick /></el-icon>
@@ -155,7 +165,7 @@ async function handleCommand(command: string) {
       <RouterView />
     </main>
 
-    <footer class="merchant-footer">轻量级电商系统 · 商家端 · 仅本店数据</footer>
+    <footer class="merchant-footer">轻食商城 · 商家端 · 仅本店数据</footer>
 
     <ChangePasswordDialog v-model="passwordVisible" />
   </div>
@@ -181,7 +191,7 @@ async function handleCommand(command: string) {
 }
 
 .header-inner {
-  width: min(1240px, calc(100% - 40px));
+  width: min(1360px, calc(100% - 40px));
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -258,14 +268,14 @@ async function handleCommand(command: string) {
 }
 
 .merchant-main {
-  width: min(1240px, calc(100% - 40px));
+  width: min(1360px, calc(100% - 40px));
   margin: 0 auto;
   flex: 1;
   padding: 34px 0 64px;
 }
 
 .merchant-footer {
-  width: min(1240px, calc(100% - 40px));
+  width: min(1360px, calc(100% - 40px));
   margin: 0 auto;
   padding: 22px 0 28px;
   font-size: 11px;

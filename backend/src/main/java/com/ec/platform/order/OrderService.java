@@ -17,7 +17,11 @@ import com.ec.platform.common.PageResult;
 import com.ec.platform.common.SecurityUtils;
 import com.ec.platform.message.MessageService;
 import com.ec.platform.message.MessageType;
+import com.ec.platform.menu.DailyMenuDto;
+import com.ec.platform.menu.DailyMenuItemDto;
 import com.ec.platform.menu.DailyMenuService;
+import com.ec.platform.pickup.PickupCodeGenerator;
+import com.ec.platform.pickup.PickupSlotService;
 import com.ec.platform.state.OrderStateMachine;
 import com.ec.platform.stock.StockChangeSource;
 import com.ec.platform.stock.StockLogService;
@@ -34,10 +38,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -58,6 +65,8 @@ public class OrderService {
     private final OrderProperties orderProperties;
     private final DailyMenuService dailyMenuService;
     private final ShopRepository shopRepository;
+    private final PickupSlotService pickupSlotService;
+    private final PickupCodeGenerator pickupCodeGenerator;
 
     public OrderService(OrderRepository orderRepository,
                         PaymentRepository paymentRepository,
@@ -69,7 +78,9 @@ public class OrderService {
                         StockLogService stockLogService,
                         OrderProperties orderProperties,
                         DailyMenuService dailyMenuService,
-                        ShopRepository shopRepository) {
+                        ShopRepository shopRepository,
+                        PickupSlotService pickupSlotService,
+                        PickupCodeGenerator pickupCodeGenerator) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.addressRepository = addressRepository;
@@ -81,11 +92,15 @@ public class OrderService {
         this.orderProperties = orderProperties;
         this.dailyMenuService = dailyMenuService;
         this.shopRepository = shopRepository;
+        this.pickupSlotService = pickupSlotService;
+        this.pickupCodeGenerator = pickupCodeGenerator;
     }
 
     public OrderDto create(CreateOrderRequest request) {
         Long userId = SecurityUtils.currentUserId();
         String clientRequestId = request.clientRequestId().trim();
+        FulfillmentType fulfillmentType = parseFulfillment(request.fulfillmentType());
+        String pickupSlot = request.pickupSlot() == null ? null : request.pickupSlot().trim();
 
         Optional<Order> existing = orderRepository.findByUserIdAndClientRequestId(userId, clientRequestId);
         if (existing.isPresent()) {
@@ -141,17 +156,51 @@ public class OrderService {
         requireActiveShop(shopId);
         dailyMenuService.assertOrderable(shopId, orderItems, LocalDateTime.now());
 
+        LocalDate pickupDate = null;
+        String pickupCode = null;
+        if (fulfillmentType == FulfillmentType.PICKUP) {
+            if (pickupSlot == null || pickupSlot.isBlank()) {
+                throw new BusinessException("请选择自提时段");
+            }
+            pickupDate = LocalDate.now();
+            DailyMenuDto menu = dailyMenuService.publicMenu(shopId, pickupDate);
+            if (!menu.published() || menu.items().isEmpty()) {
+                throw new BusinessException("当天菜单未发布，暂不支持自提");
+            }
+            Set<Long> menuSpuIds = new HashSet<>();
+            for (DailyMenuItemDto menuItem : menu.items()) {
+                menuSpuIds.add(menuItem.spuId());
+            }
+            int totalQuantity = 0;
+            for (OrderItem orderItem : orderItems) {
+                if (!menuSpuIds.contains(orderItem.getSpuId())) {
+                    throw new BusinessException("「" + orderItem.getSpuTitle()
+                            + "」不在当天自提菜单中");
+                }
+                totalQuantity += orderItem.getQuantity();
+            }
+            pickupSlotService.requireSlot(shopId, pickupSlot);
+            pickupSlotService.ensureOrderCapacity(shopId, pickupDate, pickupSlot, totalQuantity);
+            pickupCode = pickupCodeGenerator.generate(shopId, pickupDate);
+        }
+
         Order order = new Order();
         order.setOrderNo(generateOrderNo());
         order.setUserId(userId);
         order.setShopId(shopId);
         order.setStatus(OrderStatus.PENDING_PAYMENT);
+        order.setFulfillmentType(fulfillmentType);
         order.setTotalCents(totalCents);
         order.setReceiver(address.getReceiver());
         order.setPhone(address.getPhone());
         order.setAddressLine(address.getAddressLine());
         order.setClientRequestId(clientRequestId);
         order.setCancelDeadline(LocalDateTime.now().plusMinutes(orderProperties.getPayTimeoutMinutes()));
+        if (fulfillmentType == FulfillmentType.PICKUP) {
+            order.setPickupSlot(pickupSlot);
+            order.setPickupDate(pickupDate);
+            order.setPickupCode(pickupCode);
+        }
         orderItems.forEach(order::addItem);
 
         Order saved = orderRepository.save(order);
@@ -251,17 +300,30 @@ public class OrderService {
         payment.setPaidAt(now);
         paymentRepository.save(payment);
         Order saved = orderRepository.save(order);
-        messageService.sendToUser(order.getUserId(), MessageType.ORDER, "支付成功",
-                "订单 " + order.getOrderNo() + " 已支付，等待商家发货。",
-                "/shop/orders/" + order.getOrderNo());
-        messageService.sendToShop(order.getShopId(), MessageType.ORDER, "新订单待发货",
-                "订单 " + order.getOrderNo() + " 已支付，请及时发货。", "/merchant/orders");
+        if (order.getFulfillmentType() == FulfillmentType.PICKUP) {
+            messageService.sendToUser(order.getUserId(), MessageType.ORDER, "支付成功，等待取餐",
+                    "订单 " + order.getOrderNo() + " 已支付，取餐码 "
+                            + order.getPickupCode() + "，自提时段 " + order.getPickupSlot() + "。",
+                    "/shop/orders/" + order.getOrderNo());
+            messageService.sendToShop(order.getShopId(), MessageType.ORDER, "新自提订单待取餐",
+                    "订单 " + order.getOrderNo() + " 已支付，取餐码 "
+                            + order.getPickupCode() + "，请在取餐台核销。", "/merchant/pickups");
+        } else {
+            messageService.sendToUser(order.getUserId(), MessageType.ORDER, "支付成功",
+                    "订单 " + order.getOrderNo() + " 已支付，等待商家发货。",
+                    "/shop/orders/" + order.getOrderNo());
+            messageService.sendToShop(order.getShopId(), MessageType.ORDER, "新订单待发货",
+                    "订单 " + order.getOrderNo() + " 已支付，请及时发货。", "/merchant/orders");
+        }
         return toDto(saved);
     }
 
     public OrderDto confirm(String orderNo) {
         Long userId = SecurityUtils.currentUserId();
         Order order = getOwnedForUpdate(orderNo, userId);
+        if (order.getFulfillmentType() == FulfillmentType.PICKUP) {
+            throw new BusinessException("自提订单由商家核销完成，无需确认收货");
+        }
         if (order.getStatus() != OrderStatus.PENDING_RECEIPT) {
             throw new BusinessException("只有待收货订单可以确认收货");
         }
@@ -271,6 +333,37 @@ public class OrderService {
         Order saved = orderRepository.save(order);
         messageService.sendToShop(order.getShopId(), MessageType.ORDER, "订单已完成",
                 "订单 " + order.getOrderNo() + " 已确认收货。", "/merchant/orders");
+        return toDto(saved);
+    }
+
+    public OrderDto completePickup(String orderNo) {
+        Long shopId = requireShopId();
+        Order order = orderRepository.findForUpdateByOrderNo(orderNo)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
+        if (!order.getShopId().equals(shopId)) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "订单不存在");
+        }
+        if (order.getFulfillmentType() != FulfillmentType.PICKUP) {
+            throw new BusinessException("该订单不是自提订单");
+        }
+        if (order.getStatus() == OrderStatus.COMPLETED
+                && order.getPickedUpAt() != null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "该订单已核销");
+        }
+        if (order.getStatus() != OrderStatus.PENDING_SHIPMENT) {
+            throw new BusinessException(HttpStatus.CONFLICT, "该订单当前不可核销");
+        }
+        OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.COMPLETED);
+        LocalDateTime now = LocalDateTime.now();
+        order.setStatus(OrderStatus.COMPLETED);
+        order.setCompletedAt(now);
+        order.setPickedUpAt(now);
+        order.setPickedUpBy(SecurityUtils.currentUserId());
+        order.setPickedUpByName(SecurityUtils.currentNicknameOrSystem());
+        Order saved = orderRepository.save(order);
+        messageService.sendToUser(order.getUserId(), MessageType.ORDER, "取餐已完成",
+                "订单 " + order.getOrderNo() + " 的取餐码已核销，祝用餐愉快。",
+                "/shop/orders/" + order.getOrderNo());
         return toDto(saved);
     }
 
@@ -305,6 +398,9 @@ public class OrderService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
         if (!order.getShopId().equals(shopId)) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "订单不存在");
+        }
+        if (order.getFulfillmentType() == FulfillmentType.PICKUP) {
+            throw new BusinessException("自提订单无需发货，请在取餐台核销");
         }
         if (order.getStatus() != OrderStatus.PENDING_SHIPMENT) {
             throw new BusinessException("只有待发货订单可以发货");
@@ -425,6 +521,17 @@ public class OrderService {
         }
     }
 
+    private FulfillmentType parseFulfillment(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return FulfillmentType.DELIVERY;
+        }
+        try {
+            return FulfillmentType.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new BusinessException("取餐方式不正确");
+        }
+    }
+
     private String generateOrderNo() {
         for (int attempt = 0; attempt < 5; attempt++) {
             String candidate = "EC"
@@ -452,10 +559,19 @@ public class OrderService {
                         item.isReviewed()))
                 .toList();
 
+        String statusLabel = order.getFulfillmentType() == FulfillmentType.PICKUP
+                && order.getStatus() == OrderStatus.PENDING_SHIPMENT
+                ? "待取餐" : order.getStatus().getLabel();
         return new OrderDto(
                 order.getOrderNo(),
                 order.getStatus().name(),
-                order.getStatus().getLabel(),
+                statusLabel,
+                order.getFulfillmentType().name(),
+                order.getFulfillmentType().getLabel(),
+                order.getPickupSlot(),
+                order.getPickupDate(),
+                order.getPickupCode(),
+                order.getPickedUpAt(),
                 order.getTotalCents(),
                 order.getReceiver(),
                 order.getPhone(),

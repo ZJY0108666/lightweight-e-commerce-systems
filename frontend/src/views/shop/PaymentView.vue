@@ -121,7 +121,9 @@ function goDetail() {
         v-if="isPaid"
         icon="success"
         title="支付成功"
-        :sub-title="`订单 ${order.orderNo} 已进入待发货，等待商家处理。`"
+        :sub-title="order.fulfillmentType === 'PICKUP'
+          ? `订单 ${order.orderNo} 已支付，取餐码 ${order.pickupCode}，请按时到店取餐。`
+          : `订单 ${order.orderNo} 已进入待发货，等待商家处理。`"
       >
         <template #extra>
           <el-button type="primary" @click="goDetail">查看订单详情</el-button>
@@ -175,8 +177,16 @@ function goDetail() {
             <div class="pay-meta">
               <span>订单号</span>
               <strong>{{ order.orderNo }}</strong>
-              <span>收货人</span>
-              <strong>{{ order.receiver }} · {{ order.phone }}</strong>
+              <span>{{ order.fulfillmentType === 'PICKUP' ? '自提时段' : '收货人' }}</span>
+              <strong>
+                {{ order.fulfillmentType === 'PICKUP'
+                  ? order.pickupSlot
+                  : `${order.receiver} · ${order.phone}` }}
+              </strong>
+              <template v-if="order.fulfillmentType === 'PICKUP'">
+                <span>取餐码</span>
+                <strong class="pickup-code">{{ order.pickupCode }}</strong>
+              </template>
               <span>支付截止</span>
               <strong>{{ formatDateTime(order.cancelDeadline) }}</strong>
               <span>剩余时间</span>
@@ -318,6 +328,14 @@ function goDetail() {
   font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--muted);
+}
+
+.pay-meta .pickup-code {
+  font-family: var(--mono);
+  font-size: 18px;
+  letter-spacing: 0.16em;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
 }
 
 .pay-amount strong {

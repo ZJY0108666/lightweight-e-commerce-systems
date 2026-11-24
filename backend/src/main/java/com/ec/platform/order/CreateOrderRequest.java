@@ -11,6 +11,10 @@ import java.util.List;
 public record CreateOrderRequest(
         @NotNull(message = "请选择收货地址") Long addressId,
 
+        String fulfillmentType,
+
+        String pickupSlot,
+
         @NotEmpty(message = "请选择要购买的商品")
         @Size(max = 20, message = "单笔订单最多 20 个商品规格")
         @Valid

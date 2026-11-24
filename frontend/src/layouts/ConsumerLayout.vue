@@ -16,7 +16,7 @@ import { fetchUnreadCount } from '../api/message'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
 import type { ShopInfo } from '../types'
-import { shopMenuPath, shopPath, shopProductsPath } from '../utils/shopRoute'
+import { shopMenuPath, shopPath, shopPlanPath, shopProductsPath } from '../utils/shopRoute'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -42,6 +42,7 @@ const shopId = computed(() => {
 const homePath = computed(() => (shopId.value ? shopPath(shopId.value) : '/shops'))
 const menuPath = computed(() => (shopId.value ? shopMenuPath(shopId.value) : '/shops'))
 const productsPath = computed(() => (shopId.value ? shopProductsPath(shopId.value) : '/shops'))
+const planPath = computed(() => (shopId.value ? shopPlanPath(shopId.value) : '/shops'))
 const brandName = computed(() => currentShop.value?.name ?? (shopId.value ? '店铺' : '轻食商城'))
 
 interface TabItem {
@@ -188,6 +189,9 @@ watch(
         <nav class="main-nav">
           <RouterLink :to="homePath">首页</RouterLink>
           <RouterLink :to="menuPath">今日菜单</RouterLink>
+          <RouterLink v-if="shopId && (isConsumer || !auth.user)" :to="planPath">
+            营养订阅
+          </RouterLink>
           <RouterLink :to="productsPath">全部商品</RouterLink>
           <RouterLink to="/shops">切换店铺</RouterLink>
         </nav>

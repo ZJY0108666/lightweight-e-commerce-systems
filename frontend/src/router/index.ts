@@ -43,6 +43,12 @@ const routes: RouteRecordRaw[] = [
         meta: { public: true },
       },
       {
+        path: ':shopId/plan',
+        name: 'shop-plan',
+        component: () => import('../views/shop/NutritionPlanView.vue'),
+        meta: { roles: ['CONSUMER'], hideTabbar: true },
+      },
+      {
         path: ':shopId/products',
         name: 'shop-products',
         component: () => import('../views/shop/ProductListView.vue'),
@@ -132,6 +138,16 @@ const routes: RouteRecordRaw[] = [
         path: 'menu',
         name: 'merchant-menu',
         component: () => import('../views/merchant/MerchantMenuView.vue'),
+      },
+      {
+        path: 'prep',
+        name: 'merchant-prep',
+        component: () => import('../views/merchant/MerchantPrepView.vue'),
+      },
+      {
+        path: 'pickups',
+        name: 'merchant-pickups',
+        component: () => import('../views/merchant/MerchantPickupView.vue'),
       },
       {
         path: 'subscriptions',

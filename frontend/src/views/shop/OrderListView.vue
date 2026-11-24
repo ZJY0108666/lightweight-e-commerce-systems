@@ -186,6 +186,7 @@ async function confirm(order: Order) {
           <div>
             <span class="order-no">{{ order.orderNo }}</span>
             <span class="order-shop">{{ order.shopName || `店铺 #${order.shopId}` }}</span>
+            <span v-if="order.fulfillmentType === 'PICKUP'" class="pickup-tag">自提</span>
             <span class="order-time">{{ formatDateTime(order.createdAt) }}</span>
           </div>
           <el-tag :type="orderStatusTagType(order.status)" effect="plain">
@@ -360,6 +361,15 @@ async function confirm(order: Order) {
 .order-time {
   font-size: 11px;
   color: #9a9587;
+}
+
+.pickup-tag {
+  padding: 1px 6px;
+  font-size: 10px;
+  color: var(--brand);
+  background: #eef6f2;
+  border: 1px solid #cfe2dc;
+  border-radius: 999px;
 }
 
 .order-items {

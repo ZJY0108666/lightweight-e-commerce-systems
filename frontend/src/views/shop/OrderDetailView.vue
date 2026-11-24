@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft, Location, Van } from '@element-plus/icons-vue'
+import { ArrowLeft, Location, Stamp, Van } from '@element-plus/icons-vue'
 import AfterSaleApplyDialog from '../../components/AfterSaleApplyDialog.vue'
 import ReviewDialog from '../../components/ReviewDialog.vue'
 import ReviewImages from '../../components/ReviewImages.vue'
@@ -81,7 +81,9 @@ const reviewHint = computed(() => {
       return '支付并确认收货后可评价商品'
     case 'PENDING_SHIPMENT':
     case 'PENDING_RECEIPT':
-      return '确认收货后可评价商品'
+      return order.value.fulfillmentType === 'PICKUP' && order.value.status === 'PENDING_SHIPMENT'
+        ? '取餐完成后可评价商品'
+        : '确认收货后可评价商品'
     case 'AFTER_SALE':
       return '售后处理中，暂不能评价商品'
     case 'REFUNDED':
@@ -258,15 +260,38 @@ async function confirm() {
         >
           <el-step title="提交订单" :description="formatDateTime(order.createdAt)" />
           <el-step title="支付成功" :description="formatDateTime(order.paidAt)" />
-          <el-step title="商家发货" :description="formatDateTime(order.shippedAt)" />
-          <el-step title="确认收货" :description="formatDateTime(order.completedAt)" />
+          <el-step
+            :title="order.fulfillmentType === 'PICKUP' ? '商家备餐' : '商家发货'"
+            :description="formatDateTime(order.fulfillmentType === 'PICKUP' ? order.paidAt : order.shippedAt)"
+          />
+          <el-step
+            :title="order.fulfillmentType === 'PICKUP' ? '到店取餐' : '确认收货'"
+            :description="formatDateTime(order.completedAt)"
+          />
         </el-steps>
         <p v-if="order.status === 'PENDING_PAYMENT'" class="deadline">
           支付截止：{{ formatDateTime(order.cancelDeadline) }}
         </p>
       </section>
 
-      <div class="info-grid">
+      <section v-if="order.fulfillmentType === 'PICKUP'" class="panel pickup-panel">
+        <p class="eyebrow">PICKUP</p>
+        <h2><el-icon><Stamp /></el-icon> 到店自提</h2>
+        <div class="pickup-code-box">
+          <span>取餐码</span>
+          <strong>{{ order.pickupCode }}</strong>
+        </div>
+        <dl class="info-list">
+          <div><dt>自提时段</dt><dd>{{ order.pickupSlot }}</dd></div>
+          <div><dt>自提日期</dt><dd>{{ order.pickupDate }}</dd></div>
+          <div><dt>店铺</dt><dd>{{ order.shopName || `#${order.shopId}` }}</dd></div>
+          <div><dt>联系人</dt><dd>{{ order.receiver }} · {{ order.phone }}</dd></div>
+          <div><dt>状态</dt><dd>{{ order.statusLabel }}</dd></div>
+        </dl>
+        <p class="pickup-tip">到店把取餐码报给店员核销；核销后订单自动完成，无需确认收货。</p>
+      </section>
+
+      <div v-else class="info-grid">
         <section class="panel">
           <p class="eyebrow">DELIVERY</p>
           <h2><el-icon><Location /></el-icon> 收货信息</h2>
@@ -351,7 +376,12 @@ async function confirm() {
           <div><dt>订单号</dt><dd>{{ order.orderNo }}</dd></div>
           <div><dt>创建时间</dt><dd>{{ formatDateTime(order.createdAt) }}</dd></div>
           <div><dt>支付时间</dt><dd>{{ formatDateTime(order.paidAt) }}</dd></div>
-          <div><dt>发货时间</dt><dd>{{ formatDateTime(order.shippedAt) }}</dd></div>
+          <div>
+            <dt>{{ order.fulfillmentType === 'PICKUP' ? '核销时间' : '发货时间' }}</dt>
+            <dd>
+              {{ formatDateTime(order.fulfillmentType === 'PICKUP' ? order.pickedUpAt : order.shippedAt) }}
+            </dd>
+          </div>
           <div><dt>完成时间</dt><dd>{{ formatDateTime(order.completedAt) }}</dd></div>
         </dl>
         <div class="meta-actions">
@@ -466,6 +496,38 @@ async function confirm() {
   font-size: 11px;
   text-align: center;
   color: #b44935;
+}
+
+.pickup-code-box {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 12px 0 16px;
+  padding: 14px 16px;
+  background: #eef6f2;
+  border: 1px solid #cfe2dc;
+  border-radius: 12px;
+}
+
+.pickup-code-box span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pickup-code-box strong {
+  font-family: var(--mono);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.pickup-tip {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.7;
+  color: #8a968f;
 }
 
 .info-grid {

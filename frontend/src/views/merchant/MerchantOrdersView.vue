@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Refresh, Search, Van } from '@element-plus/icons-vue'
 import { fetchMerchantOrders, shipOrder } from '../../api/merchant'
@@ -106,7 +107,9 @@ async function submitShip() {
       <div>
         <p class="eyebrow">STORE ORDERS</p>
         <h1>本店订单</h1>
-        <p class="heading-sub">只能查看和操作本店订单；发货必须填写物流公司和单号。</p>
+        <p class="heading-sub">
+          只能查看和操作本店订单；配送订单填写物流公司和单号，自提订单到取餐台核销。
+        </p>
       </div>
       <el-button text :loading="loading" @click="load">
         <el-icon><Refresh /></el-icon>
@@ -169,7 +172,10 @@ async function submitShip() {
           <div class="buyer-info">
             <span class="buyer-name">{{ order.receiver }}</span>
             <span>{{ order.phone }}</span>
-            <span class="buyer-address">{{ order.addressLine }}</span>
+            <span v-if="order.fulfillmentType === 'PICKUP'" class="buyer-address">
+              自提 · {{ order.pickupSlot }} · 取餐码 {{ order.pickupCode }}
+            </span>
+            <span v-else class="buyer-address">{{ order.addressLine }}</span>
           </div>
 
           <div class="order-items">
@@ -183,7 +189,10 @@ async function submitShip() {
             </div>
           </div>
 
-          <div v-if="order.logisticsCompany" class="logistics-info">
+          <div
+            v-if="order.fulfillmentType !== 'PICKUP' && order.logisticsCompany"
+            class="logistics-info"
+          >
             <el-icon><Van /></el-icon>
             {{ order.logisticsCompany }} · {{ order.logisticsNo }}
             <span>发货时间 {{ formatDateTime(order.shippedAt) }}</span>
@@ -197,12 +206,19 @@ async function submitShip() {
           </div>
           <div class="order-actions">
             <el-button
-              v-if="order.status === 'PENDING_SHIPMENT'"
+              v-if="order.status === 'PENDING_SHIPMENT' && order.fulfillmentType !== 'PICKUP'"
               type="primary"
               @click="openShip(order)"
             >
               发货
             </el-button>
+            <RouterLink
+              v-else-if="order.status === 'PENDING_SHIPMENT' && order.fulfillmentType === 'PICKUP'"
+              to="/merchant/pickups"
+              class="pickup-link"
+            >
+              自提 · 去取餐台核销
+            </RouterLink>
             <span v-else-if="order.status === 'PENDING_RECEIPT'" class="action-note">
               等待消费者确认收货
             </span>
@@ -478,6 +494,22 @@ async function submitShip() {
 .action-note {
   font-size: 11px;
   color: #9a9587;
+}
+
+.pickup-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand);
+  background: #eef6f2;
+  border: 1px solid #cfe2dc;
+  border-radius: 8px;
+}
+
+.pickup-link:hover {
+  background: #e0efe8;
 }
 
 .pagination {

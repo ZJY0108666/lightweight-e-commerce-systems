@@ -6,6 +6,7 @@ export interface FoodTagOption {
 export const goalOptions: FoodTagOption[] = [
   { value: 'FAT_LOSS', label: '减脂' },
   { value: 'MUSCLE_GAIN', label: '增肌' },
+  { value: 'SUGAR_CONTROL', label: '控糖' },
   { value: 'BALANCED', label: '均衡' },
 ]
 

@@ -1,5 +1,6 @@
 package com.ec.platform.order;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -7,6 +8,12 @@ public record OrderDto(
         String orderNo,
         String status,
         String statusLabel,
+        String fulfillmentType,
+        String fulfillmentLabel,
+        String pickupSlot,
+        LocalDate pickupDate,
+        String pickupCode,
+        LocalDateTime pickedUpAt,
         long totalCents,
         String receiver,
         String phone,

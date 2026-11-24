@@ -15,6 +15,8 @@ import com.ec.platform.menu.DailyMenu;
 import com.ec.platform.menu.DailyMenuItem;
 import com.ec.platform.menu.DailyMenuItemRepository;
 import com.ec.platform.menu.DailyMenuRepository;
+import com.ec.platform.prep.SpuIngredient;
+import com.ec.platform.prep.SpuIngredientRepository;
 import com.ec.platform.user.Role;
 import com.ec.platform.user.User;
 import com.ec.platform.user.UserRepository;
@@ -26,6 +28,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -47,6 +50,7 @@ public class DataInitializer implements CommandLineRunner {
     private final AddressRepository addressRepository;
     private final DailyMenuRepository dailyMenuRepository;
     private final DailyMenuItemRepository dailyMenuItemRepository;
+    private final SpuIngredientRepository spuIngredientRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -63,7 +67,93 @@ public class DataInitializer implements CommandLineRunner {
         seedSecondShopProducts(secondShop, categories);
         seedDailyMenu(shop);
         seedDailyMenu(secondShop);
+        seedRecipes(shop);
         seedConsumerAddress();
+    }
+
+    /**
+     * 演示配方：让备餐采购单开箱就有数据。只在一张配方都没有时写入，
+     * 商家后续在备餐中心修改即可，不会被启动覆盖。
+     */
+    private void seedRecipes(Shop shop) {
+        if (spuIngredientRepository.count() > 0) {
+            return;
+        }
+        Map<String, List<RecipeSeed>> recipes = new LinkedHashMap<>();
+        recipes.put("香煎鸡胸藜麦碗", List.of(
+                new RecipeSeed("鸡胸肉", "0.15", "kg"),
+                new RecipeSeed("藜麦", "0.08", "kg"),
+                new RecipeSeed("溏心蛋", "1", "个"),
+                new RecipeSeed("混合时蔬", "0.12", "kg"),
+                new RecipeSeed("油醋汁", "0.03", "L")
+        ));
+        recipes.put("牛油果鲜虾沙拉", List.of(
+                new RecipeSeed("鲜虾", "0.12", "kg"),
+                new RecipeSeed("牛油果", "0.5", "个"),
+                new RecipeSeed("混合生菜", "0.15", "kg"),
+                new RecipeSeed("小番茄", "0.08", "kg"),
+                new RecipeSeed("柠檬油醋汁", "0.03", "L")
+        ));
+        recipes.put("南瓜浓汤配全麦面包", List.of(
+                new RecipeSeed("南瓜", "0.3", "kg"),
+                new RecipeSeed("全麦面包", "1", "片"),
+                new RecipeSeed("淡奶油", "0.05", "L")
+        ));
+        recipes.put("冷萃茉莉茶", List.of(
+                new RecipeSeed("茉莉花茶", "0.01", "kg"),
+                new RecipeSeed("饮用水", "0.4", "L"),
+                new RecipeSeed("冰块", "0.15", "kg")
+        ));
+        recipes.put("照烧鸡腿糙米饭", List.of(
+                new RecipeSeed("去骨鸡腿", "0.18", "kg"),
+                new RecipeSeed("糙米", "0.08", "kg"),
+                new RecipeSeed("西兰花", "0.1", "kg"),
+                new RecipeSeed("照烧汁", "0.04", "L")
+        ));
+        recipes.put("希腊酸奶莓果杯", List.of(
+                new RecipeSeed("希腊酸奶", "0.15", "kg"),
+                new RecipeSeed("蓝莓", "0.05", "kg"),
+                new RecipeSeed("草莓", "0.05", "kg"),
+                new RecipeSeed("坚果碎", "0.015", "kg")
+        ));
+        recipes.put("罗勒番茄意面", List.of(
+                new RecipeSeed("意面", "0.1", "kg"),
+                new RecipeSeed("番茄", "0.2", "kg"),
+                new RecipeSeed("罗勒", "0.01", "kg"),
+                new RecipeSeed("橄榄油", "0.02", "L")
+        ));
+        recipes.put("黑椒牛肉卷", List.of(
+                new RecipeSeed("牛肉", "0.12", "kg"),
+                new RecipeSeed("全麦饼皮", "1", "张"),
+                new RecipeSeed("洋葱", "0.05", "kg"),
+                new RecipeSeed("生菜", "0.04", "kg"),
+                new RecipeSeed("黑椒汁", "0.03", "L")
+        ));
+
+        List<SpuIngredient> rows = new ArrayList<>();
+        for (Spu spu : spuRepository.findByShopIdAndStatusOrderByIdDesc(shop.getId(), SpuStatus.ON_SALE)) {
+            List<RecipeSeed> seeds = recipes.get(spu.getTitle());
+            if (seeds == null) {
+                continue;
+            }
+            int sortOrder = 0;
+            for (RecipeSeed seed : seeds) {
+                SpuIngredient ingredient = new SpuIngredient();
+                ingredient.setSpuId(spu.getId());
+                ingredient.setName(seed.name());
+                ingredient.setQuantityPerPortion(new BigDecimal(seed.quantity()));
+                ingredient.setUnit(seed.unit());
+                ingredient.setSortOrder(sortOrder++);
+                rows.add(ingredient);
+            }
+        }
+        if (!rows.isEmpty()) {
+            spuIngredientRepository.saveAll(rows);
+            log.info("Seeded {} recipe rows for shop {}", rows.size(), shop.getId());
+        }
+    }
+
+    private record RecipeSeed(String name, String quantity, String unit) {
     }
 
     private void seedDailyMenu(Shop shop) {

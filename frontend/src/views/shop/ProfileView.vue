@@ -10,6 +10,7 @@ import ReviewImages from '../../components/ReviewImages.vue'
 import { deleteAddress as removeAddressApi, fetchAddresses, setDefaultAddress } from '../../api/address'
 import { fetchFavorites, removeFavorite } from '../../api/favorite'
 import { fetchHealthProfile, saveHealthProfile } from '../../api/health'
+import { fetchMyPickups } from '../../api/pickup'
 import { changePassword, fetchProfile, updateProfile } from '../../api/profile'
 import { fetchMyReviews } from '../../api/review'
 import {
@@ -23,6 +24,7 @@ import type {
   Address,
   HealthGoal,
   HealthProfile,
+  Pickup,
   ProductSummary,
   Profile,
   Review,
@@ -72,6 +74,7 @@ watch(
       }
       if (tab === 'subscriptions') {
         loadSubscriptions()
+        loadPickups()
       }
     }
   },
@@ -112,6 +115,31 @@ const REVIEW_PAGE_SIZE = 5
 const subscriptions = ref<Subscription[]>([])
 const subscriptionsLoading = ref(false)
 
+const pickupDate = ref(isoDate(new Date()))
+const pickups = ref<Pickup[]>([])
+const pickupsLoading = ref(false)
+
+function isoDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function disabledPickupDate(time: Date): boolean {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  const end = new Date(start)
+  end.setDate(end.getDate() + 7)
+  return time < start || time > end
+}
+
+function updatePickupDate(offset: number) {
+  const date = new Date()
+  date.setDate(date.getDate() + offset)
+  pickupDate.value = isoDate(date)
+}
+
 onMounted(async () => {
   await load()
   if (activeTab.value === 'reviews') {
@@ -119,6 +147,7 @@ onMounted(async () => {
   }
   if (activeTab.value === 'subscriptions') {
     loadSubscriptions()
+    loadPickups()
   }
 })
 
@@ -338,6 +367,23 @@ async function loadSubscriptions() {
   }
 }
 
+async function loadPickups() {
+  if (!auth.user) {
+    pickups.value = []
+    return
+  }
+  pickupsLoading.value = true
+  try {
+    pickups.value = await fetchMyPickups(pickupDate.value)
+  } catch {
+    pickups.value = []
+  } finally {
+    pickupsLoading.value = false
+  }
+}
+
+watch(pickupDate, loadPickups)
+
 async function toggleSubscription(subscription: Subscription) {
   try {
     if (subscription.status === 'ACTIVE') {
@@ -348,6 +394,7 @@ async function toggleSubscription(subscription: Subscription) {
       ElMessage.success('订阅已恢复')
     }
     await loadSubscriptions()
+    await loadPickups()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '操作失败')
   }
@@ -363,6 +410,7 @@ async function stopSubscription(subscription: Subscription) {
     await cancelSubscription(subscription.id)
     ElMessage.success('订阅已取消')
     await loadSubscriptions()
+    await loadPickups()
   } catch (error) {
     if (error !== 'cancel' && error !== 'close') {
       ElMessage.error(error instanceof Error ? error.message : '取消失败')
@@ -678,6 +726,50 @@ function switchTab(tab: TabKey) {
         </div>
         <span class="count-note">{{ subscriptions.length }} 个</span>
       </div>
+
+      <section class="pickup-box" v-loading="pickupsLoading">
+        <div class="pickup-head">
+          <div>
+            <p class="eyebrow">PICKUP CODE</p>
+            <h3>取餐码</h3>
+          </div>
+          <div class="pickup-date">
+            <button type="button" class="pickup-day" @click="updatePickupDate(0)">今天</button>
+            <button type="button" class="pickup-day" @click="updatePickupDate(1)">明天</button>
+            <el-date-picker
+              v-model="pickupDate"
+              type="date"
+              value-format="YYYY-MM-DD"
+              :clearable="false"
+              :disabled-date="disabledPickupDate"
+              size="small"
+              style="width: 140px"
+            />
+          </div>
+        </div>
+        <p class="pickup-hint">到店把 6 位取餐码报给店员核销；只显示当天生效的订阅。</p>
+
+        <div v-if="pickups.length" class="pickup-items">
+          <article
+            v-for="pickup in pickups"
+            :key="pickup.id"
+            class="pickup-item"
+            :class="{ done: pickup.status === 'PICKED_UP' }"
+          >
+            <div class="pickup-code">{{ pickup.code }}</div>
+            <div class="pickup-info">
+              <strong>{{ pickup.spuTitle }} × {{ pickup.quantity }}</strong>
+              <span>
+                {{ pickup.shopName || '店铺' }} · {{ pickup.pickupSlot }} · {{ pickup.sourceLabel }}
+              </span>
+            </div>
+            <span class="pickup-state" :class="{ done: pickup.status === 'PICKED_UP' }">
+              {{ pickup.statusLabel }}
+            </span>
+          </article>
+        </div>
+        <p v-else class="pickup-empty">这天没有订阅取餐。</p>
+      </section>
 
       <el-empty v-if="!subscriptionsLoading && subscriptions.length === 0" description="还没有午餐订阅">
         <el-button type="primary" plain @click="router.push('/shops')">去店铺订阅</el-button>
@@ -1155,6 +1247,133 @@ function switchTab(tab: TabKey) {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--line);
+}
+
+.pickup-box {
+  margin-bottom: 18px;
+  padding: 16px;
+  background: #f1f6f2;
+  border: 1px solid #cfe2dc;
+  border-radius: 14px;
+}
+
+.pickup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pickup-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.pickup-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pickup-day {
+  padding: 4px 9px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--brand);
+  background: #fffdf8;
+  border: 1px solid #cfe2dc;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.pickup-hint {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: #7d8a83;
+}
+
+.pickup-items {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pickup-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  background: #fffdf8;
+  border: 1px solid #dbe8e1;
+  border-radius: 12px;
+}
+
+.pickup-item.done {
+  opacity: 0.72;
+}
+
+.pickup-code {
+  font-family: var(--mono);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.pickup-info {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+}
+
+.pickup-info strong {
+  font-size: 13px;
+}
+
+.pickup-info span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pickup-state {
+  padding: 3px 8px;
+  font-size: 10px;
+  color: #96631c;
+  background: #fdf6e7;
+  border: 1px solid #efd9a7;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.pickup-state.done {
+  color: var(--brand);
+  background: #eef6f2;
+  border-color: #cfe2dc;
+}
+
+.pickup-empty {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .pickup-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pickup-code {
+    font-size: 22px;
+  }
+
+  .pickup-state {
+    margin-left: auto;
+  }
 }
 
 .subscription-list {

@@ -12,9 +12,7 @@ import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.SecurityUtils;
 import com.ec.platform.order.Order;
 import com.ec.platform.order.OrderItem;
-import com.ec.platform.subscription.MealSubscription;
-import com.ec.platform.subscription.MealSubscriptionRepository;
-import com.ec.platform.subscription.SubscriptionStatus;
+import com.ec.platform.subscription.SubscriptionPortionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,20 +36,20 @@ public class DailyMenuService {
     private final DailyMenuItemRepository dailyMenuItemRepository;
     private final SpuRepository spuRepository;
     private final SkuRepository skuRepository;
-    private final MealSubscriptionRepository mealSubscriptionRepository;
+    private final SubscriptionPortionService subscriptionPortionService;
     private final ShopRepository shopRepository;
 
     public DailyMenuService(DailyMenuRepository dailyMenuRepository,
                             DailyMenuItemRepository dailyMenuItemRepository,
                             SpuRepository spuRepository,
                             SkuRepository skuRepository,
-                            MealSubscriptionRepository mealSubscriptionRepository,
+                            SubscriptionPortionService subscriptionPortionService,
                             ShopRepository shopRepository) {
         this.dailyMenuRepository = dailyMenuRepository;
         this.dailyMenuItemRepository = dailyMenuItemRepository;
         this.spuRepository = spuRepository;
         this.skuRepository = skuRepository;
-        this.mealSubscriptionRepository = mealSubscriptionRepository;
+        this.subscriptionPortionService = subscriptionPortionService;
         this.shopRepository = shopRepository;
     }
 
@@ -71,7 +69,7 @@ public class DailyMenuService {
             return new DailyMenuDto(menuDate, null, null, false, false, List.of());
         }
         DailyMenu found = menu.get();
-        Map<Long, Integer> reservedBySpu = subscriptionPortions(shopId, menuDate);
+        Map<Long, Integer> reservedBySpu = subscriptionPortionService.portionsBySpu(shopId, menuDate);
         List<DailyMenuItemDto> items = new ArrayList<>();
         for (DailyMenuItem item : dailyMenuItemRepository.findByMenuIdOrderBySortOrderAscIdAsc(found.getId())) {
             Spu spu = spuRepository.findById(item.getSpuId()).orElse(null);
@@ -116,7 +114,7 @@ public class DailyMenuService {
         Long shopId = requireActiveMerchantShop();
         LocalDate menuDate = date == null ? LocalDate.now() : date;
         DailyMenu menu = dailyMenuRepository.findByShopIdAndMenuDate(shopId, menuDate).orElse(null);
-        Map<Long, Integer> reservedBySpu = subscriptionPortions(shopId, menuDate);
+        Map<Long, Integer> reservedBySpu = subscriptionPortionService.portionsBySpu(shopId, menuDate);
         Map<Long, DailyMenuItem> itemsBySpu = new LinkedHashMap<>();
         List<MerchantDailyMenuItemDto> items = new ArrayList<>();
         if (menu != null) {
@@ -201,7 +199,7 @@ public class DailyMenuService {
         for (DailyMenuItem item : dailyMenuItemRepository.findByMenuIdOrderBySortOrderAscIdAsc(saved.getId())) {
             existing.put(item.getSpuId(), item);
         }
-        Map<Long, Integer> reservedBySpu = subscriptionPortions(shopId, date);
+        Map<Long, Integer> reservedBySpu = subscriptionPortionService.portionsBySpu(shopId, date);
         Set<Long> keep = new HashSet<>();
         for (SaveDailyMenuRequest.Item requestItem : requestItems) {
             Spu spu = spuRepository.findById(requestItem.spuId())
@@ -271,7 +269,7 @@ public class DailyMenuService {
         if (now.isAfter(menu.getCutoffAt())) {
             throw new BusinessException("今日菜单已截单，请明天再来");
         }
-        Map<Long, Integer> reservedBySpu = subscriptionPortions(shopId, now.toLocalDate());
+        Map<Long, Integer> reservedBySpu = subscriptionPortionService.portionsBySpu(shopId, now.toLocalDate());
         for (OrderItem orderItem : orderItems) {
             DailyMenuItem menuItem = menuItems.get(orderItem.getSpuId());
             if (menuItem == null) {
@@ -298,7 +296,7 @@ public class DailyMenuService {
         if (menu == null || !menu.isPublished()) {
             return;
         }
-        Map<Long, Integer> reservedBySpu = subscriptionPortions(shopId, order.getCreatedAt().toLocalDate());
+        Map<Long, Integer> reservedBySpu = subscriptionPortionService.portionsBySpu(shopId, order.getCreatedAt().toLocalDate());
         for (OrderItem orderItem : order.getItems()) {
             DailyMenuItem menuItem = dailyMenuItemRepository
                     .findByMenuIdAndSpuId(menu.getId(), orderItem.getSpuId()).orElse(null);
@@ -318,31 +316,6 @@ public class DailyMenuService {
     public Optional<DailyMenu> publishedMenu(Long shopId, LocalDate date) {
         return dailyMenuRepository.findByShopIdAndMenuDate(shopId, date)
                 .filter(DailyMenu::isPublished);
-    }
-
-    /**
-     * 当日有效订阅按 SPU 汇总。订阅视为对今日菜单份数的预留：
-     * 公共剩余份数 = quota - soldCount - subscriptionPortions。
-     * 显式按店铺过滤，避免依赖 SPU 全局唯一归属。
-     */
-    private Map<Long, Integer> subscriptionPortions(Long shopId, LocalDate date) {
-        Map<Long, Integer> portionsBySpu = new LinkedHashMap<>();
-        String weekday = date.getDayOfWeek().name().substring(0, 3);
-        for (MealSubscription subscription : mealSubscriptionRepository
-                .findByShopIdAndStatusOrderByCreatedAtDesc(shopId, SubscriptionStatus.ACTIVE)) {
-            if (!subscription.getShopId().equals(shopId)
-                    || subscription.getStartDate().isAfter(date)) {
-                continue;
-            }
-            List<String> weekdays = subscription.getWeekdays() == null
-                    ? List.of()
-                    : List.of(subscription.getWeekdays().split(","));
-            if (!weekdays.contains(weekday)) {
-                continue;
-            }
-            portionsBySpu.merge(subscription.getSpuId(), subscription.getQuantity(), Integer::sum);
-        }
-        return portionsBySpu;
     }
 
     private Long requireShopId() {

@@ -160,23 +160,7 @@ public class NutritionistService {
         if (!profile.configured()) {
             return true;
         }
-        List<String> spuAllergens = splitCsv(candidate.spu().getAllergens());
-        for (String allergen : profile.allergens()) {
-            if (spuAllergens.contains(allergen)) {
-                return false;
-            }
-        }
-        List<String> dietTags = splitCsv(candidate.spu().getDietTags());
-        if (profile.dietTags().contains("VEGETARIAN") && !dietTags.contains("VEGETARIAN")) {
-            return false;
-        }
-        if (profile.dietTags().contains("GLUTEN_FREE") && spuAllergens.contains("麸质")) {
-            return false;
-        }
-        if (profile.dietTags().contains("DAIRY_FREE") && spuAllergens.contains("乳制品")) {
-            return false;
-        }
-        return true;
+        return NutritionRules.allowed(candidate.spu(), profile.allergens(), profile.dietTags());
     }
 
     private int score(Candidate candidate, HealthProfileDto profile) {
@@ -191,6 +175,9 @@ public class NutritionistService {
                 score += 4;
             }
             if ("MUSCLE_GAIN".equals(profile.goal()) && item.proteinGrams() >= 25) {
+                score += 5;
+            }
+            if ("SUGAR_CONTROL".equals(profile.goal()) && candidate.spu().getCarbsGrams() <= 40) {
                 score += 5;
             }
             if (profile.dietTags().contains("HIGH_PROTEIN") && dietTags.contains("HIGH_PROTEIN")) {

@@ -122,7 +122,7 @@ CREATE TABLE `health_profiles` (
   `updated_at` datetime(6) NOT NULL,
   `allergens` varchar(200) DEFAULT NULL,
   `diet_tags` varchar(200) DEFAULT NULL,
-  `goal` enum('BALANCED','FAT_LOSS','MUSCLE_GAIN') NOT NULL,
+  `goal` enum('BALANCED','FAT_LOSS','MUSCLE_GAIN','SUGAR_CONTROL') NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_health_profiles_user` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -202,11 +202,20 @@ CREATE TABLE `orders` (
   `logistics_no` varchar(50) DEFAULT NULL,
   `client_request_id` varchar(64) DEFAULT NULL,
   `address_line` varchar(300) NOT NULL,
+  `fulfillment_type` varchar(20) NOT NULL DEFAULT 'DELIVERY',
+  `pickup_slot` varchar(30) DEFAULT NULL,
+  `pickup_date` date DEFAULT NULL,
+  `pickup_code` varchar(6) DEFAULT NULL,
+  `picked_up_at` datetime(6) DEFAULT NULL,
+  `picked_up_by` bigint DEFAULT NULL,
+  `picked_up_by_name` varchar(50) DEFAULT NULL,
   `status` enum('AFTER_SALE','CANCELLED','COMPLETED','PENDING_PAYMENT','PENDING_RECEIPT','PENDING_SHIPMENT','REFUNDED') NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_orders_order_no` (`order_no`),
   UNIQUE KEY `uk_orders_user_request` (`user_id`,`client_request_id`),
-  KEY `idx_orders_shop_created` (`shop_id`,`created_at`)
+  UNIQUE KEY `uk_orders_pickup_code` (`shop_id`,`pickup_date`,`pickup_code`),
+  KEY `idx_orders_shop_created` (`shop_id`,`created_at`),
+  KEY `idx_orders_pickup` (`shop_id`,`pickup_date`,`fulfillment_type`,`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `payments`;
@@ -350,6 +359,153 @@ CREATE TABLE `spus` (
   CONSTRAINT `FK4kgs60kg9mleh4cp17vqmhkp0` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`),
   CONSTRAINT `FKl7akjddfl5olc08k1i9p42ym3` FOREIGN KEY (`shop_id`) REFERENCES `shops` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `spu_ingredients`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `spu_ingredients` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `spu_id` bigint NOT NULL,
+  `name` varchar(50) NOT NULL,
+  `quantity_per_portion` decimal(10,3) NOT NULL,
+  `unit` varchar(10) NOT NULL,
+  `sort_order` int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_spu_ingredients_spu_name_unit` (`spu_id`,`name`,`unit`),
+  KEY `idx_spu_ingredients_spu` (`spu_id`),
+  CONSTRAINT `fk_spu_ingredients_spu` FOREIGN KEY (`spu_id`) REFERENCES `spus` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `prep_purchase_lines`;
+DROP TABLE IF EXISTS `prep_purchase_lists`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `prep_purchase_lists` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `shop_id` bigint NOT NULL,
+  `prep_date` date NOT NULL,
+  `note` varchar(200) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_prep_purchase_lists_shop_date` (`shop_id`,`prep_date`),
+  CONSTRAINT `fk_prep_purchase_lists_shop` FOREIGN KEY (`shop_id`) REFERENCES `shops` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `prep_purchase_lines` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `list_id` bigint NOT NULL,
+  `name` varchar(50) NOT NULL,
+  `unit` varchar(10) NOT NULL,
+  `quantity` decimal(10,3) NOT NULL,
+  `sort_order` int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_prep_purchase_lines_list_name_unit` (`list_id`,`name`,`unit`),
+  KEY `idx_prep_purchase_lines_list` (`list_id`),
+  CONSTRAINT `fk_prep_purchase_lines_list` FOREIGN KEY (`list_id`) REFERENCES `prep_purchase_lists` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `prep_snapshot_items`;
+DROP TABLE IF EXISTS `prep_snapshot_lines`;
+DROP TABLE IF EXISTS `prep_snapshots`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `prep_snapshots` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `shop_id` bigint NOT NULL,
+  `prep_date` date NOT NULL,
+  `cutoff_at` datetime(6) DEFAULT NULL,
+  `subscription_portions` int NOT NULL,
+  `sold_count` int NOT NULL,
+  `total_portions` int NOT NULL,
+  `purchase_note` varchar(200) DEFAULT NULL,
+  `locked_at` datetime(6) NOT NULL,
+  `locked_by` bigint NOT NULL,
+  `locked_by_name` varchar(50) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_prep_snapshots_shop_date` (`shop_id`,`prep_date`),
+  CONSTRAINT `fk_prep_snapshots_shop` FOREIGN KEY (`shop_id`) REFERENCES `shops` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `prep_snapshot_items` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `snapshot_id` bigint NOT NULL,
+  `spu_id` bigint NOT NULL,
+  `title` varchar(100) NOT NULL,
+  `main_image` varchar(300) DEFAULT NULL,
+  `on_menu` bit(1) NOT NULL,
+  `sold_count` int NOT NULL,
+  `subscription_portions` int NOT NULL,
+  `total_portions` int NOT NULL,
+  `slots_text` varchar(300) DEFAULT NULL,
+  `sort_order` int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_prep_snapshot_items_snapshot_spu` (`snapshot_id`,`spu_id`),
+  KEY `idx_prep_snapshot_items_snapshot` (`snapshot_id`),
+  CONSTRAINT `fk_prep_snapshot_items_snapshot` FOREIGN KEY (`snapshot_id`) REFERENCES `prep_snapshots` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `prep_snapshot_lines` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `snapshot_id` bigint NOT NULL,
+  `name` varchar(50) NOT NULL,
+  `unit` varchar(10) NOT NULL,
+  `quantity` decimal(10,3) NOT NULL,
+  `sort_order` int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_prep_snapshot_lines_snapshot_name_unit` (`snapshot_id`,`name`,`unit`),
+  KEY `idx_prep_snapshot_lines_snapshot` (`snapshot_id`),
+  CONSTRAINT `fk_prep_snapshot_lines_snapshot` FOREIGN KEY (`snapshot_id`) REFERENCES `prep_snapshots` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `subscription_pickups`;
+DROP TABLE IF EXISTS `shop_pickup_slots`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `shop_pickup_slots` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `shop_id` bigint NOT NULL,
+  `slot` varchar(30) NOT NULL,
+  `capacity` int NOT NULL,
+  `sort_order` int NOT NULL DEFAULT 0,
+  `created_at` datetime(6) NOT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_shop_pickup_slots_shop_slot` (`shop_id`,`slot`),
+  CONSTRAINT `fk_shop_pickup_slots_shop` FOREIGN KEY (`shop_id`) REFERENCES `shops` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `subscription_pickups` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `subscription_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `shop_id` bigint NOT NULL,
+  `pickup_date` date NOT NULL,
+  `pickup_slot` varchar(30) NOT NULL,
+  `spu_id` bigint NOT NULL,
+  `spu_title` varchar(100) NOT NULL,
+  `quantity` int NOT NULL,
+  `code` varchar(6) NOT NULL,
+  `status` varchar(20) NOT NULL,
+  `picked_up_at` datetime(6) DEFAULT NULL,
+  `picked_up_by` bigint DEFAULT NULL,
+  `picked_up_by_name` varchar(50) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_subscription_pickups_sub_date` (`subscription_id`,`pickup_date`),
+  UNIQUE KEY `uk_subscription_pickups_shop_date_code` (`shop_id`,`pickup_date`,`code`),
+  KEY `idx_subscription_pickups_shop_date` (`shop_id`,`pickup_date`,`status`),
+  KEY `idx_subscription_pickups_user_date` (`user_id`,`pickup_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `stock_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -41,6 +42,35 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findTop100ByStatusAndCancelDeadlineBefore(OrderStatus status, LocalDateTime time);
 
     List<Order> findTop100ByStatusAndAutoConfirmDeadlineBefore(OrderStatus status, LocalDateTime time);
+
+    List<Order> findByUserIdAndFulfillmentTypeAndPickupDateAndStatusIn(
+            Long userId, FulfillmentType fulfillmentType, LocalDate pickupDate,
+            Collection<OrderStatus> statuses);
+
+    List<Order> findByShopIdAndFulfillmentTypeAndPickupDateAndStatusIn(
+            Long shopId, FulfillmentType fulfillmentType, LocalDate pickupDate,
+            Collection<OrderStatus> statuses);
+
+    Optional<Order> findByShopIdAndPickupDateAndPickupCode(
+            Long shopId, LocalDate pickupDate, String pickupCode);
+
+    boolean existsByShopIdAndPickupDateAndPickupCode(
+            Long shopId, LocalDate pickupDate, String pickupCode);
+
+    @Query("""
+            select coalesce(sum(i.quantity), 0)
+            from Order o join o.items i
+            where o.shopId = :shopId
+              and o.fulfillmentType = :type
+              and o.pickupDate = :pickupDate
+              and o.pickupSlot = :pickupSlot
+              and o.status in :statuses
+            """)
+    int sumPickupPortions(@Param("shopId") Long shopId,
+                          @Param("type") FulfillmentType type,
+                          @Param("pickupDate") LocalDate pickupDate,
+                          @Param("pickupSlot") String pickupSlot,
+                          @Param("statuses") Collection<OrderStatus> statuses);
 
     List<Order> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(
             LocalDateTime from, LocalDateTime to);

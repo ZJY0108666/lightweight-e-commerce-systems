@@ -112,6 +112,8 @@ export default defineConfig({
     },
   },
   server: {
+    // 固定 IPv4，避免 localhost 解析到 ::1 时与启动脚本的 127.0.0.1 健康检查不一致
+    host: '127.0.0.1',
     port: 5173,
     strictPort: true,
     proxy: {

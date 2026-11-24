@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +49,28 @@ public class Order {
 
     @Column(name = "address_line", nullable = false, length = 300)
     private String addressLine;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "fulfillment_type", nullable = false, length = 20)
+    private FulfillmentType fulfillmentType = FulfillmentType.DELIVERY;
+
+    @Column(name = "pickup_slot", length = 30)
+    private String pickupSlot;
+
+    @Column(name = "pickup_date")
+    private LocalDate pickupDate;
+
+    @Column(name = "pickup_code", length = 6)
+    private String pickupCode;
+
+    @Column(name = "picked_up_at")
+    private LocalDateTime pickedUpAt;
+
+    @Column(name = "picked_up_by")
+    private Long pickedUpBy;
+
+    @Column(name = "picked_up_by_name", length = 50)
+    private String pickedUpByName;
 
     @Column(name = "logistics_company", length = 50)
     private String logisticsCompany;

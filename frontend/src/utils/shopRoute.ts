@@ -15,3 +15,7 @@ export function shopMenuPath(shopId: number | string): string {
 export function shopProductsPath(shopId: number | string): string {
   return shopPath(shopId, '/products')
 }
+
+export function shopPlanPath(shopId: number | string): string {
+  return shopPath(shopId, '/plan')
+}

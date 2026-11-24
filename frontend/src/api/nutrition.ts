@@ -1,5 +1,12 @@
 import http from './http'
-import type { ApiEnvelope, NutritionistRecommendation } from '../types'
+import type {
+  ApiEnvelope,
+  HealthGoal,
+  NutritionPlan,
+  NutritionistRecommendation,
+  PlanSubscribeDay,
+  PlanSubscribeResult,
+} from '../types'
 
 export async function fetchNutritionistRecommendation(
   shopId: number | string,
@@ -9,5 +16,28 @@ export async function fetchNutritionistRecommendation(
     shopId: Number(shopId),
     question: question?.trim() || undefined,
   })
+  return response.data.data
+}
+
+export async function fetchNutritionPlan(
+  shopId: number | string,
+  goal?: HealthGoal,
+): Promise<NutritionPlan> {
+  const response = await http.get<ApiEnvelope<NutritionPlan>>('/nutrition-plan', {
+    params: { shopId: Number(shopId), ...(goal ? { goal } : {}) },
+  })
+  return response.data.data
+}
+
+export async function subscribeNutritionPlan(payload: {
+  shopId: number
+  pickupSlot: string
+  quantity: number
+  days: PlanSubscribeDay[]
+}): Promise<PlanSubscribeResult> {
+  const response = await http.post<ApiEnvelope<PlanSubscribeResult>>(
+    '/nutrition-plan/subscribe',
+    payload,
+  )
   return response.data.data
 }
