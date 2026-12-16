@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ShoppingCart } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { addCart } from '../api/cart'
+import SafeImage from './SafeImage.vue'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
 import type { DailyMenuItem } from '../types'
@@ -49,7 +50,7 @@ async function addToCart() {
 <template>
   <article class="menu-card" :class="{ soldOut: item.soldOut }">
     <RouterLink :to="shopProductPath(props.shopId, item.spuId)" class="menu-image">
-      <img :src="item.mainImage" :alt="item.title" loading="lazy" />
+      <SafeImage :src="item.mainImage" :alt="item.title" />
       <span v-if="item.soldOut" class="sold-badge">今日售罄</span>
       <span v-else class="remaining-badge">还剩 {{ item.remaining }} 份</span>
     </RouterLink>

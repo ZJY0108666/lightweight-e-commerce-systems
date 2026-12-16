@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Download, Refresh } from '@element-plus/icons-vue'
+import EChartBox from '../../components/EChartBox.vue'
 import {
   exportOperationLogs,
   fetchAdminOverview,
@@ -10,6 +11,7 @@ import {
   fetchOperationLogs,
 } from '../../api/admin'
 import type { AdminOverview, AdminTrend, LoginAudit, OperationLog } from '../../types'
+import type { ECOption } from '../../utils/echarts'
 import {
   afterSaleStatusLabels,
   formatDateTime,
@@ -34,17 +36,124 @@ const trendRange = ref<[string, string]>([isoDate(trendStart), isoDate(trendEnd)
 const trend = ref<AdminTrend | null>(null)
 const trendLoading = ref(false)
 
-const trendMaxOrders = computed(() =>
-  Math.max(1, ...(trend.value?.daily.map((day) => day.orders) ?? [0])),
-)
+const trendChartOption = computed<ECOption>(() => {
+  const days = trend.value?.daily ?? []
+  return {
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'rgba(255, 253, 248, 0.96)',
+      borderColor: '#e5dfd0',
+      textStyle: { color: '#1c2a27', fontSize: 12 },
+      formatter(params) {
+        const list = Array.isArray(params) ? params : [params]
+        const idx = list[0]?.dataIndex ?? 0
+        const day = days[idx]
+        if (!day) return ''
+        return [
+          `<strong>${day.date}</strong>`,
+          `订单数：${day.orders} 单`,
+          `成交金额：${formatPrice(day.revenueCents)}`,
+          `新增用户：${day.newUsers} 人`,
+          `售后单：${day.afterSales} 单`,
+        ].join('<br/>')
+      },
+    },
+    legend: {
+      top: 0,
+      right: 0,
+      textStyle: { color: '#5f6d66', fontSize: 11 },
+    },
+    grid: { left: 42, right: 56, top: 38, bottom: 26 },
+    xAxis: {
+      type: 'category',
+      data: days.map((day) => day.date.slice(5)),
+      axisLine: { lineStyle: { color: '#e5dfd0' } },
+      axisLabel: { color: '#5f6d66', fontSize: 11 },
+    },
+    yAxis: [
+      {
+        type: 'value',
+        name: '订单数',
+        minInterval: 1,
+        nameTextStyle: { color: '#5f6d66', fontSize: 11 },
+        splitLine: { lineStyle: { color: '#f0ece1' } },
+        axisLabel: { color: '#5f6d66', fontSize: 11 },
+      },
+      {
+        type: 'value',
+        name: '成交(元)',
+        nameTextStyle: { color: '#5f6d66', fontSize: 11 },
+        splitLine: { show: false },
+        axisLabel: { color: '#5f6d66', fontSize: 11 },
+      },
+    ],
+    series: [
+      {
+        name: '订单数',
+        type: 'bar',
+        barMaxWidth: 24,
+        itemStyle: { color: '#1f6f5c', borderRadius: [5, 5, 0, 0] },
+        data: days.map((day) => day.orders),
+      },
+      {
+        name: '成交金额',
+        type: 'line',
+        yAxisIndex: 1,
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 6,
+        itemStyle: { color: '#d97706' },
+        lineStyle: { width: 2.5, color: '#d97706' },
+        areaStyle: { color: 'rgba(217, 119, 6, 0.08)' },
+        data: days.map((day) => Number((day.revenueCents / 100).toFixed(2))),
+      },
+    ],
+  }
+})
 
-function barHeight(orders: number): string {
-  return `${Math.max(4, Math.round((orders / trendMaxOrders.value) * 100))}%`
-}
-
-function chartDateLabel(date: string): string {
-  return date.slice(5)
-}
+const topProductsChartOption = computed<ECOption>(() => {
+  const items = [...(trend.value?.topProducts ?? [])].reverse()
+  return {
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: 'rgba(255, 253, 248, 0.96)',
+      borderColor: '#e5dfd0',
+      textStyle: { color: '#1c2a27', fontSize: 12 },
+      formatter(params) {
+        const list = Array.isArray(params) ? params : [params]
+        const idx = list[0]?.dataIndex ?? 0
+        const item = items[idx]
+        if (!item) return ''
+        const shopSuffix = item.shopName ? ` (${item.shopName})` : ''
+        return `${item.title}${shopSuffix}<br/>销量：${item.quantity} 件<br/>销售额：${formatPrice(item.revenueCents)}`
+      },
+    },
+    grid: { left: 8, right: 20, top: 8, bottom: 16, containLabel: true },
+    xAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: '#f0ece1' } },
+      axisLabel: { color: '#5f6d66', fontSize: 10 },
+    },
+    yAxis: {
+      type: 'category',
+      data: items.map((item) =>
+        item.title.length > 8 ? `${item.title.slice(0, 8)}…` : item.title,
+      ),
+      axisLine: { lineStyle: { color: '#e5dfd0' } },
+      axisLabel: { color: '#1c2a27', fontSize: 11 },
+    },
+    series: [
+      {
+        name: '销售额',
+        type: 'bar',
+        barMaxWidth: 16,
+        itemStyle: { color: '#1f6f5c', borderRadius: [0, 5, 5, 0] },
+        data: items.map((item) => Number((item.revenueCents / 100).toFixed(2))),
+      },
+    ],
+  }
+})
 
 const action = ref('')
 const dateRange = ref<[string, string] | null>(null)
@@ -299,33 +408,25 @@ async function exportLogs() {
         </div>
 
         <div class="trend-grid">
-          <div class="trend-chart">
-            <div
-              v-for="day in trend.daily"
-              :key="day.date"
-              class="trend-col"
-              :title="`${day.date}：订单 ${day.orders} · 成交 ${formatPrice(day.revenueCents)} · 新增用户 ${day.newUsers} · 售后 ${day.afterSales}`"
-            >
-              <span class="trend-value">{{ day.orders }}</span>
-              <div class="trend-bar-wrap">
-                <div class="trend-bar" :style="{ height: barHeight(day.orders) }"></div>
-              </div>
-              <span class="trend-date">{{ chartDateLabel(day.date) }}</span>
-            </div>
+          <div class="trend-chart-wrap">
+            <EChartBox :option="trendChartOption" height="290px" />
           </div>
 
           <div class="top-products">
             <h3>热销商品 TOP5</h3>
             <el-empty v-if="trend.topProducts.length === 0" description="区间内暂无成交" :image-size="60" />
-            <ol v-else>
-              <li v-for="item in trend.topProducts" :key="`${item.shopId}-${item.spuId}`">
-                <span>
-                  {{ item.title }}
-                  <small v-if="item.shopName"> · {{ item.shopName }}</small>
-                </span>
-                <em>{{ item.quantity }} 件 · {{ formatPrice(item.revenueCents) }}</em>
-              </li>
-            </ol>
+            <template v-else>
+              <EChartBox :option="topProductsChartOption" height="170px" />
+              <ol>
+                <li v-for="item in trend.topProducts" :key="`${item.shopId}-${item.spuId}`">
+                  <span>
+                    {{ item.title }}
+                    <small v-if="item.shopName"> · {{ item.shopName }}</small>
+                  </span>
+                  <em>{{ item.quantity }} 件 · {{ formatPrice(item.revenueCents) }}</em>
+                </li>
+              </ol>
+            </template>
           </div>
         </div>
       </template>
@@ -608,54 +709,14 @@ async function exportLogs() {
 
 .trend-grid {
   display: grid;
-  grid-template-columns: 1.8fr 1fr;
+  grid-template-columns: 1.65fr 1fr;
   gap: 18px;
+  align-items: start;
 }
 
-.trend-chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  min-height: 200px;
-  padding: 12px 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.trend-col {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  height: 180px;
-}
-
-.trend-value {
-  font-size: 10px;
-  color: var(--muted);
-}
-
-.trend-bar-wrap {
-  display: flex;
-  align-items: flex-end;
-  width: 100%;
-  max-width: 28px;
-  height: 140px;
-}
-
-.trend-bar {
-  width: 100%;
-  min-height: 3px;
-  background: linear-gradient(180deg, var(--brand), #7fb3a2);
-  border-radius: 5px 5px 0 0;
-  transition: height 0.3s ease;
-}
-
-.trend-date {
-  font-size: 10px;
-  color: var(--muted);
-  white-space: nowrap;
+.trend-chart-wrap {
+  min-width: 0;
+  padding: 6px 4px 0;
 }
 
 .top-products h3 {

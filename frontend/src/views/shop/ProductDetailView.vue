@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ShoppingCart, Star, StarFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import ReviewImages from '../../components/ReviewImages.vue'
+import SafeImage from '../../components/SafeImage.vue'
 import { fetchProduct } from '../../api/catalog'
 import { addCart } from '../../api/cart'
 import { addFavorite, fetchFavorites, removeFavorite } from '../../api/favorite'
@@ -203,7 +204,7 @@ function changeQuantity(value: number | undefined) {
     <template v-else>
       <section class="detail-grid">
         <div class="image-panel">
-          <img :src="product.mainImage" :alt="product.title" />
+          <SafeImage :src="product.mainImage" :alt="product.title" loading="eager" />
           <span class="category-tag">{{ product.categoryName }}</span>
         </div>
 

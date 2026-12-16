@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SafeImage from './SafeImage.vue'
+
 defineProps<{
   images: string[]
 }>()
@@ -15,7 +17,11 @@ defineProps<{
       fit="cover"
       preview-teleported
       class="review-image"
-    />
+    >
+      <template #error>
+        <SafeImage src="" alt="评价图片" />
+      </template>
+    </el-image>
   </div>
 </template>
 

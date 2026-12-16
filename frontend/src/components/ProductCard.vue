@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import SafeImage from './SafeImage.vue'
 import type { ProductSummary } from '../types'
 import { formatPrice } from '../utils/format'
 import { dietLabels, goalLabels } from '../utils/food'
@@ -15,7 +16,7 @@ defineProps<{ product: ProductSummary }>()
     :class="{ soldOut: product.soldOut, invalid: !product.valid }"
   >
     <div class="product-image">
-      <img :src="product.mainImage" :alt="product.title" loading="lazy" />
+      <SafeImage :src="product.mainImage" :alt="product.title" />
       <span class="category-tag">{{ product.categoryName }}</span>
       <span v-if="product.soldOut" class="image-badge">售罄</span>
       <span v-else-if="!product.valid" class="image-badge invalid-badge">已下架</span>

@@ -96,6 +96,9 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('/node_modules/echarts/') || id.includes('/node_modules/zrender/')) {
+            return 'chart-vendor'
+          }
           if (id.includes('/node_modules/axios/')) return 'http-vendor'
           if (
             id.includes('/node_modules/vue/') ||

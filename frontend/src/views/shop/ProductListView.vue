@@ -164,7 +164,7 @@ function applyPriceFilter(): boolean {
 }
 
 function toggleInStock(value: string | number | boolean) {
-  updateQuery({ inStock: Boolean(value) ? '1' : undefined, page: undefined })
+  updateQuery({ inStock: value ? '1' : undefined, page: undefined })
 }
 
 function changeGoal(value: string) {
@@ -294,13 +294,30 @@ function clearFilters() {
       <span class="filter-hint">价格按最低规格价筛选</span>
     </div>
 
-    <div v-loading="loading" class="result-area">
-      <div v-if="products.length > 0" class="product-grid">
+    <div class="result-area">
+      <div v-if="loading && products.length === 0" class="product-grid">
+        <div v-for="n in 6" :key="n" class="product-skeleton-card">
+          <el-skeleton animated>
+            <template #template>
+              <el-skeleton-item variant="image" style="width: 100%; aspect-ratio: 4 / 3; height: auto" />
+              <div style="padding: 16px 17px 18px">
+                <el-skeleton-item variant="h3" style="width: 65%" />
+                <el-skeleton-item variant="text" style="margin-top: 10px" />
+                <el-skeleton-item variant="text" style="width: 45%; margin-top: 12px" />
+              </div>
+            </template>
+          </el-skeleton>
+        </div>
+      </div>
+      <div v-else-if="products.length > 0" class="product-grid">
         <ProductCard v-for="product in products" :key="product.id" :product="product" />
       </div>
-      <el-empty v-else-if="!loading" description="没有找到符合条件的商品">
-        <el-button type="primary" plain @click="clearFilters">清除筛选</el-button>
-      </el-empty>
+      <div v-else class="empty-panel">
+        <el-empty :description="hasActiveFilters ? '没有找到符合条件的商品' : '这家店暂时还没有上架商品'">
+          <el-button v-if="hasActiveFilters" type="primary" plain @click="clearFilters">清除筛选</el-button>
+          <el-button v-else type="primary" plain @click="router.push('/shops')">逛逛其他店铺</el-button>
+        </el-empty>
+      </div>
     </div>
 
     <div v-if="total > PAGE_SIZE" class="pagination">
@@ -362,6 +379,18 @@ function clearFilters() {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+.product-skeleton-card,
+.empty-panel {
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.empty-panel {
+  padding: 28px 18px;
 }
 
 .page-heading {

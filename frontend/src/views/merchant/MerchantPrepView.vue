@@ -1,53 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  Delete,
-  Download,
-  KnifeFork,
-  Lock,
-  Plus,
-  Printer,
-  Refresh,
-} from '@element-plus/icons-vue'
-import {
-  fetchIngredients,
-  fetchPrepSummary,
-  lockSnapshot,
-  resetPurchase,
-  saveIngredients,
-  savePurchase,
-} from '../../api/prep'
+import { Download, KnifeFork, Printer, Refresh } from '@element-plus/icons-vue'
+import PrepPurchaseDialog from '../../components/prep/PrepPurchaseDialog.vue'
+import PrepRecipeDialog from '../../components/prep/PrepRecipeDialog.vue'
+import PrepSnapshotPanel, {
+  type PrepItemDelta,
+  type PrepPurchaseDelta,
+} from '../../components/prep/PrepSnapshotPanel.vue'
+import { fetchPrepSummary, lockSnapshot, resetPurchase } from '../../api/prep'
 import type { MerchantPrepItem, MerchantPrepSummary, PurchaseLine } from '../../types'
 import { buildPrepCsv, downloadCsv, formatQuantity, prepCsvFileName } from '../../utils/prep'
 
-interface RecipeRow {
-  name: string
-  quantityPerPortion: number
-  unit: string
-}
-
-interface PurchaseRow {
-  name: string
-  quantity: number
-  unit: string
-}
-
-interface ItemDelta {
-  spuId: number
-  title: string
-  delta: number
-}
-
-interface PurchaseDelta {
-  name: string
-  unit: string
-  delta: number
-}
-
 const KEY_SEP = String.fromCharCode(0)
-
-const UNITS = ['kg', 'g', 'L', 'ml', '个', '片', '张', '份', '盒']
 
 function isoDate(date: Date): string {
   const year = date.getFullYear()
@@ -71,17 +36,8 @@ const loading = ref(false)
 const locking = ref(false)
 
 const recipeVisible = ref(false)
-const recipeLoading = ref(false)
-const recipeSaving = ref(false)
-const recipeSpuId = ref<number | null>(null)
-const recipeTitle = ref('')
-const recipePortions = ref(0)
-const recipeRows = ref<RecipeRow[]>([])
-
+const recipeItem = ref<MerchantPrepItem | null>(null)
 const purchaseVisible = ref(false)
-const purchaseSaving = ref(false)
-const purchaseRows = ref<PurchaseRow[]>([])
-const purchaseNote = ref('')
 
 const items = computed(() => summary.value?.items ?? [])
 const purchaseLines = computed(() => summary.value?.purchaseLines ?? [])
@@ -93,9 +49,6 @@ const suggestedMap = computed(() => {
   }
   return map
 })
-const purchaseTitle = computed(() => (
-  summary.value ? `调整采购单 · ${summary.value.date}` : '调整采购单'
-))
 const lockedSnapshot = computed(() => summary.value?.lockedSnapshot ?? null)
 const lockedItems = computed(() => lockedSnapshot.value?.items ?? [])
 const displayPurchaseLines = computed(() => (
@@ -122,14 +75,14 @@ const displayTotals = computed(() => {
     soldCount: current.soldCount,
   }
 })
-const itemDeltas = computed<ItemDelta[]>(() => {
+const itemDeltas = computed<PrepItemDelta[]>(() => {
   const current = summary.value
   const locked = lockedSnapshot.value
   if (!current || !locked) return []
   const liveById = new Map(current.items.map((item) => [item.spuId, item]))
   const lockedById = new Map(locked.items.map((item) => [item.spuId, item]))
   const ids = new Set<number>([...liveById.keys(), ...lockedById.keys()])
-  const deltas: ItemDelta[] = []
+  const deltas: PrepItemDelta[] = []
   for (const spuId of ids) {
     const live = liveById.get(spuId)
     const before = lockedById.get(spuId)
@@ -140,7 +93,7 @@ const itemDeltas = computed<ItemDelta[]>(() => {
   }
   return deltas
 })
-const purchaseDeltas = computed<PurchaseDelta[]>(() => {
+const purchaseDeltas = computed<PrepPurchaseDelta[]>(() => {
   const current = summary.value
   const locked = lockedSnapshot.value
   if (!current || !locked) return []
@@ -154,7 +107,7 @@ const purchaseDeltas = computed<PurchaseDelta[]>(() => {
   const live = toMap(current.purchaseLines)
   const before = toMap(locked.purchaseLines)
   const keys = new Set<string>([...live.keys(), ...before.keys()])
-  const deltas: PurchaseDelta[] = []
+  const deltas: PrepPurchaseDelta[] = []
   for (const key of keys) {
     const liveLine = live.get(key)
     const lockedLine = before.get(key)
@@ -169,7 +122,6 @@ const purchaseDeltas = computed<PurchaseDelta[]>(() => {
   }
   return deltas
 })
-const hasDeltas = computed(() => itemDeltas.value.length > 0 || purchaseDeltas.value.length > 0)
 
 const cutoffLabel = computed(() => {
   const value = summary.value?.cutoffAt
@@ -262,41 +214,9 @@ function exportCsv() {
   downloadCsv(prepCsvFileName(summary.value.date), buildPrepCsv(summary.value))
 }
 
-function blankRow(): RecipeRow {
-  return { name: '', quantityPerPortion: 0.1, unit: 'kg' }
-}
-
-function addRow() {
-  recipeRows.value.push(blankRow())
-}
-
-function removeRow(index: number) {
-  if (recipeRows.value.length > 1) {
-    recipeRows.value.splice(index, 1)
-  }
-}
-
-async function openRecipe(item: MerchantPrepItem) {
-  recipeSpuId.value = item.spuId
-  recipeTitle.value = `${item.title} · 配方`
-  recipePortions.value = item.totalPortions
-  recipeRows.value = [blankRow()]
+function openRecipe(item: MerchantPrepItem) {
+  recipeItem.value = item
   recipeVisible.value = true
-  recipeLoading.value = true
-  try {
-    const rows = await fetchIngredients(item.spuId)
-    if (rows.length > 0) {
-      recipeRows.value = rows.map((row) => ({
-        name: row.name,
-        quantityPerPortion: Number(row.quantityPerPortion),
-        unit: row.unit,
-      }))
-    }
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '配方加载失败')
-  } finally {
-    recipeLoading.value = false
-  }
 }
 
 function openRecipeBySpu(spuId: number) {
@@ -310,91 +230,9 @@ function lineKey(name: string, unit: string): string {
   return `${name}${KEY_SEP}${unit}`
 }
 
-function suggestedQuantity(line: Pick<PurchaseLine, 'name' | 'unit'>): number | null {
-  const value = suggestedMap.value.get(lineKey(line.name, line.unit))
-  return value === undefined ? null : value
-}
-
 function suggestedText(line: Pick<PurchaseLine, 'name' | 'unit'>): string {
-  const value = suggestedQuantity(line)
-  return value === null ? '自定义' : `建议 ${formatQuantity(value)}`
-}
-
-function blankPurchaseRow(): PurchaseRow {
-  return { name: '', quantity: 0.1, unit: 'kg' }
-}
-
-function openPurchase() {
-  const finalLines = summary.value?.purchaseLines ?? []
-  purchaseRows.value = finalLines.length > 0
-    ? finalLines.map((line) => ({
-        name: line.name,
-        quantity: Number(line.quantity),
-        unit: line.unit,
-      }))
-    : [blankPurchaseRow()]
-  purchaseNote.value = summary.value?.purchaseNote ?? ''
-  purchaseVisible.value = true
-}
-
-function addPurchaseRow() {
-  purchaseRows.value.push(blankPurchaseRow())
-}
-
-function removePurchaseRow(index: number) {
-  purchaseRows.value.splice(index, 1)
-}
-
-function clearPurchaseRows() {
-  purchaseRows.value = []
-}
-
-async function savePurchaseList() {
-  if (!summary.value) return
-  const rows = purchaseRows.value.filter((row) => row.name.trim())
-  if (rows.length !== purchaseRows.value.length) {
-    ElMessage.warning('请先补全或删除空白的原料行')
-    return
-  }
-  if (rows.length === 0) {
-    try {
-      await ElMessageBox.confirm(
-        '保存空采购单后，这一天会显示为「商家已调整」。',
-        '空采购单',
-        { type: 'warning', confirmButtonText: '保存空采购单' },
-      )
-    } catch {
-      return
-    }
-  }
-  const invalid = rows.find(
-    (row) =>
-      !row.unit.trim() ||
-      !Number.isFinite(row.quantity) ||
-      row.quantity <= 0,
-  )
-  if (invalid) {
-    ElMessage.warning('请填写完整的原料名称、采购用量和单位')
-    return
-  }
-  purchaseSaving.value = true
-  try {
-    summary.value = await savePurchase(
-      summary.value.date,
-      rows.map((row) => ({
-        name: row.name.trim(),
-        quantity: row.quantity,
-        unit: row.unit.trim(),
-      })),
-      purchaseNote.value.trim() || undefined,
-    )
-    purchaseVisible.value = false
-    ElMessage.success('采购单已保存')
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '采购单保存失败')
-  } finally {
-    purchaseSaving.value = false
-  }
+  const value = suggestedMap.value.get(lineKey(line.name, line.unit))
+  return value === undefined ? '自定义' : `建议 ${formatQuantity(value)}`
 }
 
 async function resetPurchaseList() {
@@ -408,76 +246,11 @@ async function resetPurchaseList() {
   } catch {
     return
   }
-  purchaseSaving.value = true
   try {
     summary.value = await resetPurchase(summary.value.date)
-    purchaseVisible.value = false
     ElMessage.success('已恢复系统建议')
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '恢复失败')
-  } finally {
-    purchaseSaving.value = false
-  }
-}
-
-async function saveRecipe() {
-  if (!recipeSpuId.value) return
-  const rows = recipeRows.value.filter((row) => row.name.trim())
-  if (rows.length === 0) {
-    ElMessage.warning('至少填写一条原料，或使用「清空配方」')
-    return
-  }
-  const invalid = rows.find(
-    (row) =>
-      !row.unit.trim() ||
-      !Number.isFinite(row.quantityPerPortion) ||
-      row.quantityPerPortion <= 0,
-  )
-  if (invalid) {
-    ElMessage.warning('请填写完整的原料名称、每份用量和单位')
-    return
-  }
-  recipeSaving.value = true
-  try {
-    await saveIngredients(
-      recipeSpuId.value,
-      rows.map((row) => ({
-        name: row.name.trim(),
-        quantityPerPortion: row.quantityPerPortion,
-        unit: row.unit.trim(),
-      })),
-    )
-    ElMessage.success('配方已保存')
-    recipeVisible.value = false
-    await load()
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '配方保存失败')
-  } finally {
-    recipeSaving.value = false
-  }
-}
-
-async function clearRecipe() {
-  if (!recipeSpuId.value) return
-  try {
-    await ElMessageBox.confirm(
-      '清空后，该商品将不计入采购单，直到重新录入配方。',
-      '清空配方',
-      { type: 'warning', confirmButtonText: '清空', cancelButtonText: '取消' },
-    )
-  } catch {
-    return
-  }
-  recipeSaving.value = true
-  try {
-    await saveIngredients(recipeSpuId.value, [])
-    ElMessage.success('配方已清空')
-    recipeVisible.value = false
-    await load()
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '清空失败')
-  } finally {
-    recipeSaving.value = false
   }
 }
 
@@ -528,95 +301,40 @@ watch(selectedDate, load)
     </header>
 
     <template v-if="summary">
-      <section
-        class="cutoff-banner"
-        :class="{ passed: summary.cutoffPassed, unpublished: !summary.published, locked: lockedSnapshot }"
+      <PrepSnapshotPanel
+        :summary="summary"
+        :locked-snapshot="lockedSnapshot"
+        :locking="locking"
+        :item-deltas="itemDeltas"
+        :purchase-deltas="purchaseDeltas"
+        :cutoff-label="cutoffLabel"
+        :generated-label="generatedLabel"
+        :format-date-time="formatDateTime"
+        @lock="lockSnapshotNow"
       >
-        <span class="cutoff-dot" aria-hidden="true"></span>
-        <div class="cutoff-copy">
-          <strong>
-            {{
-              lockedSnapshot
-                ? '已锁定'
-                : summary.published
-                  ? (summary.cutoffPassed ? '已截单' : '未截单')
-                  : '当天菜单未发布'
-            }}
-          </strong>
-          <p v-if="lockedSnapshot">
-            锁定于 {{ formatDateTime(lockedSnapshot.lockedAt) }} · {{ lockedSnapshot.lockedByName ?? '商家' }}；打印/导出使用锁定版
-          </p>
-          <p v-else-if="summary.cutoffAt">
-            {{ cutoffLabel }} · {{ summary.cutoffPassed ? '建议现在打印或导出留档' : '截单前订单还会变化' }}
-          </p>
-          <p v-else>订阅仍会计入备餐；发布菜单后，已售订单也会一并统计。</p>
-        </div>
-        <div class="cutoff-actions">
-          <span class="generated-at">{{ generatedLabel }}</span>
-          <el-button
-            size="small"
-            class="no-print"
-            :type="lockedSnapshot ? 'default' : 'primary'"
-            :loading="locking"
-            @click="lockSnapshotNow"
-          >
-            <el-icon><Lock /></el-icon>
-            {{ lockedSnapshot ? '重新锁定' : '锁定备餐单' }}
-          </el-button>
-        </div>
-      </section>
-
-      <section class="stat-grid">
-        <article class="stat-card primary">
-          <span>预计备餐</span>
-          <strong>{{ displayTotals.totalPortions }}</strong>
-          <small>份 · {{ lockedSnapshot ? '锁定版' : `${summary.items.length} 款商品` }}</small>
-        </article>
-        <article class="stat-card">
-          <span>订阅</span>
-          <strong>{{ displayTotals.subscriptionPortions }}</strong>
-          <small>份 · 已计入备餐</small>
-        </article>
-        <article class="stat-card">
-          <span>已售</span>
-          <strong>{{ displayTotals.soldCount }}</strong>
-          <small>份 · 来自当天菜单</small>
-        </article>
-        <article class="stat-card" :class="{ warn: summary.missingRecipes.length > 0 }">
-          <span>缺配方</span>
-          <strong>{{ summary.missingRecipes.length }}</strong>
-          <small>款 · 影响系统建议</small>
-        </article>
-      </section>
-
-      <section v-if="lockedSnapshot" class="panel delta-panel no-print">
-        <header class="delta-head">
-          <div>
-            <p class="eyebrow">SINCE LOCK</p>
-            <h2>锁单后变动</h2>
-          </div>
-          <span class="panel-note">仅提示，不影响锁定版</span>
-        </header>
-        <div v-if="!hasDeltas" class="delta-empty">锁单后暂无变动。</div>
-        <ul v-else class="delta-list">
-          <li v-for="delta in itemDeltas" :key="`item-${delta.spuId}`">
-            <span>{{ delta.title }}</span>
-            <strong :class="{ up: delta.delta > 0, down: delta.delta < 0 }">
-              {{ delta.delta > 0 ? '+' : '' }}{{ delta.delta }} 份
-            </strong>
-          </li>
-          <li v-for="delta in purchaseDeltas" :key="`purchase-${delta.name}-${delta.unit}`">
-            <span>{{ delta.name }}（采购）</span>
-            <strong :class="{ up: delta.delta > 0, down: delta.delta < 0 }">
-              {{ delta.delta > 0 ? '+' : '' }}{{ formatQuantity(delta.delta) }} {{ delta.unit }}
-            </strong>
-          </li>
-        </ul>
-        <div class="delta-foot">
-          <span>重新锁定后，厨房单才会更新。</span>
-          <button type="button" class="text-action" @click="lockSnapshotNow">重新锁定</button>
-        </div>
-      </section>
+        <section class="stat-grid">
+          <article class="stat-card primary">
+            <span>预计备餐</span>
+            <strong>{{ displayTotals.totalPortions }}</strong>
+            <small>份 · {{ lockedSnapshot ? '锁定版' : `${summary.items.length} 款商品` }}</small>
+          </article>
+          <article class="stat-card">
+            <span>订阅</span>
+            <strong>{{ displayTotals.subscriptionPortions }}</strong>
+            <small>份 · 已计入备餐</small>
+          </article>
+          <article class="stat-card">
+            <span>已售</span>
+            <strong>{{ displayTotals.soldCount }}</strong>
+            <small>份 · 来自当天菜单</small>
+          </article>
+          <article class="stat-card" :class="{ warn: summary.missingRecipes.length > 0 }">
+            <span>缺配方</span>
+            <strong>{{ summary.missingRecipes.length }}</strong>
+            <small>款 · 影响系统建议</small>
+          </article>
+        </section>
+      </PrepSnapshotPanel>
 
       <section class="prep-grid">
         <article class="panel prep-panel">
@@ -764,7 +482,7 @@ watch(selectedDate, load)
             </div>
             <div class="panel-actions">
               <span class="panel-note">{{ displayPurchaseLines.length }} 种原料</span>
-              <button type="button" class="text-action no-print" @click="openPurchase">
+              <button type="button" class="text-action no-print" @click="purchaseVisible = true">
                 调整采购单
               </button>
               <button
@@ -870,163 +588,21 @@ watch(selectedDate, load)
       <el-button @click="load">重新加载</el-button>
     </div>
 
-    <el-dialog
+    <PrepRecipeDialog
       v-model="recipeVisible"
-      :title="recipeTitle"
-      width="640px"
-      class="recipe-dialog"
-      destroy-on-close
-    >
-      <div v-loading="recipeLoading" class="recipe-body">
-        <p class="recipe-hint">
-          按每份用量录入；采购量 = 每份用量 × 当天合计
-          <strong>{{ recipePortions }}</strong> 份。
-        </p>
-        <div class="recipe-row recipe-head">
-          <span>原料</span>
-          <span>每份用量</span>
-          <span>单位</span>
-          <span></span>
-        </div>
-        <div class="recipe-rows">
-          <div v-for="(row, index) in recipeRows" :key="index" class="recipe-row">
-            <el-input v-model="row.name" placeholder="如 鸡胸肉" maxlength="50" />
-            <el-input-number
-              v-model="row.quantityPerPortion"
-              :min="0.001"
-              :max="100000"
-              :precision="3"
-              :step="0.01"
-              controls-position="right"
-            />
-            <el-select
-              v-model="row.unit"
-              allow-create
-              filterable
-              default-first-option
-              placeholder="单位"
-            >
-              <el-option v-for="unit in UNITS" :key="unit" :label="unit" :value="unit" />
-            </el-select>
-            <el-button
-              text
-              :disabled="recipeRows.length <= 1"
-              aria-label="删除原料"
-              @click="removeRow(index)"
-            >
-              <el-icon><Delete /></el-icon>
-            </el-button>
-          </div>
-        </div>
-        <el-button text class="add-row" @click="addRow">
-          <el-icon><Plus /></el-icon>
-          添加原料
-        </el-button>
-      </div>
-      <template #footer>
-        <div class="recipe-footer">
-          <el-button text type="danger" :loading="recipeSaving" @click="clearRecipe">
-            清空配方
-          </el-button>
-          <div>
-            <el-button @click="recipeVisible = false">取消</el-button>
-            <el-button type="primary" :loading="recipeSaving" @click="saveRecipe">
-              保存配方
-            </el-button>
-          </div>
-        </div>
-      </template>
-    </el-dialog>
+      :item="recipeItem"
+      @saved="load"
+    />
 
-    <el-dialog
+    <PrepPurchaseDialog
       v-model="purchaseVisible"
-      :title="purchaseTitle"
-      width="680px"
-      class="purchase-dialog"
-      destroy-on-close
-    >
-      <div class="recipe-body">
-        <p class="recipe-hint">
-          系统建议仅供参考。你可以改量、增删原料；打印和导出使用你保存的版本。
-        </p>
-        <label class="note-field">
-          <span class="field-label">采购备注（选填）</span>
-          <el-input
-            v-model="purchaseNote"
-            maxlength="200"
-            placeholder="例如：周五加 10% 安全库存"
-          />
-        </label>
-        <div class="purchase-head">
-          <span>原料</span>
-          <span>采购用量</span>
-          <span>单位</span>
-          <span>系统建议</span>
-          <span></span>
-        </div>
-        <div class="recipe-rows">
-          <div v-for="(row, index) in purchaseRows" :key="index" class="purchase-row">
-            <el-input v-model="row.name" placeholder="如 鸡胸肉" maxlength="50" />
-            <el-input-number
-              v-model="row.quantity"
-              :min="0.001"
-              :max="1000000"
-              :precision="3"
-              :step="0.01"
-              controls-position="right"
-            />
-            <el-select
-              v-model="row.unit"
-              allow-create
-              filterable
-              default-first-option
-              placeholder="单位"
-            >
-              <el-option v-for="unit in UNITS" :key="unit" :label="unit" :value="unit" />
-            </el-select>
-            <span class="suggestion-cell">{{ suggestedText(row) }}</span>
-            <el-button text aria-label="删除原料" @click="removePurchaseRow(index)">
-              <el-icon><Delete /></el-icon>
-            </el-button>
-          </div>
-        </div>
-        <p v-if="purchaseRows.length === 0" class="empty-rows">
-          当前为空。保存后会生成一张 0 项的采购单；也可以点下面继续添加。
-        </p>
-        <el-button text class="add-row" @click="addPurchaseRow">
-          <el-icon><Plus /></el-icon>
-          添加原料
-        </el-button>
-        <el-button
-          v-if="purchaseRows.length > 0"
-          text
-          class="clear-rows"
-          @click="clearPurchaseRows"
-        >
-          清空全部
-        </el-button>
-      </div>
-      <template #footer>
-        <div class="recipe-footer">
-          <el-button
-            v-if="summary?.purchaseCustomized"
-            text
-            type="danger"
-            :loading="purchaseSaving"
-            @click="resetPurchaseList"
-          >
-            恢复系统建议
-          </el-button>
-          <span v-else></span>
-          <div>
-            <el-button @click="purchaseVisible = false">取消</el-button>
-            <el-button type="primary" :loading="purchaseSaving" @click="savePurchaseList">
-              保存采购单
-            </el-button>
-          </div>
-        </div>
-      </template>
-    </el-dialog>
+      :date="summary?.date ?? ''"
+      :lines="summary?.purchaseLines ?? []"
+      :note="summary?.purchaseNote ?? null"
+      :customized="summary?.purchaseCustomized ?? false"
+      :suggested-lines="summary?.suggestedPurchaseLines ?? []"
+      @saved="summary = $event"
+    />
   </div>
 </template>
 
@@ -1079,79 +655,6 @@ watch(selectedDate, load)
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-
-.cutoff-banner {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  background: #fbf9f2;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--brand);
-  border-radius: 12px;
-}
-
-.cutoff-banner.passed {
-  border-left-color: var(--accent);
-  background: #fdf7ef;
-}
-
-.cutoff-banner.unpublished {
-  border-left-color: #b3aa96;
-  background: #f7f4ea;
-}
-
-.cutoff-banner.locked {
-  border-left-color: var(--brand);
-  background: #eef6f2;
-}
-
-.cutoff-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-.cutoff-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--brand);
-  box-shadow: 0 0 0 4px rgba(31, 111, 92, 0.12);
-  flex: 0 0 auto;
-}
-
-.cutoff-banner.passed .cutoff-dot {
-  background: var(--accent);
-  box-shadow: 0 0 0 4px rgba(201, 122, 67, 0.14);
-}
-
-.cutoff-banner.unpublished .cutoff-dot {
-  background: #9c927d;
-  box-shadow: 0 0 0 4px rgba(156, 146, 125, 0.14);
-}
-
-.cutoff-copy {
-  flex: 1;
-}
-
-.cutoff-copy strong {
-  font-size: 14px;
-  letter-spacing: 0.02em;
-}
-
-.cutoff-copy p {
-  margin: 3px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.generated-at {
-  font-size: 11px;
-  color: #8a968f;
-  white-space: nowrap;
 }
 
 .stat-grid {
@@ -1305,79 +808,6 @@ watch(selectedDate, load)
   background: #fdf6e7;
   border: 1px solid #efd9a7;
   border-radius: 8px;
-}
-
-.delta-panel {
-  padding-top: 16px;
-  padding-bottom: 14px;
-}
-
-.delta-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.delta-head h2 {
-  margin: 0;
-  font-size: 20px;
-  letter-spacing: -0.02em;
-}
-
-.delta-list {
-  display: grid;
-  gap: 2px;
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.delta-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 7px 0;
-  font-size: 13px;
-  border-bottom: 1px solid #f0ebdf;
-}
-
-.delta-list li:last-child {
-  border-bottom: 0;
-}
-
-.delta-list strong {
-  font-family: var(--mono);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.delta-list strong.up {
-  color: #a44934;
-}
-
-.delta-list strong.down {
-  color: var(--brand);
-}
-
-.delta-empty {
-  padding: 8px 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.delta-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 8px;
-  padding-top: 10px;
-  font-size: 11px;
-  color: #8a968f;
-  border-top: 1px solid #f0ebdf;
 }
 
 .table-wrap {
@@ -1601,101 +1031,6 @@ tbody tr:last-child td {
   color: var(--muted);
 }
 
-.recipe-body {
-  min-height: 80px;
-}
-
-.recipe-hint {
-  margin: 0 0 14px;
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--muted);
-}
-
-.recipe-hint strong {
-  color: var(--brand);
-}
-
-.note-field {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-
-.purchase-head,
-.purchase-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 140px 90px 108px 32px;
-  gap: 8px;
-  align-items: center;
-}
-
-.purchase-head {
-  margin-bottom: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-.purchase-row :deep(.el-input-number),
-.purchase-row :deep(.el-select) {
-  width: 100%;
-}
-
-.suggestion-cell {
-  font-size: 11px;
-  color: #8a968f;
-  white-space: nowrap;
-}
-
-.empty-rows {
-  margin: 10px 0 0;
-  font-size: 12px;
-  color: #8a968f;
-}
-
-.recipe-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px 110px 36px;
-  gap: 8px;
-  align-items: center;
-}
-
-.recipe-head {
-  margin-bottom: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-.recipe-rows {
-  display: grid;
-  gap: 8px;
-}
-
-.recipe-row :deep(.el-input-number),
-.recipe-row :deep(.el-select) {
-  width: 100%;
-}
-
-.add-row {
-  margin-top: 10px;
-}
-
-.clear-rows {
-  margin-top: 10px;
-  margin-left: 4px;
-  color: #a44934;
-}
-
-.recipe-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 @media (max-width: 1080px) {
   .prep-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1781,42 +1116,6 @@ tbody tr:last-child td {
     padding: 16px 14px;
   }
 
-  .cutoff-banner {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .cutoff-actions {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .generated-at {
-    width: auto;
-    padding-left: 0;
-  }
-
-  .delta-foot {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .recipe-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    padding: 8px 0;
-    border-bottom: 1px solid #f0ebdf;
-  }
-
-  .recipe-row:not(.recipe-head) :nth-child(3),
-  .recipe-row:not(.recipe-head) :nth-child(4) {
-    grid-column: span 1;
-  }
-
-  .recipe-head {
-    display: none;
-  }
-
   .panel-head {
     flex-wrap: wrap;
   }
@@ -1824,29 +1123,6 @@ tbody tr:last-child td {
   .panel-actions {
     width: 100%;
     justify-content: flex-start;
-  }
-
-  .purchase-head {
-    display: none;
-  }
-
-  .purchase-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    padding: 8px 0;
-    border-bottom: 1px solid #f0ebdf;
-  }
-
-  .purchase-row > :first-child {
-    grid-column: 1 / -1;
-  }
-
-  .purchase-row .suggestion-cell {
-    justify-self: end;
-    align-self: center;
-  }
-
-  .note-field {
-    margin-bottom: 12px;
   }
 }
 
@@ -1908,12 +1184,6 @@ tbody tr:last-child td {
     color: #444 !important;
   }
 
-  .cutoff-banner {
-    border: 1px solid #333;
-    background: #fff;
-    padding: 8px 12px;
-  }
-
   .prep-grid {
     display: block;
   }
@@ -1969,93 +1239,5 @@ tbody tr:last-child td {
     size: A4;
     margin: 12mm;
   }
-}
-</style>
-
-<style>
-.recipe-dialog.el-dialog {
-  padding: 0;
-  background: #fbf9f2;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 24px 64px rgba(31, 55, 47, 0.18);
-}
-
-.recipe-dialog .el-dialog__header {
-  padding: 24px 28px 0;
-  margin: 0;
-}
-
-.recipe-dialog .el-dialog__title {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.recipe-dialog .el-dialog__headerbtn {
-  top: 18px;
-  right: 18px;
-}
-
-.recipe-dialog .el-dialog__body {
-  padding: 18px 28px 6px;
-}
-
-.recipe-dialog .el-dialog__footer {
-  padding: 14px 28px 22px;
-}
-
-.recipe-dialog .el-input__wrapper {
-  background: #f5f2e8;
-  box-shadow: 0 0 0 1px #e5dfd0 inset;
-}
-
-.recipe-dialog .el-input__wrapper.is-focus {
-  background: #fffdf8;
-  box-shadow: 0 0 0 1px var(--brand) inset, 0 0 0 4px rgba(31, 111, 92, 0.12);
-}
-
-.purchase-dialog.el-dialog {
-  padding: 0;
-  background: #fbf9f2;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 24px 64px rgba(31, 55, 47, 0.18);
-}
-
-.purchase-dialog .el-dialog__header {
-  padding: 24px 28px 0;
-  margin: 0;
-}
-
-.purchase-dialog .el-dialog__title {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.purchase-dialog .el-dialog__headerbtn {
-  top: 18px;
-  right: 18px;
-}
-
-.purchase-dialog .el-dialog__body {
-  padding: 18px 28px 6px;
-}
-
-.purchase-dialog .el-dialog__footer {
-  padding: 14px 28px 22px;
-}
-
-.purchase-dialog .el-input__wrapper {
-  background: #f5f2e8;
-  box-shadow: 0 0 0 1px #e5dfd0 inset;
-}
-
-.purchase-dialog .el-input__wrapper.is-focus {
-  background: #fffdf8;
-  box-shadow: 0 0 0 1px var(--brand) inset, 0 0 0 4px rgba(31, 111, 92, 0.12);
 }
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
@@ -9,14 +9,70 @@ import {
   RefreshLeft,
   Tickets,
 } from '@element-plus/icons-vue'
+import EChartBox from '../../components/EChartBox.vue'
 import { fetchMerchantInventory, fetchMerchantOverview } from '../../api/merchantCatalog'
 import type { MerchantOverview } from '../../types'
+import type { ECOption } from '../../utils/echarts'
 import { formatPrice } from '../../utils/format'
 
 const overview = ref<MerchantOverview | null>(null)
 const lowStock = ref(0)
 const soldOut = ref(0)
 const loading = ref(false)
+
+const orderStatusEntries = computed(() => {
+  if (!overview.value) return []
+  return [
+    { name: '待发货', value: overview.value.pendingShipmentOrders, color: '#1f6f5c' },
+    { name: '待收货', value: overview.value.pendingReceiptOrders, color: '#3d8c78' },
+    { name: '已完成', value: overview.value.completedOrders, color: '#6ea88f' },
+    { name: '已退款', value: overview.value.refundedOrders, color: '#9a9587' },
+    { name: '售后中', value: overview.value.activeAfterSales, color: '#d97706' },
+  ].filter((item) => item.value > 0)
+})
+
+const orderDonutOption = computed<ECOption>(() => ({
+  tooltip: {
+    trigger: 'item',
+    backgroundColor: 'rgba(255, 253, 248, 0.96)',
+    borderColor: '#e5dfd0',
+    textStyle: { color: '#1c2a27', fontSize: 12 },
+    formatter: '{b}：{c} 单 ({d}%)',
+  },
+  legend: {
+    orient: 'vertical',
+    right: 6,
+    top: 'middle',
+    textStyle: { color: '#5f6d66', fontSize: 12 },
+  },
+  series: [
+    {
+      name: '订单状态',
+      type: 'pie',
+      radius: ['48%', '74%'],
+      center: ['36%', '50%'],
+      avoidLabelOverlap: true,
+      itemStyle: {
+        borderColor: '#fbf9f2',
+        borderWidth: 2,
+      },
+      label: { show: false },
+      data: orderStatusEntries.value.map((item) => ({
+        name: item.name,
+        value: item.value,
+        itemStyle: { color: item.color },
+      })),
+    },
+  ],
+}))
+
+const stockAlertTotal = computed(() => lowStock.value + soldOut.value)
+const lowStockPercent = computed(() =>
+  stockAlertTotal.value === 0 ? 0 : Math.round((lowStock.value / stockAlertTotal.value) * 100),
+)
+const soldOutPercent = computed(() =>
+  stockAlertTotal.value === 0 ? 0 : 100 - lowStockPercent.value,
+)
 
 const quickLinks = [
   { to: '/merchant/orders', label: '订单处理', desc: '发货、查看买家与物流', icon: Tickets },
@@ -88,17 +144,59 @@ async function load() {
         </article>
       </section>
 
-      <section class="alert-grid">
-        <RouterLink to="/merchant/inventory" class="alert-card low">
-          <span>低库存 SKU（1—5 件）</span>
-          <strong>{{ lowStock }}</strong>
-          <small>去库存页筛选并补货 →</small>
-        </RouterLink>
-        <RouterLink to="/merchant/inventory" class="alert-card out">
-          <span>已售罄 SKU</span>
-          <strong>{{ soldOut }}</strong>
-          <small>售罄商品消费者不可下单 →</small>
-        </RouterLink>
+      <section class="visual-grid">
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">ORDER DISTRIBUTION</p>
+              <h2>订单状态分布</h2>
+            </div>
+            <span class="count-note">共 {{ overview.totalOrders }} 单</span>
+          </div>
+          <el-empty v-if="orderStatusEntries.length === 0" description="暂无订单分布数据" :image-size="64" />
+          <EChartBox v-else :option="orderDonutOption" height="220px" />
+        </div>
+
+        <div class="panel inventory-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">INVENTORY ALERT</p>
+              <h2>库存预警</h2>
+            </div>
+            <span class="count-note">待处理 {{ stockAlertTotal }} 项</span>
+          </div>
+          <div class="alert-grid">
+            <RouterLink to="/merchant/inventory" class="alert-card low">
+              <span>低库存 SKU（1—5 件）</span>
+              <strong>{{ lowStock }}</strong>
+              <small>去库存页筛选并补货 →</small>
+            </RouterLink>
+            <RouterLink to="/merchant/inventory" class="alert-card out">
+              <span>已售罄 SKU</span>
+              <strong>{{ soldOut }}</strong>
+              <small>售罄商品消费者不可下单 →</small>
+            </RouterLink>
+          </div>
+          <div class="stock-meter">
+            <div class="stock-meter-head">
+              <span>预警结构</span>
+              <small v-if="stockAlertTotal === 0">库存充足，暂无预警</small>
+              <small v-else>低库存 {{ lowStockPercent }}% · 已售罄 {{ soldOutPercent }}%</small>
+            </div>
+            <div class="stock-meter-track">
+              <div
+                v-if="lowStock > 0"
+                class="stock-meter-low"
+                :style="{ width: `${lowStockPercent}%` }"
+              ></div>
+              <div
+                v-if="soldOut > 0"
+                class="stock-meter-out"
+                :style="{ width: `${soldOutPercent}%` }"
+              ></div>
+            </div>
+          </div>
+        </div>
       </section>
     </template>
 
@@ -195,6 +293,65 @@ async function load() {
   letter-spacing: -0.03em;
 }
 
+.visual-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 14px;
+}
+
+.inventory-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.count-note {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.stock-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stock-meter-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.stock-meter-track {
+  display: flex;
+  overflow: hidden;
+  height: 8px;
+  background: #ede8dc;
+  border-radius: 999px;
+}
+
+.stock-meter-low {
+  height: 100%;
+  background: #d97706;
+  transition: width 0.3s ease;
+}
+
+.stock-meter-out {
+  height: 100%;
+  background: #c0392b;
+  transition: width 0.3s ease;
+}
+
 .alert-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -288,6 +445,10 @@ async function load() {
   .stat-grid,
   .quick-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .visual-grid {
+    grid-template-columns: 1fr;
   }
 }
 

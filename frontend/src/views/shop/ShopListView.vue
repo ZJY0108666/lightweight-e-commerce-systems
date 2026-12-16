@@ -25,7 +25,7 @@ async function load() {
 </script>
 
 <template>
-  <div class="shop-list-page" v-loading="loading">
+  <div class="shop-list-page">
     <header class="page-heading">
       <div>
         <p class="eyebrow">MARKETPLACE</p>
@@ -34,7 +34,28 @@ async function load() {
       </div>
     </header>
 
-    <el-empty v-if="!loading && shops.length === 0" description="暂时没有营业中的店铺" />
+    <div v-if="loading && shops.length === 0" class="shop-grid">
+      <div v-for="n in 3" :key="n" class="shop-skeleton-card">
+        <el-skeleton animated>
+          <template #template>
+            <div style="display: flex; gap: 14px; align-items: flex-start">
+              <el-skeleton-item variant="rect" style="width: 48px; height: 48px; border-radius: 14px" />
+              <div style="flex: 1">
+                <el-skeleton-item variant="h3" style="width: 55%" />
+                <el-skeleton-item variant="text" style="margin-top: 12px" />
+                <el-skeleton-item variant="text" style="width: 70%; margin-top: 6px" />
+              </div>
+            </div>
+          </template>
+        </el-skeleton>
+      </div>
+    </div>
+
+    <div v-else-if="!loading && shops.length === 0" class="empty-panel">
+      <el-empty description="暂时没有营业中的店铺">
+        <el-button type="primary" plain @click="load">重新加载</el-button>
+      </el-empty>
+    </div>
 
     <div v-else class="shop-grid">
       <RouterLink
@@ -100,6 +121,14 @@ async function load() {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 18px;
+}
+
+.shop-skeleton-card,
+.empty-panel {
+  padding: 22px;
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid var(--line);
+  border-radius: 18px;
 }
 
 .shop-card {

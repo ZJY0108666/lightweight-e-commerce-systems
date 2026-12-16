@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
+import SafeImage from '../../components/SafeImage.vue'
 import { cancelOrder, confirmOrder, fetchOrders } from '../../api/order'
 import type { Order, OrderStatus } from '../../types'
 import {
@@ -176,10 +177,35 @@ async function confirm(order: Order) {
       </button>
     </div>
 
-    <div v-loading="loading" class="order-list">
-      <el-empty v-if="!loading && orders.length === 0" description="这里还没有订单">
-        <el-button type="primary" plain @click="router.push('/shops')">去选购</el-button>
-      </el-empty>
+    <div class="order-list">
+      <template v-if="loading && orders.length === 0">
+        <div v-for="n in 3" :key="n" class="order-skeleton-card">
+          <el-skeleton animated>
+            <template #template>
+              <div style="display: flex; justify-content: space-between; margin-bottom: 14px">
+                <el-skeleton-item variant="text" style="width: 38%" />
+                <el-skeleton-item variant="text" style="width: 72px" />
+              </div>
+              <div style="display: flex; gap: 12px; align-items: center">
+                <el-skeleton-item variant="image" style="width: 56px; height: 56px; border-radius: 10px" />
+                <div style="flex: 1">
+                  <el-skeleton-item variant="h3" style="width: 45%" />
+                  <el-skeleton-item variant="text" style="width: 65%; margin-top: 8px" />
+                </div>
+              </div>
+            </template>
+          </el-skeleton>
+        </div>
+      </template>
+
+      <div v-else-if="!loading && orders.length === 0" class="empty-panel">
+        <el-empty :description="status || keyword || dateRange ? '没有找到符合条件的订单' : '这里还没有订单'">
+          <el-button v-if="status || keyword || dateRange" plain @click="status = ''; resetFilters()">
+            查看全部订单
+          </el-button>
+          <el-button type="primary" plain @click="router.push('/shops')">去选购</el-button>
+        </el-empty>
+      </div>
 
       <article v-for="order in orders" :key="order.orderNo" class="order-card">
         <header class="order-head">
@@ -196,7 +222,7 @@ async function confirm(order: Order) {
 
         <div class="order-items">
           <div v-for="item in order.items" :key="`${item.skuId}-${item.spuTitle}`" class="order-item">
-            <img :src="item.mainImage" :alt="item.spuTitle" />
+            <SafeImage :src="item.mainImage" :alt="item.spuTitle" />
             <div class="item-text">
               <strong>{{ item.spuTitle }}</strong>
               <span>{{ item.skuName }} · {{ formatPrice(item.priceCents) }} × {{ item.quantity }}</span>
@@ -254,6 +280,14 @@ async function confirm(order: Order) {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.order-skeleton-card,
+.empty-panel {
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--line);
+  border-radius: 16px;
 }
 
 .page-heading {

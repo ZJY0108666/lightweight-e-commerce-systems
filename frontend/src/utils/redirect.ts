@@ -1,3 +1,13 @@
+function hasControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i)
+    if (code <= 0x1f || code === 0x7f) {
+      return true
+    }
+  }
+  return false
+}
+
 export function safeRedirect(raw: unknown, fallback: string): string {
   if (typeof raw !== 'string') {
     return fallback
@@ -7,7 +17,7 @@ export function safeRedirect(raw: unknown, fallback: string): string {
     !trimmed.startsWith('/') ||
     trimmed.startsWith('//') ||
     trimmed.includes('\\') ||
-    /[\u0000-\u001f\u007f]/.test(trimmed)
+    hasControlChars(trimmed)
   ) {
     return fallback
   }
