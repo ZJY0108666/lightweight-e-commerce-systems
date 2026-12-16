@@ -4,14 +4,11 @@ import com.ec.platform.catalog.Shop;
 import com.ec.platform.catalog.ShopRepository;
 import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.DateRanges;
-import com.ec.platform.order.AfterSale;
 import com.ec.platform.order.AfterSaleRepository;
-import com.ec.platform.order.Order;
-import com.ec.platform.order.OrderItem;
 import com.ec.platform.order.OrderRepository;
 import com.ec.platform.state.OrderStatus;
-import com.ec.platform.user.User;
 import com.ec.platform.user.UserRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +21,9 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -32,6 +31,7 @@ public class AdminTrendService {
 
     private static final int DEFAULT_DAYS = 7;
     private static final int MAX_DAYS = 90;
+    private static final int TOP_PRODUCT_LIMIT = 5;
     private static final Set<OrderStatus> REVENUE_STATUSES = EnumSet.of(
             OrderStatus.PENDING_SHIPMENT,
             OrderStatus.PENDING_RECEIPT,
@@ -65,81 +65,98 @@ public class AdminTrendService {
 
         LocalDateTime fromTime = DateRanges.startOfDay(start);
         LocalDateTime toTime = DateRanges.startOfNextDay(end);
-        List<Order> orders = orderRepository
-                .findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(fromTime, toTime);
-        List<AfterSale> afterSales = afterSaleRepository
-                .findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(fromTime, toTime);
-        List<User> users = userRepository
-                .findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(fromTime, toTime);
 
         Map<LocalDate, long[]> daily = new LinkedHashMap<>();
         for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
             daily.put(date, new long[]{0, 0, 0, 0});
         }
 
-        long revenue = 0;
-        Map<String, long[]> productTotals = new LinkedHashMap<>();
-        Map<String, Long> productSpuIds = new LinkedHashMap<>();
-        Map<String, Long> productShopIds = new LinkedHashMap<>();
-        Map<String, String> productTitles = new LinkedHashMap<>();
-        for (Order order : orders) {
-            long[] row = daily.get(order.getCreatedAt().toLocalDate());
-            if (row == null) {
-                continue;
+        long totalOrders = 0;
+        long totalRevenue = 0;
+        for (Object[] row : orderRepository.aggregateDailyOrdersAndRevenue(fromTime, toTime, REVENUE_STATUSES)) {
+            LocalDate date = toLocalDate(row[0]);
+            long orderCount = toLong(row[1]);
+            long dayRevenue = toLong(row[2]);
+            long[] bucket = daily.get(date);
+            if (bucket != null) {
+                bucket[0] += orderCount;
+                bucket[1] += dayRevenue;
             }
-            row[0]++;
-            if (!REVENUE_STATUSES.contains(order.getStatus())) {
-                continue;
-            }
-            row[1] += order.getTotalCents();
-            revenue += order.getTotalCents();
-            for (OrderItem item : order.getItems()) {
-                String key = order.getShopId() + ":" + item.getSpuId();
-                long[] product = productTotals.computeIfAbsent(key, ignored -> new long[]{0, 0});
-                product[0] += item.getQuantity();
-                product[1] += item.getSubtotalCents();
-                productSpuIds.putIfAbsent(key, item.getSpuId());
-                productShopIds.putIfAbsent(key, order.getShopId());
-                productTitles.putIfAbsent(key, item.getSpuTitle());
-            }
+            totalOrders += orderCount;
+            totalRevenue += dayRevenue;
         }
-        for (AfterSale afterSale : afterSales) {
-            long[] row = daily.get(afterSale.getCreatedAt().toLocalDate());
-            if (row != null) {
-                row[3]++;
+
+        long totalUsers = 0;
+        for (Object[] row : userRepository.aggregateDailyCount(fromTime, toTime)) {
+            LocalDate date = toLocalDate(row[0]);
+            long userCount = toLong(row[1]);
+            long[] bucket = daily.get(date);
+            if (bucket != null) {
+                bucket[2] += userCount;
             }
+            totalUsers += userCount;
         }
-        for (User user : users) {
-            long[] row = daily.get(user.getCreatedAt().toLocalDate());
-            if (row != null) {
-                row[2]++;
+
+        long totalAfterSales = 0;
+        for (Object[] row : afterSaleRepository.aggregateDailyCount(fromTime, toTime)) {
+            LocalDate date = toLocalDate(row[0]);
+            long afterSaleCount = toLong(row[1]);
+            long[] bucket = daily.get(date);
+            if (bucket != null) {
+                bucket[3] += afterSaleCount;
             }
+            totalAfterSales += afterSaleCount;
         }
 
         List<AdminDailyTrendDto> dailyRows = new ArrayList<>();
         daily.forEach((date, values) -> dailyRows.add(
                 new AdminDailyTrendDto(date, values[0], values[1], values[2], values[3])));
 
-        List<AdminTopProductDto> topProducts = productTotals.entrySet().stream()
-                .map(entry -> {
-                    Long shopId = productShopIds.get(entry.getKey());
-                    String shopName = shopRepository.findById(shopId)
-                            .map(Shop::getName).orElse(null);
-                    return new AdminTopProductDto(
-                            productSpuIds.get(entry.getKey()),
-                            productTitles.get(entry.getKey()),
-                            shopId,
-                            shopName,
-                            entry.getValue()[0],
-                            entry.getValue()[1]);
+        List<Object[]> topRows = orderRepository.aggregateTopProducts(
+                fromTime, toTime, REVENUE_STATUSES, PageRequest.of(0, TOP_PRODUCT_LIMIT));
+        Set<Long> shopIds = topRows.stream()
+                .map(row -> toLongObj(row[0]))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, String> shopNames = shopIds.isEmpty()
+                ? Map.of()
+                : shopRepository.findAllById(shopIds).stream()
+                        .collect(Collectors.toMap(Shop::getId, Shop::getName, (a, b) -> a));
+
+        List<AdminTopProductDto> topProducts = topRows.stream()
+                .map(row -> {
+                    Long shopId = toLongObj(row[0]);
+                    Long spuId = toLongObj(row[1]);
+                    String title = row[2] == null ? "" : row[2].toString();
+                    long quantity = toLong(row[3]);
+                    long revenueCents = toLong(row[4]);
+                    return new AdminTopProductDto(spuId, title, shopId, shopNames.get(shopId), quantity, revenueCents);
                 })
                 .sorted(Comparator.comparingLong(AdminTopProductDto::revenueCents).reversed()
                         .thenComparing(AdminTopProductDto::shopId, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(AdminTopProductDto::title))
-                .limit(5)
+                .limit(TOP_PRODUCT_LIMIT)
                 .toList();
 
-        return new AdminTrendDto(start, end, orders.size(), revenue, users.size(), afterSales.size(),
+        return new AdminTrendDto(start, end, totalOrders, totalRevenue, totalUsers, totalAfterSales,
                 dailyRows, topProducts);
+    }
+
+    private LocalDate toLocalDate(Object value) {
+        if (value instanceof LocalDate localDate) {
+            return localDate;
+        }
+        if (value instanceof java.sql.Date sqlDate) {
+            return sqlDate.toLocalDate();
+        }
+        return LocalDate.parse(value.toString());
+    }
+
+    private long toLong(Object value) {
+        return value instanceof Number number ? number.longValue() : 0L;
+    }
+
+    private Long toLongObj(Object value) {
+        return value instanceof Number number ? number.longValue() : null;
     }
 }

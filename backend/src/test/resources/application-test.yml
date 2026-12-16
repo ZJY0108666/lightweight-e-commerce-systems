@@ -14,6 +14,8 @@ spring:
 
 ec:
   upload-dir: ./target/test-uploads
+  ai:
+    rate-limit-per-minute: 100
   order:
     pay-timeout-minutes: 30
     auto-confirm-minutes: 10080

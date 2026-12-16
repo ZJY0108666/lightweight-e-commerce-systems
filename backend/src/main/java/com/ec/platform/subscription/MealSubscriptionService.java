@@ -3,6 +3,8 @@ package com.ec.platform.subscription;
 import com.ec.platform.catalog.Shop;
 import com.ec.platform.catalog.ShopRepository;
 import com.ec.platform.catalog.ShopStatus;
+import com.ec.platform.catalog.Sku;
+import com.ec.platform.catalog.SkuRepository;
 import com.ec.platform.catalog.Spu;
 import com.ec.platform.catalog.SpuRepository;
 import com.ec.platform.catalog.SpuStatus;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -38,6 +41,7 @@ public class MealSubscriptionService {
 
     private final MealSubscriptionRepository subscriptionRepository;
     private final SpuRepository spuRepository;
+    private final SkuRepository skuRepository;
     private final UserRepository userRepository;
     private final MessageService messageService;
     private final ShopRepository shopRepository;
@@ -45,12 +49,14 @@ public class MealSubscriptionService {
 
     public MealSubscriptionService(MealSubscriptionRepository subscriptionRepository,
                                    SpuRepository spuRepository,
+                                   SkuRepository skuRepository,
                                    UserRepository userRepository,
                                    MessageService messageService,
                                    ShopRepository shopRepository,
                                    PickupSlotService pickupSlotService) {
         this.subscriptionRepository = subscriptionRepository;
         this.spuRepository = spuRepository;
+        this.skuRepository = skuRepository;
         this.userRepository = userRepository;
         this.messageService = messageService;
         this.shopRepository = shopRepository;
@@ -76,6 +82,11 @@ public class MealSubscriptionService {
         }
         List<String> weekdays = normalizeWeekdays(request.weekdays());
         pickupSlotService.ensureCapacity(shopId, slot, weekdays, request.quantity());
+        long unitPriceCents = skuRepository.findActiveBySpuIds(List.of(spu.getId())).stream()
+                .mapToLong(Sku::getPriceCents)
+                .min()
+                .orElse(0L);
+        long weeklyPriceCents = unitPriceCents * request.quantity() * weekdays.size();
 
         MealSubscription subscription = new MealSubscription();
         subscription.setUserId(userId);
@@ -86,6 +97,9 @@ public class MealSubscriptionService {
         subscription.setWeekdays(String.join(",", weekdays));
         subscription.setStartDate(request.startDate());
         subscription.setQuantity(request.quantity());
+        subscription.setUnitPriceCents(unitPriceCents);
+        subscription.setWeeklyPriceCents(weeklyPriceCents);
+        subscription.setPaidAt(LocalDateTime.now());
         subscription.setStatus(SubscriptionStatus.ACTIVE);
         MealSubscription saved = subscriptionRepository.save(subscription);
         messageService.sendToUser(userId, MessageType.SYSTEM, "午餐订阅已生效",
@@ -222,6 +236,9 @@ public class MealSubscriptionService {
                 splitWeekdays(subscription.getWeekdays()),
                 subscription.getStartDate(),
                 subscription.getQuantity(),
+                subscription.getUnitPriceCents(),
+                subscription.getWeeklyPriceCents(),
+                subscription.getPaidAt(),
                 subscription.getStatus(),
                 subscription.getStatus().getLabel(),
                 subscription.getCreatedAt(),

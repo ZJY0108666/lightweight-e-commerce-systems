@@ -32,6 +32,7 @@ ec:
     base-url: ${EC_AI_BASE_URL:https://api.deepseek.com}
     api-key: ${EC_AI_API_KEY:}
     model: ${EC_AI_MODEL:deepseek-chat}
+    rate-limit-per-minute: ${EC_AI_RATE_LIMIT_PER_MINUTE:10}
   order:
     pay-timeout-minutes: 30
     auto-confirm-minutes: 10080

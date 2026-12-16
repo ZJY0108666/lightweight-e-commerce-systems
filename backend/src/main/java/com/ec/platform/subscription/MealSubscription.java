@@ -44,6 +44,15 @@ public class MealSubscription {
     @Column(nullable = false)
     private int quantity;
 
+    @Column(name = "unit_price_cents", nullable = false)
+    private long unitPriceCents = 0L;
+
+    @Column(name = "weekly_price_cents", nullable = false)
+    private long weeklyPriceCents = 0L;
+
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private SubscriptionStatus status = SubscriptionStatus.ACTIVE;

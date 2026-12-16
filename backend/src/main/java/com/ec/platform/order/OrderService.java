@@ -49,9 +49,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -233,7 +236,7 @@ public class OrderService {
                 userId, parseStatus(status), normalizedKeyword,
                 DateRanges.startOfDay(from), DateRanges.startOfNextDay(to), pageable);
 
-        return PageResult.of(orders.map(this::toDto).getContent(), orders.getTotalElements(), safePage, safeSize);
+        return PageResult.of(toDtos(orders.getContent()), orders.getTotalElements(), safePage, safeSize);
     }
 
     @Transactional(readOnly = true)
@@ -396,7 +399,7 @@ public class OrderService {
                 shopId, parseStatus(status), normalizedKeyword,
                 DateRanges.startOfDay(from), DateRanges.startOfNextDay(to), pageable);
 
-        return PageResult.of(orders.map(this::toDto).getContent(), orders.getTotalElements(), safePage, safeSize);
+        return PageResult.of(toDtos(orders.getContent()), orders.getTotalElements(), safePage, safeSize);
     }
 
     @Transactional(readOnly = true)
@@ -579,7 +582,47 @@ public class OrderService {
         throw new BusinessException("订单号生成失败，请重试");
     }
 
+    public List<OrderDto> toDtos(List<Order> orders) {
+        if (orders == null || orders.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> shopIds = orders.stream()
+                .map(Order::getShopId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, String> shopNames = shopIds.isEmpty()
+                ? Map.of()
+                : shopRepository.findAllById(shopIds).stream()
+                        .collect(Collectors.toMap(Shop::getId, Shop::getName, (a, b) -> a));
+
+        List<Long> orderIds = orders.stream()
+                .map(Order::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        Map<Long, AfterSale> afterSalesByOrderId = orderIds.isEmpty()
+                ? Map.of()
+                : afterSaleRepository.findByOrderIdIn(orderIds).stream()
+                        .collect(Collectors.toMap(AfterSale::getOrderId, Function.identity(), (a, b) -> a));
+
+        return orders.stream()
+                .map(order -> toDto(
+                        order,
+                        shopNames.get(order.getShopId()),
+                        afterSalesByOrderId.get(order.getId())))
+                .toList();
+    }
+
     public OrderDto toDto(Order order) {
+        String shopName = order.getShopId() == null
+                ? null
+                : shopRepository.findById(order.getShopId()).map(Shop::getName).orElse(null);
+        AfterSale afterSale = order.getId() == null
+                ? null
+                : afterSaleRepository.findByOrderId(order.getId()).orElse(null);
+        return toDto(order, shopName, afterSale);
+    }
+
+    private OrderDto toDto(Order order, String shopName, AfterSale afterSale) {
         List<OrderItemDto> items = order.getItems().stream()
                 .map(item -> new OrderItemDto(
                         item.getId(),
@@ -620,10 +663,10 @@ public class OrderService {
                 order.getCancelDeadline(),
                 order.getAutoConfirmDeadline(),
                 items,
-                reviewDeadline(order),
+                reviewDeadline(order, afterSale),
                 order.getUserId(),
                 order.getShopId(),
-                shopRepository.findById(order.getShopId()).map(Shop::getName).orElse(null)
+                shopName
         );
     }
 
@@ -638,17 +681,14 @@ public class OrderService {
         }
     }
 
-    private LocalDateTime reviewDeadline(Order order) {
+    private LocalDateTime reviewDeadline(Order order, AfterSale afterSale) {
         LocalDateTime base = order.getCompletedAt();
-        Optional<AfterSale> afterSale = afterSaleRepository.findByOrderId(order.getId());
-        if (afterSale.isPresent()) {
-            AfterSale record = afterSale.get();
-            if (record.getType() == AfterSaleType.EXCHANGE
-                    && record.getStatus() == com.ec.platform.state.AfterSaleStatus.COMPLETED
-                    && record.getCompletedAt() != null
-                    && (base == null || record.getCompletedAt().isAfter(base))) {
-                base = record.getCompletedAt();
-            }
+        if (afterSale != null
+                && afterSale.getType() == AfterSaleType.EXCHANGE
+                && afterSale.getStatus() == com.ec.platform.state.AfterSaleStatus.COMPLETED
+                && afterSale.getCompletedAt() != null
+                && (base == null || afterSale.getCompletedAt().isAfter(base))) {
+            base = afterSale.getCompletedAt();
         }
         return base == null ? null : base.plusDays(30);
     }

@@ -14,6 +14,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -33,8 +37,17 @@ public class CartService {
     @Transactional(readOnly = true)
     public List<CartItemDto> list() {
         Long userId = SecurityUtils.currentUserId();
-        return cartItemRepository.findByUserIdOrderByIdDesc(userId).stream()
-                .map(this::toDto)
+        List<CartItem> items = cartItemRepository.findByUserIdOrderByIdDesc(userId);
+        if (items.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> shopIds = items.stream()
+                .map(item -> item.getSku().getSpu().getShop().getId())
+                .collect(Collectors.toSet());
+        Map<Long, Shop> shopsById = shopRepository.findAllById(shopIds).stream()
+                .collect(Collectors.toMap(Shop::getId, Function.identity(), (a, b) -> a));
+        return items.stream()
+                .map(item -> toDto(item, shopsById.get(item.getSku().getSpu().getShop().getId())))
                 .toList();
     }
 
@@ -106,9 +119,13 @@ public class CartService {
     }
 
     private CartItemDto toDto(CartItem item) {
+        Shop shop = shopRepository.findById(item.getSku().getSpu().getShop().getId()).orElse(null);
+        return toDto(item, shop);
+    }
+
+    private CartItemDto toDto(CartItem item, Shop shop) {
         Sku sku = item.getSku();
         Spu spu = sku.getSpu();
-        Shop shop = shopRepository.findById(spu.getShop().getId()).orElse(null);
         boolean shopActive = shop != null && shop.getStatus() == ShopStatus.ACTIVE;
         boolean valid = sku.isActive() && spu.getStatus() == SpuStatus.ON_SALE && shopActive;
         String invalidReason = !sku.isActive() ? "规格已下架"

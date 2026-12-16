@@ -20,6 +20,8 @@ public interface AfterSaleRepository extends JpaRepository<AfterSale, Long> {
 
     Optional<AfterSale> findByOrderId(Long orderId);
 
+    List<AfterSale> findByOrderIdIn(Collection<Long> orderIds);
+
     Optional<AfterSale> findByAfterSaleNoAndUserId(String afterSaleNo, Long userId);
 
     Optional<AfterSale> findByAfterSaleNoAndShopId(String afterSaleNo, Long shopId);
@@ -47,6 +49,16 @@ public interface AfterSaleRepository extends JpaRepository<AfterSale, Long> {
 
     List<AfterSale> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(
             LocalDateTime from, LocalDateTime to);
+
+    @Query("""
+            select cast(a.createdAt as LocalDate), count(a)
+            from AfterSale a
+            where a.createdAt >= :from
+              and a.createdAt < :to
+            group by cast(a.createdAt as LocalDate)
+            """)
+    List<Object[]> aggregateDailyCount(@Param("from") LocalDateTime from,
+                                       @Param("to") LocalDateTime to);
 
     long countByShopIdAndStatusIn(Long shopId, Collection<AfterSaleStatus> statuses);
 

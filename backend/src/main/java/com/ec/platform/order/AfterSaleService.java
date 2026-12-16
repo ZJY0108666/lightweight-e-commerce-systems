@@ -37,9 +37,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -147,7 +151,7 @@ public class AfterSaleService {
         Page<AfterSale> result = afterSaleRepository.searchForConsumer(
                 userId, parseStatus(status), normalizedKeyword,
                 DateRanges.startOfDay(from), DateRanges.startOfNextDay(to), pageable);
-        return PageResult.of(result.map(this::toDto).getContent(), result.getTotalElements(), safePage, safeSize);
+        return PageResult.of(toDtos(result.getContent()), result.getTotalElements(), safePage, safeSize);
     }
 
     @Transactional(readOnly = true)
@@ -216,7 +220,7 @@ public class AfterSaleService {
         Page<AfterSale> result = afterSaleRepository.searchForMerchant(
                 shopId, parseStatus(status), normalizedKeyword,
                 DateRanges.startOfDay(from), DateRanges.startOfNextDay(to), pageable);
-        return PageResult.of(result.map(this::toDto).getContent(), result.getTotalElements(), safePage, safeSize);
+        return PageResult.of(toDtos(result.getContent()), result.getTotalElements(), safePage, safeSize);
     }
 
     @Transactional(readOnly = true)
@@ -673,9 +677,47 @@ public class AfterSaleService {
         throw new BusinessException("售后单号生成失败，请重试");
     }
 
+    public List<AfterSaleDto> toDtos(List<AfterSale> list) {
+        if (list == null || list.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> orderIds = list.stream()
+                .map(AfterSale::getOrderId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, Order> ordersById = orderIds.isEmpty()
+                ? Map.of()
+                : orderRepository.findAllById(orderIds).stream()
+                        .collect(Collectors.toMap(Order::getId, Function.identity(), (a, b) -> a));
+
+        Set<Long> shopIds = list.stream()
+                .map(AfterSale::getShopId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, String> shopNames = shopIds.isEmpty()
+                ? Map.of()
+                : shopRepository.findAllById(shopIds).stream()
+                        .collect(Collectors.toMap(Shop::getId, Shop::getName, (a, b) -> a));
+
+        return list.stream()
+                .map(afterSale -> {
+                    Order order = ordersById.get(afterSale.getOrderId());
+                    if (order == null) {
+                        throw new BusinessException(HttpStatus.NOT_FOUND, "订单不存在");
+                    }
+                    return toDto(afterSale, order, shopNames.get(afterSale.getShopId()));
+                })
+                .toList();
+    }
+
     public AfterSaleDto toDto(AfterSale afterSale) {
         Order order = orderRepository.findById(afterSale.getOrderId())
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
+        String shopName = shopRepository.findById(afterSale.getShopId()).map(Shop::getName).orElse(null);
+        return toDto(afterSale, order, shopName);
+    }
+
+    private AfterSaleDto toDto(AfterSale afterSale, Order order, String shopName) {
         List<OrderItemDto> items = order.getItems().stream()
                 .map(item -> new OrderItemDto(
                         item.getId(),
@@ -723,7 +765,7 @@ public class AfterSaleService {
                 afterSale.getReshipRemindAt(),
                 items,
                 afterSale.getShopId(),
-                shopRepository.findById(afterSale.getShopId()).map(Shop::getName).orElse(null)
+                shopName
         );
     }
 }

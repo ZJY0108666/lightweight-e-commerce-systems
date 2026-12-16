@@ -47,7 +47,7 @@ public class AdminQueryService {
         Pageable pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<Order> result = orderRepository.searchForAdmin(parseOrderStatus(status),
                 normalizeKeyword(keyword), pageable);
-        return PageResult.of(result.map(orderService::toDto).getContent(),
+        return PageResult.of(orderService.toDtos(result.getContent()),
                 result.getTotalElements(), safePage, safeSize);
     }
 
@@ -63,7 +63,7 @@ public class AdminQueryService {
         Pageable pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<AfterSale> result = afterSaleRepository.searchForAdmin(parseAfterSaleStatus(status),
                 normalizeKeyword(keyword), pageable);
-        return PageResult.of(result.map(afterSaleService::toDto).getContent(),
+        return PageResult.of(afterSaleService.toDtos(result.getContent()),
                 result.getTotalElements(), safePage, safeSize);
     }
 

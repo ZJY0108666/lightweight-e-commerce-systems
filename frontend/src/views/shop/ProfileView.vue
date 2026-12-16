@@ -31,7 +31,7 @@ import type {
   Subscription,
 } from '../../types'
 import { dietOptions, goalOptions } from '../../utils/food'
-import { formatDateTime } from '../../utils/format'
+import { formatDateTime, formatPrice } from '../../utils/format'
 import { passwordError } from '../../utils/password'
 import { shopProductPath } from '../../utils/shopRoute'
 import { weekdayLabels } from '../../utils/weekday'
@@ -793,6 +793,8 @@ function switchTab(tab: TabKey) {
             <span>店铺 {{ item.shopName || `#${item.shopId}` }}</span>
             <span>开始日期 {{ item.startDate }}</span>
             <span>每餐 {{ item.quantity }} 份</span>
+            <span>单份 {{ formatPrice(item.unitPriceCents) }}</span>
+            <span>每周预估 {{ formatPrice(item.weeklyPriceCents) }}</span>
             <span>创建于 {{ formatDateTime(item.createdAt) }}</span>
           </div>
           <div class="subscription-actions">

@@ -138,6 +138,37 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
                                   @Param("to") LocalDateTime to,
                                   Pageable pageable);
 
+    @Query("""
+            select cast(o.createdAt as LocalDate),
+                   count(o),
+                   coalesce(sum(case when o.status in :revenueStatuses then o.totalCents else 0L end), 0L)
+            from Order o
+            where o.createdAt >= :from
+              and o.createdAt < :to
+            group by cast(o.createdAt as LocalDate)
+            """)
+    List<Object[]> aggregateDailyOrdersAndRevenue(@Param("from") LocalDateTime from,
+                                                  @Param("to") LocalDateTime to,
+                                                  @Param("revenueStatuses") Collection<OrderStatus> revenueStatuses);
+
+    @Query("""
+            select o.shopId,
+                   i.spuId,
+                   min(i.spuTitle),
+                   coalesce(sum(i.quantity), 0L),
+                   coalesce(sum(i.subtotalCents), 0L)
+            from Order o join o.items i
+            where o.createdAt >= :from
+              and o.createdAt < :to
+              and o.status in :revenueStatuses
+            group by o.shopId, i.spuId
+            order by sum(i.subtotalCents) desc, o.shopId asc, min(i.spuTitle) asc
+            """)
+    List<Object[]> aggregateTopProducts(@Param("from") LocalDateTime from,
+                                        @Param("to") LocalDateTime to,
+                                        @Param("revenueStatuses") Collection<OrderStatus> revenueStatuses,
+                                        Pageable pageable);
+
     long countByStatus(OrderStatus status);
 
     @Query("select coalesce(sum(o.totalCents), 0) from Order o where o.status in :statuses")

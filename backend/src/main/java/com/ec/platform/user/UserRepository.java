@@ -22,6 +22,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     long countByStatus(UserStatus status);
 
+    @Query("""
+            select cast(u.createdAt as LocalDate), count(u)
+            from User u
+            where u.createdAt >= :from
+              and u.createdAt < :to
+            group by cast(u.createdAt as LocalDate)
+            """)
+    List<Object[]> aggregateDailyCount(@Param("from") LocalDateTime from,
+                                       @Param("to") LocalDateTime to);
+
     List<User> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(
             LocalDateTime from, LocalDateTime to);
 

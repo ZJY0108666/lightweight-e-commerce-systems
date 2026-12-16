@@ -746,6 +746,9 @@ export interface Subscription {
   weekdays: string[]
   startDate: string
   quantity: number
+  unitPriceCents: number
+  weeklyPriceCents: number
+  paidAt: string | null
   status: SubscriptionStatus
   statusLabel: string
   createdAt: string
@@ -763,6 +766,9 @@ export interface MerchantSubscription {
   weekdays: string[]
   startDate: string
   quantity: number
+  unitPriceCents: number
+  weeklyPriceCents: number
+  paidAt: string | null
   status: SubscriptionStatus
   statusLabel: string
 }

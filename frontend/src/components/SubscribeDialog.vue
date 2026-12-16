@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, reactive, ref, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { createSubscription } from '../api/subscription'
 import type { DailyMenuItem } from '../types'
+import { formatPrice } from '../utils/format'
 import { weekdayOptions } from '../utils/weekday'
 
 const props = defineProps<{ modelValue: boolean; items: DailyMenuItem[] }>()
@@ -44,6 +45,11 @@ const form = reactive({
 const submitting = ref(false)
 const autoStart = ref(true)
 
+const selectedItem = computed(() => props.items.find((item) => item.spuId === form.spuId) ?? null)
+const unitPriceCents = computed(() => selectedItem.value?.priceCents ?? 0)
+const weeklyPortions = computed(() => form.quantity * form.weekdays.length)
+const weeklyPriceCents = computed(() => unitPriceCents.value * weeklyPortions.value)
+
 watch(
   () => props.modelValue,
   (visible) => {
@@ -77,6 +83,20 @@ async function submit() {
   }
   if (!form.weekdays.length) {
     ElMessage.warning('请至少选择一个取餐日')
+    return
+  }
+  const title = selectedItem.value?.title ?? '所选菜品'
+  try {
+    await ElMessageBox.confirm(
+      `「${title}」单份参考价 ${formatPrice(unitPriceCents.value)}，每周 ${weeklyPortions.value} 份，每周预估 ${formatPrice(weeklyPriceCents.value)}（模拟预付生效）。确认开通订阅吗？`,
+      '确认费用并模拟支付',
+      {
+        confirmButtonText: '确认支付并订阅',
+        cancelButtonText: '取消',
+        type: 'info',
+      },
+    )
+  } catch {
     return
   }
   submitting.value = true
@@ -113,7 +133,7 @@ async function submit() {
           <el-option
             v-for="item in items"
             :key="item.spuId"
-            :label="`${item.title} · ${item.calories} kcal`"
+            :label="`${item.title} · ${formatPrice(item.priceCents)} · ${item.calories} kcal`"
             :value="item.spuId"
           />
         </el-select>
@@ -144,18 +164,29 @@ async function submit() {
         <p class="weekday-hint">默认从下一个取餐日开始；也可以手动改开始日期。</p>
       </el-form-item>
       <el-form-item label="每餐份数">
-        <el-input-number v-model="form.quantity" :min="1" :max="10" controls-position="right" />
+        <el-input-number v-model="form.quantity" :min="1" :max="5" controls-position="right" />
       </el-form-item>
     </el-form>
+    <div v-if="selectedItem" class="fee-summary">
+      <div class="fee-row">
+        <span>单份参考价</span>
+        <strong>{{ formatPrice(unitPriceCents) }}</strong>
+      </div>
+      <div class="fee-row">
+        <span>每周预估（{{ weeklyPortions }} 份）</span>
+        <strong class="fee-total">{{ formatPrice(weeklyPriceCents) }}</strong>
+      </div>
+      <p class="fee-note">支付方式：模拟预付（确认后立即生成取餐排期，可随时暂停或取消）</p>
+    </div>
     <el-alert
       type="info"
       show-icon
       :closable="false"
-      title="预约制订阅：按取餐日到店自提、线下结算；可随时暂停或取消。"
+      title="按周预约自提：单份按商品当前最低在售规格计价，确认支付后生效。"
     />
     <template #footer>
       <el-button @click="close">取消</el-button>
-      <el-button type="primary" :loading="submitting" @click="submit">确认订阅</el-button>
+      <el-button type="primary" :loading="submitting" @click="submit">确认费用并支付</el-button>
     </template>
   </el-dialog>
 </template>
@@ -169,6 +200,35 @@ async function submit() {
 
 .weekday-hint {
   margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.fee-summary {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  background: var(--surface-soft, #f7f5ee);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.fee-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.fee-total {
+  font-size: 16px;
+  color: var(--brand);
+}
+
+.fee-note {
+  margin: 2px 0 0;
   font-size: 11px;
   color: var(--muted);
 }
