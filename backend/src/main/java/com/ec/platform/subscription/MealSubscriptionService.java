@@ -29,6 +29,9 @@ import java.util.Set;
 @Transactional
 public class MealSubscriptionService {
 
+    private static final int MAX_ACTIVE_PER_USER = 3;
+    private static final int MAX_QUANTITY_PER_SUBSCRIPTION = 5;
+
     private static final List<String> WEEKDAYS = List.of(
             "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"
     );
@@ -56,6 +59,12 @@ public class MealSubscriptionService {
 
     public SubscriptionDto create(CreateSubscriptionRequest request) {
         Long userId = SecurityUtils.currentUserId();
+        if (request.quantity() > MAX_QUANTITY_PER_SUBSCRIPTION) {
+            throw new BusinessException("单个订阅最多 " + MAX_QUANTITY_PER_SUBSCRIPTION + " 份");
+        }
+        if (subscriptionRepository.countByUserIdAndStatus(userId, SubscriptionStatus.ACTIVE) >= MAX_ACTIVE_PER_USER) {
+            throw new BusinessException("每位用户最多同时持有 " + MAX_ACTIVE_PER_USER + " 个生效中的午餐订阅");
+        }
         Spu spu = spuRepository.findByIdAndStatus(request.spuId(), SpuStatus.ON_SALE)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "商品不存在或已下架"));
         Long shopId = spu.getShop().getId();
@@ -106,6 +115,10 @@ public class MealSubscriptionService {
         MealSubscription subscription = ownSubscription(id);
         if (subscription.getStatus() != SubscriptionStatus.PAUSED) {
             throw new BusinessException("只有已暂停的订阅可以恢复");
+        }
+        if (subscriptionRepository.countByUserIdAndStatus(
+                subscription.getUserId(), SubscriptionStatus.ACTIVE) >= MAX_ACTIVE_PER_USER) {
+            throw new BusinessException("每位用户最多同时持有 " + MAX_ACTIVE_PER_USER + " 个生效中的午餐订阅");
         }
         requireActiveShop(subscription.getShopId());
         pickupSlotService.ensureCapacity(subscription.getShopId(), subscription.getPickupSlot(),

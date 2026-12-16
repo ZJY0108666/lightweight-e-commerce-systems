@@ -20,7 +20,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -37,7 +38,6 @@ import java.util.Map;
 import java.util.Set;
 
 @Service
-@Transactional(readOnly = true)
 public class MerchantAiService {
 
     private static final Set<OrderStatus> REVENUE_STATUSES = EnumSet.of(
@@ -55,24 +55,52 @@ public class MerchantAiService {
     private final DailyMenuService dailyMenuService;
     private final MealSubscriptionService subscriptionService;
     private final AiTextService aiTextService;
+    private final TransactionTemplate readOnlyTx;
 
     public MerchantAiService(OrderRepository orderRepository,
                              ReviewRepository reviewRepository,
                              SkuRepository skuRepository,
                              DailyMenuService dailyMenuService,
                              MealSubscriptionService subscriptionService,
-                             AiTextService aiTextService) {
+                             AiTextService aiTextService,
+                             PlatformTransactionManager transactionManager) {
         this.orderRepository = orderRepository;
         this.reviewRepository = reviewRepository;
         this.skuRepository = skuRepository;
         this.dailyMenuService = dailyMenuService;
         this.subscriptionService = subscriptionService;
         this.aiTextService = aiTextService;
+        this.readOnlyTx = new TransactionTemplate(transactionManager);
+        this.readOnlyTx.setReadOnly(true);
     }
 
     public AiDailyBriefDto dailyBrief(LocalDate date) {
         Long shopId = requireShopId();
         LocalDate today = date == null ? LocalDate.now() : date;
+        DailyBriefContext ctx = readOnlyTx.execute(status -> loadDailyBriefContext(shopId, today));
+        AiTextService.AiTextResult summary = aiTextService.generate(ctx.prompt(), ctx.fallbackSummary());
+
+        return new AiDailyBriefDto(
+                today,
+                ctx.todayOrdersCount(),
+                ctx.todayRevenue(),
+                ctx.yesterdayOrdersCount(),
+                ctx.yesterdayRevenue(),
+                ctx.menuItemsCount(),
+                ctx.soldPortions(),
+                ctx.subscriptionPortions(),
+                ctx.lowStockCount(),
+                ctx.negativeReviews(),
+                ctx.averageRating(),
+                ctx.prepSuggestions(),
+                ctx.topItems(),
+                ctx.priorityReviews(),
+                summary.text(),
+                summary.generated()
+        );
+    }
+
+    private DailyBriefContext loadDailyBriefContext(Long shopId, LocalDate today) {
         LocalDateTime start = today.minusDays(13).atStartOfDay();
         LocalDateTime end = today.plusDays(1).atStartOfDay();
         List<Order> orders = orderRepository
@@ -166,10 +194,8 @@ public class MerchantAiService {
         String prompt = "以下是轻食小店的经营数据，请用 3—4 句中文给出今天最值得做的经营建议，"
                 + "必须基于数据、不要编造，不要使用 Markdown：\n"
                 + fallbackSummary + "\n热销商品：" + topItems + "\n备货建议：" + prepSuggestions;
-        AiTextService.AiTextResult summary = aiTextService.generate(prompt, fallbackSummary);
 
-        return new AiDailyBriefDto(
-                today,
+        return new DailyBriefContext(
                 todayOrders.size(),
                 todayRevenue,
                 yesterdayOrders.size(),
@@ -183,45 +209,76 @@ public class MerchantAiService {
                 prepSuggestions,
                 topItems,
                 priorityReviews,
-                summary.text(),
-                summary.generated()
+                fallbackSummary,
+                prompt
         );
     }
 
     public AiReviewReplyDto reviewReply(Long reviewId) {
         Long shopId = requireShopId();
-        Review review = reviewRepository.findById(reviewId)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "评价不存在"));
-        if (!review.getShopId().equals(shopId)) {
-            throw new BusinessException(HttpStatus.NOT_FOUND, "评价不存在");
-        }
-        String fallback = fallbackReply(review);
-        String prompt = "你是一家轻食小店的店家。请针对下面这条顾客评价写一条 60 字以内的中文回复，"
-                + "真诚、具体、不推卸责任，不要使用 Markdown：\n"
-                + "商品：" + review.getSpuTitle() + "\n评分：" + review.getRating() + "\n评价：" + review.getContent();
-        AiTextService.AiTextResult draft = aiTextService.generate(prompt, fallback);
-        return new AiReviewReplyDto(review.getId(), draft.text(), draft.generated());
+        ReviewPromptContext ctx = readOnlyTx.execute(status -> {
+            Review review = reviewRepository.findById(reviewId)
+                    .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "评价不存在"));
+            if (!review.getShopId().equals(shopId)) {
+                throw new BusinessException(HttpStatus.NOT_FOUND, "评价不存在");
+            }
+            String fallback = fallbackReply(review);
+            String prompt = "你是一家轻食小店的店家。请针对下面这条顾客评价写一条 60 字以内的中文回复，"
+                    + "真诚、具体、不推卸责任，不要使用 Markdown：\n"
+                    + "商品：" + review.getSpuTitle() + "\n评分：" + review.getRating() + "\n评价：" + review.getContent();
+            return new ReviewPromptContext(review.getId(), prompt, fallback);
+        });
+        AiTextService.AiTextResult draft = aiTextService.generate(ctx.prompt(), ctx.fallback());
+        return new AiReviewReplyDto(ctx.reviewId(), draft.text(), draft.generated());
     }
 
     public AiPosterDto poster(LocalDate date) {
         requireShopId();
         LocalDate today = date == null ? LocalDate.now() : date;
-        MerchantDailyMenuDto menu = dailyMenuService.merchantMenu(today);
-        String title = today.format(MONTH_DAY) + " 今日菜单";
-        List<String> lines = menu.items().stream()
-                .map(item -> "· " + item.title() + "  " + yuan(item.priceCents())
-                        + "（限 " + item.quota() + " 份）")
-                .toList();
-        String cutoff = menu.cutoffAt() == null ? "" : menu.cutoffAt().format(TIME);
-        String note = menu.pickupNote() == null || menu.pickupNote().isBlank()
-                ? "到店自提" : menu.pickupNote();
-        String fallback = title + "\n" + String.join("\n", lines)
-                + (cutoff.isBlank() ? "" : "\n今日 " + cutoff + " 截单")
-                + "\n" + note + "\n#今日菜单 #轻食 #新鲜现做";
-        String prompt = "请把下面这份今日菜单改写成适合发朋友圈的中文文案，保留价格和截单时间，"
-                + "不超过 120 字，不要使用 Markdown：\n" + fallback;
-        AiTextService.AiTextResult copy = aiTextService.generate(prompt, fallback);
-        return new AiPosterDto(today, title, lines, copy.text(), copy.generated());
+        PosterPromptContext ctx = readOnlyTx.execute(status -> {
+            MerchantDailyMenuDto menu = dailyMenuService.merchantMenu(today);
+            String title = today.format(MONTH_DAY) + " 今日菜单";
+            List<String> lines = menu.items().stream()
+                    .map(item -> "· " + item.title() + "  " + yuan(item.priceCents())
+                            + "（限 " + item.quota() + " 份）")
+                    .toList();
+            String cutoff = menu.cutoffAt() == null ? "" : menu.cutoffAt().format(TIME);
+            String note = menu.pickupNote() == null || menu.pickupNote().isBlank()
+                    ? "到店自提" : menu.pickupNote();
+            String fallback = title + "\n" + String.join("\n", lines)
+                    + (cutoff.isBlank() ? "" : "\n今日 " + cutoff + " 截单")
+                    + "\n" + note + "\n#今日菜单 #轻食 #新鲜现做";
+            String prompt = "请把下面这份今日菜单改写成适合发朋友圈的中文文案，保留价格和截单时间，"
+                    + "不超过 120 字，不要使用 Markdown：\n" + fallback;
+            return new PosterPromptContext(title, lines, prompt, fallback);
+        });
+        AiTextService.AiTextResult copy = aiTextService.generate(ctx.prompt(), ctx.fallback());
+        return new AiPosterDto(today, ctx.title(), ctx.lines(), copy.text(), copy.generated());
+    }
+
+    private record DailyBriefContext(
+            int todayOrdersCount,
+            long todayRevenue,
+            int yesterdayOrdersCount,
+            long yesterdayRevenue,
+            int menuItemsCount,
+            int soldPortions,
+            int subscriptionPortions,
+            int lowStockCount,
+            int negativeReviews,
+            double averageRating,
+            List<AiPrepSuggestionDto> prepSuggestions,
+            List<AiTopItemDto> topItems,
+            List<AiReviewInsightDto> priorityReviews,
+            String fallbackSummary,
+            String prompt
+    ) {
+    }
+
+    private record ReviewPromptContext(Long reviewId, String prompt, String fallback) {
+    }
+
+    private record PosterPromptContext(String title, List<String> lines, String prompt, String fallback) {
     }
 
     private String buildSummary(int todayOrders, long todayRevenue, int yesterdayOrders,

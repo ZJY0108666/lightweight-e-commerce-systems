@@ -7,6 +7,7 @@ const http = axios.create({
 })
 
 const authPaths = ['/auth/login', '/auth/register', '/auth/me', '/auth/logout']
+let redirectingToLogin = false
 
 http.interceptors.response.use(
   (response) => response,
@@ -17,8 +18,11 @@ http.interceptors.response.use(
     const onLoginPage = window.location.pathname.startsWith('/login')
 
     if (status === 401 && !isAuthRequest && !onLoginPage) {
-      const redirect = window.location.pathname + window.location.search
-      window.location.assign(`/login?redirect=${encodeURIComponent(redirect)}`)
+      if (!redirectingToLogin) {
+        redirectingToLogin = true
+        const redirect = window.location.pathname + window.location.search
+        window.location.assign(`/login?redirect=${encodeURIComponent(redirect)}`)
+      }
       return Promise.reject(new Error('登录已过期，请重新登录'))
     }
 

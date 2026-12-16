@@ -17,6 +17,6 @@ public record CreateSubscriptionRequest(
         List<String> weekdays,
         @NotNull(message = "请选择开始日期") LocalDate startDate,
         @Min(value = 1, message = "每餐至少 1 份")
-        @Max(value = 10, message = "每餐最多 10 份") int quantity
+        @Max(value = 5, message = "每餐最多 5 份") int quantity
 ) {
 }

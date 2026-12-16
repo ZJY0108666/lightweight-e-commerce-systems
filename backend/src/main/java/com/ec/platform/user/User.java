@@ -8,7 +8,11 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "users", uniqueConstraints = @UniqueConstraint(name = "uk_users_username", columnNames = "username"))
+@Table(name = "users",
+        uniqueConstraints = @UniqueConstraint(name = "uk_users_username", columnNames = "username"),
+        indexes = {
+                @Index(name = "idx_users_shop", columnList = "shop_id")
+        })
 @Getter
 @Setter
 @NoArgsConstructor

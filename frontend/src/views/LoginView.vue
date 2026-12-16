@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowRight } from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
 import { passwordError } from '../utils/password'
+import { safeRedirect } from '../utils/redirect'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -34,7 +35,7 @@ async function handleLogin() {
 
   try {
     await auth.login(form.username.trim(), form.password)
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : auth.homePath
+    const redirect = safeRedirect(route.query.redirect, auth.homePath)
     await router.replace(redirect)
   } catch (e) {
     error.value = e instanceof Error ? e.message : '登录失败，请稍后重试'
@@ -76,7 +77,7 @@ async function handleRegister() {
       phone: registerForm.phone.trim() || undefined,
     })
     registerVisible.value = false
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : auth.homePath
+    const redirect = safeRedirect(route.query.redirect, auth.homePath)
     await router.replace(redirect)
   } catch (e) {
     registerError.value = e instanceof Error ? e.message : '注册失败，请稍后重试'

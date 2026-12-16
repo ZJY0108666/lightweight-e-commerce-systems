@@ -5,6 +5,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,17 +47,40 @@ public class ImageStorageService {
             throw new BusinessException("图片扩展名仅支持 jpg、jpeg、png、webp");
         }
         try {
+            byte[] bytes = file.getBytes();
+            validateImageContent(bytes, extension, contentType);
             Files.createDirectories(uploadDir);
             String filename = UUID.randomUUID().toString().replace("-", "") + "." + extension;
             Path target = uploadDir.resolve(filename).normalize();
             if (!target.startsWith(uploadDir)) {
                 throw new BusinessException("图片文件名不合法");
             }
-            file.transferTo(target);
+            Files.write(target, bytes);
             return "/uploads/" + filename;
         } catch (IOException ex) {
             throw new BusinessException("图片保存失败，请重试");
         }
+    }
+
+    private void validateImageContent(byte[] bytes, String extension, String contentType) throws IOException {
+        boolean isWebp = "webp".equals(extension) || "image/webp".equalsIgnoreCase(contentType);
+        if (isWebp) {
+            if (!hasWebpMagic(bytes)) {
+                throw new BusinessException("图片文件内容无效，请上传真实 WebP 图片");
+            }
+            return;
+        }
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
+        if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0) {
+            throw new BusinessException("图片文件内容无效，请上传真实图片");
+        }
+    }
+
+    private boolean hasWebpMagic(byte[] bytes) {
+        return bytes != null
+                && bytes.length >= 12
+                && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
     }
 
     public Path getUploadDir() {

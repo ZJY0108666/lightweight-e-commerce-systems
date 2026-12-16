@@ -14,7 +14,7 @@ public interface DailyMenuItemRepository extends JpaRepository<DailyMenuItem, Lo
 
     Optional<DailyMenuItem> findByMenuIdAndSpuId(Long menuId, Long spuId);
 
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("""
             update DailyMenuItem m
             set m.soldCount = m.soldCount + :quantity
@@ -26,4 +26,15 @@ public interface DailyMenuItemRepository extends JpaRepository<DailyMenuItem, Lo
                 @Param("spuId") Long spuId,
                 @Param("quantity") int quantity,
                 @Param("reserved") int reserved);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update DailyMenuItem m
+            set m.soldCount = case when m.soldCount >= :quantity then m.soldCount - :quantity else 0 end
+            where m.menuId = :menuId
+              and m.spuId = :spuId
+            """)
+    int release(@Param("menuId") Long menuId,
+                @Param("spuId") Long spuId,
+                @Param("quantity") int quantity);
 }

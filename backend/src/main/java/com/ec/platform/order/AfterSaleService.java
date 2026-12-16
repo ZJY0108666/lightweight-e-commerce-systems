@@ -2,7 +2,6 @@ package com.ec.platform.order;
 
 import com.ec.platform.catalog.Shop;
 import com.ec.platform.catalog.ShopRepository;
-import com.ec.platform.catalog.ShopStatus;
 import com.ec.platform.catalog.Sku;
 import com.ec.platform.catalog.SkuDto;
 import com.ec.platform.catalog.SkuRepository;
@@ -10,6 +9,7 @@ import com.ec.platform.common.BusinessException;
 import com.ec.platform.common.DateRanges;
 import com.ec.platform.common.PageResult;
 import com.ec.platform.common.SecurityUtils;
+import com.ec.platform.menu.DailyMenuService;
 import com.ec.platform.message.MessageService;
 import com.ec.platform.message.MessageType;
 import com.ec.platform.state.AfterSaleStateMachine;
@@ -25,11 +25,16 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -50,7 +55,9 @@ public class AfterSaleService {
     private final ShopRepository shopRepository;
     private final MessageService messageService;
     private final StockLogService stockLogService;
+    private final DailyMenuService dailyMenuService;
     private final AfterSaleProperties afterSaleProperties;
+    private final TransactionTemplate requiresNewTx;
 
     public AfterSaleService(AfterSaleRepository afterSaleRepository,
                             OrderRepository orderRepository,
@@ -58,14 +65,19 @@ public class AfterSaleService {
                             ShopRepository shopRepository,
                             MessageService messageService,
                             StockLogService stockLogService,
-                            AfterSaleProperties afterSaleProperties) {
+                            DailyMenuService dailyMenuService,
+                            AfterSaleProperties afterSaleProperties,
+                            PlatformTransactionManager transactionManager) {
         this.afterSaleRepository = afterSaleRepository;
         this.orderRepository = orderRepository;
         this.skuRepository = skuRepository;
         this.shopRepository = shopRepository;
         this.messageService = messageService;
         this.stockLogService = stockLogService;
+        this.dailyMenuService = dailyMenuService;
         this.afterSaleProperties = afterSaleProperties;
+        this.requiresNewTx = new TransactionTemplate(transactionManager);
+        this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     public AfterSaleDto apply(String orderNo, ApplyAfterSaleRequest request) {
@@ -74,11 +86,6 @@ public class AfterSaleService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
         if (!order.getUserId().equals(userId)) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "订单不存在");
-        }
-        Shop shop = shopRepository.findById(order.getShopId())
-                .orElseThrow(() -> new BusinessException("店铺已停用"));
-        if (shop.getStatus() != ShopStatus.ACTIVE) {
-            throw new BusinessException("店铺已停用");
         }
         if (afterSaleRepository.findByOrderId(order.getId()).isPresent()) {
             throw new BusinessException("该订单已申请过售后，每笔订单最多一次");
@@ -162,6 +169,7 @@ public class AfterSaleService {
     }
 
     public AfterSaleDto cancel(String afterSaleNo) {
+        Order order = lockOrderByAfterSaleNo(afterSaleNo);
         AfterSale afterSale = consumerForUpdate(afterSaleNo);
         if (afterSale.getStatus() != AfterSaleStatus.PENDING_MERCHANT_REVIEW) {
             throw new BusinessException("只有待商家审核的售后可以撤销");
@@ -169,7 +177,7 @@ public class AfterSaleService {
         AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.CLOSED);
         afterSale.setStatus(AfterSaleStatus.CLOSED);
         afterSale.setClosedAt(LocalDateTime.now());
-        returnOrderToPreStatus(afterSale);
+        returnOrderToPreStatus(order, afterSale);
         AfterSale saved = afterSaleRepository.save(afterSale);
         messageService.sendToShop(afterSale.getShopId(), MessageType.AFTER_SALE, "售后申请已撤销",
                 "订单 " + afterSale.getOrderNo() + " 的售后申请已由买家撤销。", "/merchant/after-sales");
@@ -258,6 +266,7 @@ public class AfterSaleService {
     }
 
     public AfterSaleDto reject(String afterSaleNo, RejectAfterSaleRequest request) {
+        Order order = lockOrderByAfterSaleNo(afterSaleNo);
         AfterSale afterSale = merchantForUpdate(afterSaleNo);
         if (afterSale.getStatus() != AfterSaleStatus.PENDING_MERCHANT_REVIEW) {
             throw new BusinessException("只有待商家审核的售后可以拒绝");
@@ -266,7 +275,7 @@ public class AfterSaleService {
         afterSale.setStatus(AfterSaleStatus.REJECTED);
         afterSale.setRejectReason(request.reason().trim());
         afterSale.setReviewedAt(LocalDateTime.now());
-        returnOrderToPreStatus(afterSale);
+        returnOrderToPreStatus(order, afterSale);
         AfterSale saved = afterSaleRepository.save(afterSale);
         messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "售后申请被拒绝",
                 "售后单 " + afterSale.getAfterSaleNo() + " 被商家拒绝。原因：" + request.reason().trim(),
@@ -301,27 +310,28 @@ public class AfterSaleService {
     }
 
     public AfterSaleDto reship(String afterSaleNo, ReshipAfterSaleRequest request) {
+        Order order = lockOrderByAfterSaleNo(afterSaleNo);
         AfterSale afterSale = merchantForUpdate(afterSaleNo);
         if (afterSale.getStatus() != AfterSaleStatus.PENDING_RESHIP) {
             throw new BusinessException("只有待商家补发的售后可以补发");
         }
-        Order order = orderRepository.findForUpdateByOrderNo(afterSale.getOrderNo())
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
         if (order.getStatus() != OrderStatus.AFTER_SALE) {
             throw new BusinessException("订单状态异常，无法补发");
         }
 
-        Sku exchangeSku = skuRepository.findByIdAndActiveTrue(request.exchangeSkuId())
+        Sku exchangeSku = skuRepository.findForUpdateByIdAndActiveTrue(request.exchangeSkuId())
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "换出 SKU 不存在或已下架"));
         if (!orderSpuIds(order).contains(exchangeSku.getSpu().getId())) {
             throw new BusinessException("换出 SKU 必须属于本订单商品");
         }
-        if (skuRepository.decrementStock(exchangeSku.getId(), request.quantity()) == 0) {
+        int before = exchangeSku.getStock();
+        if (before < request.quantity()) {
             throw new BusinessException("换出 SKU 库存不足");
         }
-        Sku updatedSku = skuRepository.findById(exchangeSku.getId()).orElse(exchangeSku);
-        stockLogService.record(updatedSku, updatedSku.getStock() + request.quantity(),
-                updatedSku.getStock(), StockChangeSource.EXCHANGE_RESHIP,
+        int after = before - request.quantity();
+        exchangeSku.setStock(after);
+        skuRepository.save(exchangeSku);
+        stockLogService.record(exchangeSku, before, after, StockChangeSource.EXCHANGE_RESHIP,
                 "换货补发扣减：" + afterSale.getAfterSaleNo(), SecurityUtils.currentNicknameOrSystem());
 
         LocalDateTime now = LocalDateTime.now();
@@ -346,6 +356,7 @@ public class AfterSaleService {
     }
 
     public AfterSaleDto completeRefund(String afterSaleNo) {
+        Order order = lockOrderByAfterSaleNo(afterSaleNo);
         AfterSale afterSale = merchantForUpdate(afterSaleNo);
         if (afterSale.getStatus() != AfterSaleStatus.REFUNDING) {
             throw new BusinessException("只有退款中的售后可以完成退款");
@@ -355,8 +366,6 @@ public class AfterSaleService {
         afterSale.setStatus(AfterSaleStatus.COMPLETED);
         afterSale.setCompletedAt(now);
 
-        Order order = orderRepository.findForUpdateByOrderNo(afterSale.getOrderNo())
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
         if (order.getStatus() != OrderStatus.AFTER_SALE) {
             throw new BusinessException("订单状态异常，无法完成退款");
         }
@@ -369,6 +378,7 @@ public class AfterSaleService {
                     && afterSale.getPreOrderStatus() == OrderStatus.PENDING_SHIPMENT);
         if (restoreStock) {
             restoreStock(order, afterSale);
+            dailyMenuService.releaseForOrder(order);
         }
         AfterSale saved = afterSaleRepository.save(afterSale);
         messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "退款已完成",
@@ -377,129 +387,179 @@ public class AfterSaleService {
         return toDto(saved);
     }
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public int autoApproveExpired(LocalDateTime now) {
         List<AfterSale> candidates = afterSaleRepository
                 .findTop100ByStatusAndReviewDeadlineBefore(AfterSaleStatus.PENDING_MERCHANT_REVIEW, now);
         int count = 0;
         for (AfterSale candidate : candidates) {
-            Optional<AfterSale> locked = afterSaleRepository.findForUpdateByAfterSaleNo(candidate.getAfterSaleNo());
-            if (locked.isEmpty()) {
-                continue;
-            }
-            AfterSale afterSale = locked.get();
-            if (afterSale.getStatus() != AfterSaleStatus.PENDING_MERCHANT_REVIEW) {
-                continue;
-            }
-            afterSale.setReviewedAt(now);
-            if (afterSale.getType() == AfterSaleType.ONLY_REFUND) {
-                AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.REFUNDING);
-                afterSale.setStatus(AfterSaleStatus.REFUNDING);
-            } else {
-                String returnAddress;
-                try {
-                    returnAddress = returnAddressFor(afterSale);
-                } catch (BusinessException ex) {
-                    log.warn("售后 {} 自动同意跳过：店铺未配置退货地址", afterSale.getAfterSaleNo());
-                    continue;
+            try {
+                Boolean done = requiresNewTx.execute(status -> {
+                    Optional<AfterSale> locked = afterSaleRepository.findForUpdateByAfterSaleNo(candidate.getAfterSaleNo());
+                    if (locked.isEmpty()) {
+                        return Boolean.FALSE;
+                    }
+                    AfterSale afterSale = locked.get();
+                    if (afterSale.getStatus() != AfterSaleStatus.PENDING_MERCHANT_REVIEW) {
+                        return Boolean.FALSE;
+                    }
+                    afterSale.setReviewedAt(now);
+                    boolean missingReturnAddress = false;
+                    if (afterSale.getType() == AfterSaleType.ONLY_REFUND) {
+                        AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.REFUNDING);
+                        afterSale.setStatus(AfterSaleStatus.REFUNDING);
+                    } else {
+                        String returnAddress;
+                        try {
+                            returnAddress = returnAddressFor(afterSale);
+                        } catch (BusinessException ex) {
+                            missingReturnAddress = true;
+                            returnAddress = "商家暂未配置退货地址，请联系商家或平台客服";
+                            log.warn("售后 {} 自动同意使用兜底退货地址：店铺 {} 未配置退货地址",
+                                    afterSale.getAfterSaleNo(), afterSale.getShopId());
+                        }
+                        AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.PENDING_BUYER_RETURN);
+                        afterSale.setStatus(AfterSaleStatus.PENDING_BUYER_RETURN);
+                        afterSale.setReturnAddress(returnAddress);
+                        afterSale.setReturnDeadline(now.plusMinutes(afterSaleProperties.getReturnDeadlineMinutes()));
+                    }
+                    afterSaleRepository.save(afterSale);
+                    messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "售后申请已超时自动同意",
+                            afterSale.getType() == AfterSaleType.ONLY_REFUND
+                                    ? "售后单 " + afterSale.getAfterSaleNo() + " 超过审核时限，已自动同意并进入退款中。"
+                                    : "售后单 " + afterSale.getAfterSaleNo() + " 超过审核时限，已自动同意，请填写退货物流。",
+                            "/shop/after-sales/" + afterSale.getAfterSaleNo());
+                    if (missingReturnAddress) {
+                        messageService.sendToShop(afterSale.getShopId(), MessageType.AFTER_SALE, "请尽快配置店铺退货地址",
+                                "售后单 " + afterSale.getAfterSaleNo() + " 已超时自动同意，但店铺未配置退货地址，请及时在店铺设置中补充并联系买家。",
+                                "/merchant/shop");
+                    }
+                    return Boolean.TRUE;
+                });
+                if (Boolean.TRUE.equals(done)) {
+                    count++;
                 }
-                AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.PENDING_BUYER_RETURN);
-                afterSale.setStatus(AfterSaleStatus.PENDING_BUYER_RETURN);
-                afterSale.setReturnAddress(returnAddress);
-                afterSale.setReturnDeadline(now.plusMinutes(afterSaleProperties.getReturnDeadlineMinutes()));
+            } catch (Exception ex) {
+                log.error("售后超时自动同意失败：{}", candidate.getAfterSaleNo(), ex);
             }
-            afterSaleRepository.save(afterSale);
-            messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "售后申请已超时自动同意",
-                    afterSale.getType() == AfterSaleType.ONLY_REFUND
-                            ? "售后单 " + afterSale.getAfterSaleNo() + " 超过审核时限，已自动同意并进入退款中。"
-                            : "售后单 " + afterSale.getAfterSaleNo() + " 超过审核时限，已自动同意，请填写退货物流。",
-                    "/shop/after-sales/" + afterSale.getAfterSaleNo());
-            count++;
         }
         return count;
     }
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public int closeExpiredReturns(LocalDateTime now) {
         List<AfterSale> candidates = afterSaleRepository
                 .findTop100ByStatusAndReturnDeadlineBefore(AfterSaleStatus.PENDING_BUYER_RETURN, now);
         int count = 0;
         for (AfterSale candidate : candidates) {
-            Optional<AfterSale> locked = afterSaleRepository.findForUpdateByAfterSaleNo(candidate.getAfterSaleNo());
-            if (locked.isEmpty()) {
-                continue;
+            try {
+                Boolean done = requiresNewTx.execute(status -> {
+                    Optional<Order> lockedOrder = orderRepository.findForUpdateByOrderNo(candidate.getOrderNo());
+                    Optional<AfterSale> locked = afterSaleRepository.findForUpdateByAfterSaleNo(candidate.getAfterSaleNo());
+                    if (lockedOrder.isEmpty() || locked.isEmpty()) {
+                        return Boolean.FALSE;
+                    }
+                    Order order = lockedOrder.get();
+                    AfterSale afterSale = locked.get();
+                    if (afterSale.getStatus() != AfterSaleStatus.PENDING_BUYER_RETURN) {
+                        return Boolean.FALSE;
+                    }
+                    AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.CLOSED);
+                    afterSale.setStatus(AfterSaleStatus.CLOSED);
+                    afterSale.setClosedAt(now);
+                    returnOrderToPreStatus(order, afterSale);
+                    afterSaleRepository.save(afterSale);
+                    messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "售后单已关闭",
+                            "售后单 " + afterSale.getAfterSaleNo() + " 超过 7 天未填写退货物流，已自动关闭。",
+                            "/shop/after-sales/" + afterSale.getAfterSaleNo());
+                    return Boolean.TRUE;
+                });
+                if (Boolean.TRUE.equals(done)) {
+                    count++;
+                }
+            } catch (Exception ex) {
+                log.error("关闭超时未退货售后单失败：{}", candidate.getAfterSaleNo(), ex);
             }
-            AfterSale afterSale = locked.get();
-            if (afterSale.getStatus() != AfterSaleStatus.PENDING_BUYER_RETURN) {
-                continue;
-            }
-            AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.CLOSED);
-            afterSale.setStatus(AfterSaleStatus.CLOSED);
-            afterSale.setClosedAt(now);
-            returnOrderToPreStatus(afterSale);
-            afterSaleRepository.save(afterSale);
-            messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "售后单已关闭",
-                    "售后单 " + afterSale.getAfterSaleNo() + " 超过 7 天未填写退货物流，已自动关闭。",
-                    "/shop/after-sales/" + afterSale.getAfterSaleNo());
-            count++;
         }
         return count;
     }
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public int autoConfirmExpiredReceipts(LocalDateTime now) {
         List<AfterSale> candidates = afterSaleRepository
                 .findTop100ByStatusAndReceiptDeadlineBefore(AfterSaleStatus.PENDING_MERCHANT_RECEIPT, now);
         int count = 0;
         for (AfterSale candidate : candidates) {
-            Optional<AfterSale> locked = afterSaleRepository.findForUpdateByAfterSaleNo(candidate.getAfterSaleNo());
-            if (locked.isEmpty()) {
-                continue;
+            try {
+                Boolean done = requiresNewTx.execute(status -> {
+                    Optional<AfterSale> locked = afterSaleRepository.findForUpdateByAfterSaleNo(candidate.getAfterSaleNo());
+                    if (locked.isEmpty()) {
+                        return Boolean.FALSE;
+                    }
+                    AfterSale afterSale = locked.get();
+                    if (afterSale.getStatus() != AfterSaleStatus.PENDING_MERCHANT_RECEIPT) {
+                        return Boolean.FALSE;
+                    }
+                    afterSale.setReceivedAt(now);
+                    if (afterSale.getType() == AfterSaleType.RETURN_REFUND) {
+                        AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.REFUNDING);
+                        afterSale.setStatus(AfterSaleStatus.REFUNDING);
+                    } else if (afterSale.getType() == AfterSaleType.EXCHANGE) {
+                        AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.PENDING_RESHIP);
+                        afterSale.setStatus(AfterSaleStatus.PENDING_RESHIP);
+                        afterSale.setReshipRemindAt(now.plusMinutes(afterSaleProperties.getReshipRemindMinutes()));
+                    } else {
+                        return Boolean.FALSE;
+                    }
+                    afterSaleRepository.save(afterSale);
+                    messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "商家已自动确认收到退货",
+                            afterSale.getType() == AfterSaleType.RETURN_REFUND
+                                    ? "售后单 " + afterSale.getAfterSaleNo() + " 已自动确认收货，正在退款中。"
+                                    : "售后单 " + afterSale.getAfterSaleNo() + " 已自动确认收货，商家将尽快补发。",
+                            "/shop/after-sales/" + afterSale.getAfterSaleNo());
+                    return Boolean.TRUE;
+                });
+                if (Boolean.TRUE.equals(done)) {
+                    count++;
+                }
+            } catch (Exception ex) {
+                log.error("售后超时自动确认收货失败：{}", candidate.getAfterSaleNo(), ex);
             }
-            AfterSale afterSale = locked.get();
-            if (afterSale.getStatus() != AfterSaleStatus.PENDING_MERCHANT_RECEIPT) {
-                continue;
-            }
-            afterSale.setReceivedAt(now);
-            if (afterSale.getType() == AfterSaleType.RETURN_REFUND) {
-                AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.REFUNDING);
-                afterSale.setStatus(AfterSaleStatus.REFUNDING);
-            } else if (afterSale.getType() == AfterSaleType.EXCHANGE) {
-                AfterSaleStateMachine.assertTransition(afterSale.getStatus(), AfterSaleStatus.PENDING_RESHIP);
-                afterSale.setStatus(AfterSaleStatus.PENDING_RESHIP);
-                afterSale.setReshipRemindAt(now.plusMinutes(afterSaleProperties.getReshipRemindMinutes()));
-            } else {
-                continue;
-            }
-            afterSaleRepository.save(afterSale);
-            messageService.sendToUser(afterSale.getUserId(), MessageType.AFTER_SALE, "商家已自动确认收到退货",
-                    afterSale.getType() == AfterSaleType.RETURN_REFUND
-                            ? "售后单 " + afterSale.getAfterSaleNo() + " 已自动确认收货，正在退款中。"
-                            : "售后单 " + afterSale.getAfterSaleNo() + " 已自动确认收货，商家将尽快补发。",
-                    "/shop/after-sales/" + afterSale.getAfterSaleNo());
-            count++;
         }
         return count;
     }
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public int remindExpiredReships(LocalDateTime now) {
         List<AfterSale> candidates = afterSaleRepository
                 .findTop100ByStatusAndReshipRemindAtBeforeAndReshipRemindedFalse(
                         AfterSaleStatus.PENDING_RESHIP, now);
         int count = 0;
         for (AfterSale candidate : candidates) {
-            Optional<AfterSale> locked = afterSaleRepository.findForUpdateByAfterSaleNo(candidate.getAfterSaleNo());
-            if (locked.isEmpty()) {
-                continue;
+            try {
+                Boolean done = requiresNewTx.execute(status -> {
+                    Optional<AfterSale> locked = afterSaleRepository.findForUpdateByAfterSaleNo(candidate.getAfterSaleNo());
+                    if (locked.isEmpty()) {
+                        return Boolean.FALSE;
+                    }
+                    AfterSale afterSale = locked.get();
+                    if (afterSale.getStatus() != AfterSaleStatus.PENDING_RESHIP || afterSale.isReshipReminded()) {
+                        return Boolean.FALSE;
+                    }
+                    afterSale.setReshipReminded(true);
+                    afterSaleRepository.save(afterSale);
+                    messageService.sendToShop(afterSale.getShopId(), MessageType.AFTER_SALE, "换货补发超时提醒",
+                            "售后单 " + afterSale.getAfterSaleNo() + " 已等待补发超过 48 小时，请尽快处理。",
+                            "/merchant/after-sales");
+                    log.info("换货补发超时提醒：{}（订单 {}）", afterSale.getAfterSaleNo(), afterSale.getOrderNo());
+                    return Boolean.TRUE;
+                });
+                if (Boolean.TRUE.equals(done)) {
+                    count++;
+                }
+            } catch (Exception ex) {
+                log.error("换货补发超时提醒失败：{}", candidate.getAfterSaleNo(), ex);
             }
-            AfterSale afterSale = locked.get();
-            if (afterSale.getStatus() != AfterSaleStatus.PENDING_RESHIP || afterSale.isReshipReminded()) {
-                continue;
-            }
-            afterSale.setReshipReminded(true);
-            afterSaleRepository.save(afterSale);
-            messageService.sendToShop(afterSale.getShopId(), MessageType.AFTER_SALE, "换货补发超时提醒",
-                    "售后单 " + afterSale.getAfterSaleNo() + " 已等待补发超过 48 小时，请尽快处理。",
-                    "/merchant/after-sales");
-            log.info("换货补发超时提醒：{}（订单 {}）", afterSale.getAfterSaleNo(), afterSale.getOrderNo());
-            count++;
         }
         return count;
     }
@@ -532,8 +592,14 @@ public class AfterSaleService {
         return shopId;
     }
 
-    private void returnOrderToPreStatus(AfterSale afterSale) {
-        Order order = orderRepository.findForUpdateByOrderNo(afterSale.getOrderNo()).orElse(null);
+    private Order lockOrderByAfterSaleNo(String afterSaleNo) {
+        AfterSale lookup = afterSaleRepository.findByAfterSaleNo(afterSaleNo)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "售后单不存在"));
+        return orderRepository.findForUpdateByOrderNo(lookup.getOrderNo())
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "订单不存在"));
+    }
+
+    private void returnOrderToPreStatus(Order order, AfterSale afterSale) {
         if (order == null || order.getStatus() != OrderStatus.AFTER_SALE) {
             return;
         }
@@ -543,11 +609,17 @@ public class AfterSaleService {
     }
 
     private void restoreStock(Order order, AfterSale afterSale) {
-        for (OrderItem item : order.getItems()) {
-            skuRepository.increaseStock(item.getSkuId(), item.getQuantity());
-            Sku sku = skuRepository.findById(item.getSkuId()).orElse(null);
+        List<OrderItem> sortedItems = order.getItems().stream()
+                .sorted(Comparator.comparing(OrderItem::getSkuId))
+                .toList();
+        for (OrderItem item : sortedItems) {
+            Sku sku = skuRepository.findForUpdateById(item.getSkuId()).orElse(null);
             if (sku != null) {
-                stockLogService.record(sku, sku.getStock() - item.getQuantity(), sku.getStock(),
+                int before = sku.getStock();
+                int after = before + item.getQuantity();
+                sku.setStock(after);
+                skuRepository.save(sku);
+                stockLogService.record(sku, before, after,
                         StockChangeSource.AFTER_SALE_RESTORE,
                         "售后退款回补：" + afterSale.getAfterSaleNo(),
                         SecurityUtils.currentNicknameOrSystem());

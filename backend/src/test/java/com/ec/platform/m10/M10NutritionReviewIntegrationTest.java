@@ -7,6 +7,9 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -109,9 +112,12 @@ class M10NutritionReviewIntegrationTest extends M3TestSupport {
         String orderNo = completeOrder(consumer, merchant, addressId(consumer), mainSkuId(), "photo");
         long itemId = firstOrderItemId(consumer, orderNo);
 
+        ByteArrayOutputStream jpegOut = new ByteArrayOutputStream();
+        BufferedImage img = new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB);
+        assertTrue(ImageIO.write(img, "jpg", jpegOut));
+
         MvcResult uploaded = mockMvc.perform(multipart("/api/reviews/images")
-                        .file(new MockMultipartFile("file", "photo.jpg", "image/jpeg",
-                                new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3}))
+                        .file(new MockMultipartFile("file", "photo.jpg", "image/jpeg", jpegOut.toByteArray()))
                         .session(consumer))
                 .andReturn();
         assertEquals(200, uploaded.getResponse().getStatus(),

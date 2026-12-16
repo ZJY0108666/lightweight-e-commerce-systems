@@ -31,6 +31,18 @@ public class AccountStatusFilter extends OncePerRequestFilter {
     }
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        return uri.startsWith("/assets/")
+                || uri.startsWith("/uploads/")
+                || uri.startsWith("/products/")
+                || "/api/health".equals(uri)
+                || "/favicon.ico".equals(uri)
+                || "/favicon.svg".equals(uri)
+                || "/icons.svg".equals(uri);
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

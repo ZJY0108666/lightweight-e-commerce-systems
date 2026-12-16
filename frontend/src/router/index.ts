@@ -66,7 +66,7 @@ const routes: RouteRecordRaw[] = [
     path: '/shop',
     component: () => import('../layouts/ConsumerLayout.vue'),
     children: [
-      { path: '', redirect: '/shops/1' },
+      { path: '', redirect: '/shops' },
       { path: 'menu', redirect: '/shops/1/menu' },
       { path: 'products', redirect: '/shops/1/products' },
       {

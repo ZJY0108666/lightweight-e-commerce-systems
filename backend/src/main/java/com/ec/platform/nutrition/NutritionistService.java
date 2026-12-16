@@ -9,7 +9,8 @@ import com.ec.platform.menu.DailyMenuDto;
 import com.ec.platform.menu.DailyMenuItemDto;
 import com.ec.platform.menu.DailyMenuService;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -38,19 +39,45 @@ public class NutritionistService {
     private final DailyMenuService dailyMenuService;
     private final SpuRepository spuRepository;
     private final AiTextService aiTextService;
+    private final TransactionTemplate readOnlyTx;
 
     public NutritionistService(HealthProfileService healthProfileService,
                                DailyMenuService dailyMenuService,
                                SpuRepository spuRepository,
-                               AiTextService aiTextService) {
+                               AiTextService aiTextService,
+                               PlatformTransactionManager transactionManager) {
         this.healthProfileService = healthProfileService;
         this.dailyMenuService = dailyMenuService;
         this.spuRepository = spuRepository;
         this.aiTextService = aiTextService;
+        this.readOnlyTx = new TransactionTemplate(transactionManager);
+        this.readOnlyTx.setReadOnly(true);
     }
 
-    @Transactional(readOnly = true)
     public NutritionistRecommendationDto recommend(NutritionistRequest request) {
+        RecommendContext ctx = readOnlyTx.execute(status -> loadRecommendContext(request));
+        if (ctx.immediateResult() != null) {
+            return ctx.immediateResult();
+        }
+        AiTextService.AiTextResult ai = aiTextService.generate(SYSTEM_PROMPT, ctx.prompt(), ctx.fallback());
+
+        return new NutritionistRecommendationDto(
+                ctx.profileConfigured(),
+                ctx.healthSummary(),
+                ctx.menuDate(),
+                true,
+                ctx.targetCalories(),
+                ctx.targetProtein(),
+                ctx.items(),
+                ctx.totalCalories(),
+                ctx.totalProtein(),
+                ai.text(),
+                ai.generated(),
+                DISCLAIMER
+        );
+    }
+
+    private RecommendContext loadRecommendContext(NutritionistRequest request) {
         HealthProfileDto profile = healthProfileService.getProfile();
         DailyMenuDto menu = dailyMenuService.publicMenu(request.shopId(), null);
         int targetCalories = profile.configured() && profile.mealCalorieTarget() != null
@@ -60,8 +87,8 @@ public class NutritionistService {
         String healthSummary = healthSummary(profile);
 
         if (!menu.published() || menu.items().isEmpty()) {
-            return result(profile, healthSummary, menu, targetCalories, targetProtein, List.of(),
-                    "今天这家店还没有发布菜单，先看看全部商品吧。", false);
+            return RecommendContext.immediate(result(profile, healthSummary, menu, targetCalories, targetProtein,
+                    List.of(), "今天这家店还没有发布菜单，先看看全部商品吧。", false));
         }
 
         Map<Long, Spu> spuById = spuRepository.findAllById(
@@ -77,8 +104,8 @@ public class NutritionistService {
             available.add(new Candidate(item, spu));
         }
         if (available.isEmpty()) {
-            return result(profile, healthSummary, menu, targetCalories, targetProtein, List.of(),
-                    "今日菜单的可售菜品已经卖完了，可以过一会儿再来看看。", false);
+            return RecommendContext.immediate(result(profile, healthSummary, menu, targetCalories, targetProtein,
+                    List.of(), "今日菜单的可售菜品已经卖完了，可以过一会儿再来看看。", false));
         }
 
         List<Candidate> allowed = available.stream()
@@ -88,8 +115,8 @@ public class NutritionistService {
             String reason = profile.configured() && !profile.allergens().isEmpty()
                     ? "今日菜单中没有完全避开你标注过敏原（" + String.join("、", profile.allergens()) + "）的菜品"
                     : "今日菜单中没有符合你饮食偏好的菜品";
-            return result(profile, healthSummary, menu, targetCalories, targetProtein, List.of(),
-                    reason + "，建议联系商家确认实际配料后再下单。", false);
+            return RecommendContext.immediate(result(profile, healthSummary, menu, targetCalories, targetProtein,
+                    List.of(), reason + "，建议联系商家确认实际配料后再下单。", false));
         }
 
         List<Candidate> ranked = new ArrayList<>(allowed);
@@ -116,22 +143,37 @@ public class NutritionistService {
 
         String fallback = fallback(profile, healthSummary, chosen, totalCalories, totalProtein);
         String prompt = prompt(profile, healthSummary, allowed, chosen, request.question());
-        AiTextService.AiTextResult ai = aiTextService.generate(SYSTEM_PROMPT, prompt, fallback);
-
-        return new NutritionistRecommendationDto(
+        return new RecommendContext(
+                null,
                 profile.configured(),
                 healthSummary,
                 menu.date(),
-                true,
                 targetCalories,
                 targetProtein,
                 items,
                 totalCalories,
                 totalProtein,
-                ai.text(),
-                ai.generated(),
-                DISCLAIMER
+                prompt,
+                fallback
         );
+    }
+
+    private record RecommendContext(
+            NutritionistRecommendationDto immediateResult,
+            boolean profileConfigured,
+            String healthSummary,
+            java.time.LocalDate menuDate,
+            int targetCalories,
+            int targetProtein,
+            List<NutritionSuggestionItemDto> items,
+            int totalCalories,
+            int totalProtein,
+            String prompt,
+            String fallback
+    ) {
+        private static RecommendContext immediate(NutritionistRecommendationDto result) {
+            return new RecommendContext(result, false, null, null, 0, 0, List.of(), 0, 0, null, null);
+        }
     }
 
     private NutritionistRecommendationDto result(HealthProfileDto profile, String healthSummary,

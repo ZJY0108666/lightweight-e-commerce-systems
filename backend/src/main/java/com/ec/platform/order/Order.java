@@ -12,10 +12,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "orders", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_orders_order_no", columnNames = "order_no"),
-        @UniqueConstraint(name = "uk_orders_user_request", columnNames = {"user_id", "client_request_id"})
-})
+@Table(name = "orders",
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_orders_order_no", columnNames = "order_no"),
+                @UniqueConstraint(name = "uk_orders_user_request", columnNames = {"user_id", "client_request_id"})
+        },
+        indexes = {
+                @Index(name = "idx_orders_shop_created", columnList = "shop_id, created_at"),
+                @Index(name = "idx_orders_user_created", columnList = "user_id, created_at"),
+                @Index(name = "idx_orders_status_cancel", columnList = "status, cancel_deadline"),
+                @Index(name = "idx_orders_status_auto_confirm", columnList = "status, auto_confirm_deadline"),
+                @Index(name = "idx_orders_pickup", columnList = "shop_id, pickup_date, fulfillment_type, status")
+        })
 @Getter
 @Setter
 @NoArgsConstructor

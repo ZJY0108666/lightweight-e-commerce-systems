@@ -3,6 +3,8 @@ package com.ec.platform.config;
 import com.ec.platform.common.ApiResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -34,12 +36,19 @@ public class SecurityConfig {
     private final ObjectMapper objectMapper;
     private final AccountStatusFilter accountStatusFilter;
     private final ShopStatusFilter shopStatusFilter;
+    private final List<String> allowedOrigins;
 
     public SecurityConfig(ObjectMapper objectMapper, AccountStatusFilter accountStatusFilter,
-                          ShopStatusFilter shopStatusFilter) {
+                          ShopStatusFilter shopStatusFilter,
+                          @Value("${ec.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173}")
+                          List<String> allowedOrigins) {
         this.objectMapper = objectMapper;
         this.accountStatusFilter = accountStatusFilter;
         this.shopStatusFilter = shopStatusFilter;
+        this.allowedOrigins = allowedOrigins.stream()
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList();
     }
 
     @Bean
@@ -60,7 +69,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://127.0.0.1:5173"));
+        configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
@@ -69,6 +78,20 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
         return source;
+    }
+
+    @Bean
+    public FilterRegistrationBean<AccountStatusFilter> accountStatusFilterRegistration(AccountStatusFilter filter) {
+        FilterRegistrationBean<AccountStatusFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<ShopStatusFilter> shopStatusFilterRegistration(ShopStatusFilter filter) {
+        FilterRegistrationBean<ShopStatusFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean

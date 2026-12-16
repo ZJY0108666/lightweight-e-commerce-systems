@@ -13,6 +13,7 @@ import com.ec.platform.common.SecurityUtils;
 import com.ec.platform.order.Order;
 import com.ec.platform.order.OrderItem;
 import com.ec.platform.subscription.SubscriptionPortionService;
+import jakarta.persistence.EntityManager;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,19 +39,22 @@ public class DailyMenuService {
     private final SkuRepository skuRepository;
     private final SubscriptionPortionService subscriptionPortionService;
     private final ShopRepository shopRepository;
+    private final EntityManager entityManager;
 
     public DailyMenuService(DailyMenuRepository dailyMenuRepository,
                             DailyMenuItemRepository dailyMenuItemRepository,
                             SpuRepository spuRepository,
                             SkuRepository skuRepository,
                             SubscriptionPortionService subscriptionPortionService,
-                            ShopRepository shopRepository) {
+                            ShopRepository shopRepository,
+                            EntityManager entityManager) {
         this.dailyMenuRepository = dailyMenuRepository;
         this.dailyMenuItemRepository = dailyMenuItemRepository;
         this.spuRepository = spuRepository;
         this.skuRepository = skuRepository;
         this.subscriptionPortionService = subscriptionPortionService;
         this.shopRepository = shopRepository;
+        this.entityManager = entityManager;
     }
 
     @Transactional(readOnly = true)
@@ -309,6 +313,28 @@ public class DailyMenuService {
             if (updated == 0) {
                 throw new BusinessException("今日菜单份数不足，请重新下单：" + orderItem.getSpuTitle());
             }
+            entityManager.refresh(menuItem);
+        }
+    }
+
+    public void releaseForOrder(Order order) {
+        if (order.getCreatedAt() == null || order.getShopId() == null) {
+            return;
+        }
+        DailyMenu menu = dailyMenuRepository
+                .findByShopIdAndMenuDate(order.getShopId(), order.getCreatedAt().toLocalDate())
+                .orElse(null);
+        if (menu == null || !menu.isPublished()) {
+            return;
+        }
+        for (OrderItem orderItem : order.getItems()) {
+            DailyMenuItem menuItem = dailyMenuItemRepository
+                    .findByMenuIdAndSpuId(menu.getId(), orderItem.getSpuId()).orElse(null);
+            if (menuItem == null) {
+                continue;
+            }
+            dailyMenuItemRepository.release(menu.getId(), orderItem.getSpuId(), orderItem.getQuantity());
+            entityManager.refresh(menuItem);
         }
     }
 

@@ -25,7 +25,8 @@ CREATE TABLE `addresses` (
   `phone` varchar(20) NOT NULL,
   `receiver` varchar(30) NOT NULL,
   `address_line` varchar(300) NOT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `idx_addresses_user` (`user_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `after_sales`;
@@ -67,7 +68,11 @@ CREATE TABLE `after_sales` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_after_sales_no` (`after_sale_no`),
   UNIQUE KEY `uk_after_sales_order` (`order_id`),
-  KEY `idx_after_sales_shop_created` (`shop_id`,`created_at`)
+  KEY `idx_after_sales_shop_created` (`shop_id`,`created_at`),
+  KEY `idx_after_sales_user_created` (`user_id`,`created_at`),
+  KEY `idx_after_sales_status_review` (`status`,`review_deadline`),
+  KEY `idx_after_sales_status_return` (`status`,`return_deadline`),
+  KEY `idx_after_sales_status_receipt` (`status`,`receipt_deadline`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `cart_items`;
@@ -178,6 +183,7 @@ CREATE TABLE `order_items` (
   `main_image` varchar(300) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `FKbioxgbv59vetrxe0ejfubep1w` (`order_id`),
+  KEY `idx_order_items_spu` (`spu_id`),
   CONSTRAINT `FKbioxgbv59vetrxe0ejfubep1w` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -215,6 +221,9 @@ CREATE TABLE `orders` (
   UNIQUE KEY `uk_orders_user_request` (`user_id`,`client_request_id`),
   UNIQUE KEY `uk_orders_pickup_code` (`shop_id`,`pickup_date`,`pickup_code`),
   KEY `idx_orders_shop_created` (`shop_id`,`created_at`),
+  KEY `idx_orders_user_created` (`user_id`,`created_at`),
+  KEY `idx_orders_status_cancel` (`status`,`cancel_deadline`),
+  KEY `idx_orders_status_auto_confirm` (`status`,`auto_confirm_deadline`),
   KEY `idx_orders_pickup` (`shop_id`,`pickup_date`,`fulfillment_type`,`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -617,7 +626,8 @@ CREATE TABLE `users` (
   `role` enum('ADMIN','CONSUMER','MERCHANT') NOT NULL,
   `status` enum('ACTIVE','DISABLED') NOT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_users_username` (`username`)
+  UNIQUE KEY `uk_users_username` (`username`),
+  KEY `idx_users_shop` (`shop_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

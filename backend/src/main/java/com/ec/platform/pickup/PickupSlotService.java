@@ -75,21 +75,22 @@ public class PickupSlotService {
                 .orElseThrow(() -> new BusinessException("自提时段不正确"));
     }
 
-    @Transactional(readOnly = true)
     public void ensureCapacity(Long shopId, String slot, List<String> weekdays, int quantity) {
-        SlotConfig config = requireSlot(shopId, slot);
+        ShopPickupSlot lockedSlot = lockSlot(shopId, slot);
+        String normalized = lockedSlot.getSlot();
+        int capacity = lockedSlot.getCapacity();
         List<MealSubscription> active = subscriptionRepository
                 .findByShopIdAndStatusOrderByCreatedAtDesc(shopId, SubscriptionStatus.ACTIVE);
         for (String weekday : weekdays) {
             int booked = active.stream()
-                    .filter(subscription -> slot.trim().equals(subscription.getPickupSlot()))
+                    .filter(subscription -> normalized.equals(subscription.getPickupSlot()))
                     .filter(subscription -> splitWeekdays(subscription.getWeekdays()).contains(weekday))
                     .mapToInt(MealSubscription::getQuantity)
                     .sum();
-            if (booked + quantity > config.capacity()) {
-                throw new BusinessException("「" + slot.trim() + "」周"
+            if (booked + quantity > capacity) {
+                throw new BusinessException("「" + normalized + "」周"
                         + WEEKDAY_LABELS.getOrDefault(weekday, weekday)
-                        + "容量不足，剩余 " + Math.max(0, config.capacity() - booked) + " 份");
+                        + "容量不足，剩余 " + Math.max(0, capacity - booked) + " 份");
             }
         }
     }
@@ -105,7 +106,7 @@ public class PickupSlotService {
                     .sum();
             int orderBooked = orderRepository.sumPickupPortions(
                     shopId, FulfillmentType.PICKUP, date, config.slot(),
-                    List.of(OrderStatus.PENDING_SHIPMENT));
+                    List.of(OrderStatus.PENDING_PAYMENT, OrderStatus.PENDING_SHIPMENT));
             int booked = subscriptionBooked + orderBooked;
             result.add(new PickupSlotDto(
                     config.slot(),
@@ -117,10 +118,10 @@ public class PickupSlotService {
         return result;
     }
 
-    @Transactional(readOnly = true)
     public void ensureOrderCapacity(Long shopId, LocalDate date, String slot, int quantity) {
-        SlotConfig config = requireSlot(shopId, slot);
-        String normalized = slot.trim();
+        ShopPickupSlot lockedSlot = lockSlot(shopId, slot);
+        String normalized = lockedSlot.getSlot();
+        int capacity = lockedSlot.getCapacity();
         int subscriptionBooked = subscriptionPortionService.activeForDate(shopId, date).stream()
                 .filter(subscription -> normalized.equals(subscription.getPickupSlot()))
                 .mapToInt(MealSubscription::getQuantity)
@@ -129,10 +130,32 @@ public class PickupSlotService {
                 shopId, FulfillmentType.PICKUP, date, normalized,
                 List.of(OrderStatus.PENDING_PAYMENT, OrderStatus.PENDING_SHIPMENT));
         int booked = subscriptionBooked + orderBooked;
-        if (booked + quantity > config.capacity()) {
+        if (booked + quantity > capacity) {
             throw new BusinessException("「" + normalized + "」当天容量不足，剩余 "
-                    + Math.max(0, config.capacity() - booked) + " 份");
+                    + Math.max(0, capacity - booked) + " 份");
         }
+    }
+
+    private ShopPickupSlot lockSlot(Long shopId, String slot) {
+        SlotConfig config = requireSlot(shopId, slot);
+        String normalized = config.slot();
+        return slotRepository.findForUpdateByShopIdAndSlot(shopId, normalized)
+                .orElseGet(() -> {
+                    if (slotRepository.findByShopIdOrderBySortOrderAscIdAsc(shopId).isEmpty()) {
+                        int sortOrder = 0;
+                        for (String defaultSlot : DEFAULT_SLOTS) {
+                            ShopPickupSlot row = new ShopPickupSlot();
+                            row.setShopId(shopId);
+                            row.setSlot(defaultSlot);
+                            row.setCapacity(DEFAULT_CAPACITY);
+                            row.setSortOrder(sortOrder++);
+                            slotRepository.save(row);
+                        }
+                        slotRepository.flush();
+                    }
+                    return slotRepository.findForUpdateByShopIdAndSlot(shopId, normalized)
+                            .orElseThrow(() -> new BusinessException("自提时段不正确"));
+                });
     }
 
     public List<SlotConfig> saveSlots(Long shopId, UpdatePickupSlotsRequest request) {

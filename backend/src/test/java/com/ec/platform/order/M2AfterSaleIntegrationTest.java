@@ -8,10 +8,12 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
@@ -27,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class M2AfterSaleIntegrationTest {
 
     private static final long PRODUCT_ID = 1L;
@@ -195,6 +198,7 @@ class M2AfterSaleIntegrationTest {
     }
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void autoApproveExpiredOnlyRefund() throws Exception {
         MockHttpSession consumer = login("consumer", "Consumer@123");
         long addressId = addressId(consumer);
@@ -212,6 +216,7 @@ class M2AfterSaleIntegrationTest {
     }
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void expiredReturnClosesAndRestoresOrderStatus() throws Exception {
         MockHttpSession consumer = login("consumer", "Consumer@123");
         MockHttpSession merchant = login("merchant", "Merchant@123");
@@ -232,6 +237,7 @@ class M2AfterSaleIntegrationTest {
     }
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void autoConfirmExpiredReceiptMovesToRefunding() throws Exception {
         MockHttpSession consumer = login("consumer", "Consumer@123");
         MockHttpSession merchant = login("merchant", "Merchant@123");
@@ -259,6 +265,7 @@ class M2AfterSaleIntegrationTest {
     }
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void exchangeReshipReminderSetsFlag() throws Exception {
         MockHttpSession consumer = login("consumer", "Consumer@123");
         MockHttpSession merchant = login("merchant", "Merchant@123");

@@ -26,18 +26,24 @@ import com.ec.platform.state.OrderStateMachine;
 import com.ec.platform.stock.StockChangeSource;
 import com.ec.platform.stock.StockLogService;
 import com.ec.platform.state.OrderStatus;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,6 +54,7 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
+@Slf4j
 @Transactional
 public class OrderService {
 
@@ -67,6 +74,7 @@ public class OrderService {
     private final ShopRepository shopRepository;
     private final PickupSlotService pickupSlotService;
     private final PickupCodeGenerator pickupCodeGenerator;
+    private final TransactionTemplate requiresNewTx;
 
     public OrderService(OrderRepository orderRepository,
                         PaymentRepository paymentRepository,
@@ -80,7 +88,8 @@ public class OrderService {
                         DailyMenuService dailyMenuService,
                         ShopRepository shopRepository,
                         PickupSlotService pickupSlotService,
-                        PickupCodeGenerator pickupCodeGenerator) {
+                        PickupCodeGenerator pickupCodeGenerator,
+                        PlatformTransactionManager transactionManager) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.addressRepository = addressRepository;
@@ -94,6 +103,8 @@ public class OrderService {
         this.shopRepository = shopRepository;
         this.pickupSlotService = pickupSlotService;
         this.pickupCodeGenerator = pickupCodeGenerator;
+        this.requiresNewTx = new TransactionTemplate(transactionManager);
+        this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     public OrderDto create(CreateOrderRequest request) {
@@ -277,17 +288,21 @@ public class OrderService {
             return toDto(order);
         }
 
-        for (OrderItem item : order.getItems()) {
-            int updated = skuRepository.decrementStock(item.getSkuId(), item.getQuantity());
-            if (updated == 0) {
+        List<OrderItem> sortedItems = order.getItems().stream()
+                .sorted(Comparator.comparing(OrderItem::getSkuId))
+                .toList();
+        for (OrderItem item : sortedItems) {
+            Sku sku = skuRepository.findForUpdateByIdAndActiveTrue(item.getSkuId())
+                    .orElseThrow(() -> new BusinessException("商品规格不存在或已下架"));
+            int before = sku.getStock();
+            if (before < item.getQuantity()) {
                 throw new BusinessException("商品库存不足，请重新下单");
             }
-            Sku updatedSku = skuRepository.findById(item.getSkuId()).orElse(null);
-            if (updatedSku != null) {
-                stockLogService.record(updatedSku, updatedSku.getStock() + item.getQuantity(),
-                        updatedSku.getStock(), StockChangeSource.ORDER_PAY,
-                        "订单支付扣减：" + order.getOrderNo(), SecurityUtils.currentNicknameOrSystem());
-            }
+            int after = before - item.getQuantity();
+            sku.setStock(after);
+            skuRepository.save(sku);
+            stockLogService.record(sku, before, after, StockChangeSource.ORDER_PAY,
+                    "订单支付扣减：" + order.getOrderNo(), SecurityUtils.currentNicknameOrSystem());
         }
 
         dailyMenuService.reserveForOrder(order);
@@ -422,26 +437,36 @@ public class OrderService {
     /**
      * 扫描并取消超时未支付订单。由 OrderTimeoutJob 调用。
      */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public int cancelExpiredOrders(LocalDateTime now) {
         List<Order> candidates = orderRepository
                 .findTop100ByStatusAndCancelDeadlineBefore(OrderStatus.PENDING_PAYMENT, now);
         int cancelled = 0;
         for (Order candidate : candidates) {
-            Optional<Order> locked = orderRepository.findForUpdateByOrderNo(candidate.getOrderNo());
-            if (locked.isEmpty()) {
-                continue;
+            try {
+                Boolean done = requiresNewTx.execute(status -> {
+                    Optional<Order> locked = orderRepository.findForUpdateByOrderNo(candidate.getOrderNo());
+                    if (locked.isEmpty()) {
+                        return Boolean.FALSE;
+                    }
+                    Order order = locked.get();
+                    if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
+                        return Boolean.FALSE;
+                    }
+                    OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.CANCELLED);
+                    order.setStatus(OrderStatus.CANCELLED);
+                    orderRepository.save(order);
+                    messageService.sendToUser(order.getUserId(), MessageType.ORDER, "订单已超时取消",
+                            "订单 " + order.getOrderNo() + " 超过支付时限，已自动取消，库存未扣减。",
+                            "/shop/orders/" + order.getOrderNo());
+                    return Boolean.TRUE;
+                });
+                if (Boolean.TRUE.equals(done)) {
+                    cancelled++;
+                }
+            } catch (Exception ex) {
+                log.error("超时取消订单失败：{}", candidate.getOrderNo(), ex);
             }
-            Order order = locked.get();
-            if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
-                continue;
-            }
-            OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.CANCELLED);
-            order.setStatus(OrderStatus.CANCELLED);
-            orderRepository.save(order);
-            messageService.sendToUser(order.getUserId(), MessageType.ORDER, "订单已超时取消",
-                    "订单 " + order.getOrderNo() + " 超过支付时限，已自动取消，库存未扣减。",
-                    "/shop/orders/" + order.getOrderNo());
-            cancelled++;
         }
         return cancelled;
     }
@@ -449,29 +474,39 @@ public class OrderService {
     /**
      * 扫描并发货后超时未确认收货的订单，自动完成。由 OrderTimeoutJob 调用。
      */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public int autoConfirmExpiredOrders(LocalDateTime now) {
         List<Order> candidates = orderRepository
                 .findTop100ByStatusAndAutoConfirmDeadlineBefore(OrderStatus.PENDING_RECEIPT, now);
         int completed = 0;
         for (Order candidate : candidates) {
-            Optional<Order> locked = orderRepository.findForUpdateByOrderNo(candidate.getOrderNo());
-            if (locked.isEmpty()) {
-                continue;
+            try {
+                Boolean done = requiresNewTx.execute(status -> {
+                    Optional<Order> locked = orderRepository.findForUpdateByOrderNo(candidate.getOrderNo());
+                    if (locked.isEmpty()) {
+                        return Boolean.FALSE;
+                    }
+                    Order order = locked.get();
+                    if (order.getStatus() != OrderStatus.PENDING_RECEIPT) {
+                        return Boolean.FALSE;
+                    }
+                    OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.COMPLETED);
+                    order.setStatus(OrderStatus.COMPLETED);
+                    order.setCompletedAt(now);
+                    orderRepository.save(order);
+                    messageService.sendToUser(order.getUserId(), MessageType.ORDER, "订单已自动确认收货",
+                            "订单 " + order.getOrderNo() + " 超过确认时限，已自动确认收货，可申请售后或评价。",
+                            "/shop/orders/" + order.getOrderNo());
+                    messageService.sendToShop(order.getShopId(), MessageType.ORDER, "订单已完成",
+                            "订单 " + order.getOrderNo() + " 已自动确认收货。", "/merchant/orders");
+                    return Boolean.TRUE;
+                });
+                if (Boolean.TRUE.equals(done)) {
+                    completed++;
+                }
+            } catch (Exception ex) {
+                log.error("超时自动确认收货失败：{}", candidate.getOrderNo(), ex);
             }
-            Order order = locked.get();
-            if (order.getStatus() != OrderStatus.PENDING_RECEIPT) {
-                continue;
-            }
-            OrderStateMachine.assertTransition(order.getStatus(), OrderStatus.COMPLETED);
-            order.setStatus(OrderStatus.COMPLETED);
-            order.setCompletedAt(now);
-            orderRepository.save(order);
-            messageService.sendToUser(order.getUserId(), MessageType.ORDER, "订单已自动确认收货",
-                    "订单 " + order.getOrderNo() + " 超过确认时限，已自动确认收货，可申请售后或评价。",
-                    "/shop/orders/" + order.getOrderNo());
-            messageService.sendToShop(order.getShopId(), MessageType.ORDER, "订单已完成",
-                    "订单 " + order.getOrderNo() + " 已自动确认收货。", "/merchant/orders");
-            completed++;
         }
         return completed;
     }

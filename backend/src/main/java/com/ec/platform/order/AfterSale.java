@@ -10,10 +10,18 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "after_sales", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_after_sales_no", columnNames = "after_sale_no"),
-        @UniqueConstraint(name = "uk_after_sales_order", columnNames = "order_id")
-})
+@Table(name = "after_sales",
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_after_sales_no", columnNames = "after_sale_no"),
+                @UniqueConstraint(name = "uk_after_sales_order", columnNames = "order_id")
+        },
+        indexes = {
+                @Index(name = "idx_after_sales_shop_created", columnList = "shop_id, created_at"),
+                @Index(name = "idx_after_sales_user_created", columnList = "user_id, created_at"),
+                @Index(name = "idx_after_sales_status_review", columnList = "status, review_deadline"),
+                @Index(name = "idx_after_sales_status_return", columnList = "status, return_deadline"),
+                @Index(name = "idx_after_sales_status_receipt", columnList = "status, receipt_deadline")
+        })
 @Getter
 @Setter
 @NoArgsConstructor

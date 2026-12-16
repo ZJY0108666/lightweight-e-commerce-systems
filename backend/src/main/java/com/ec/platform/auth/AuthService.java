@@ -85,7 +85,7 @@ public class AuthService {
         Authentication authentication;
         try {
             authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.username(), request.password()));
+                    new UsernamePasswordAuthenticationToken(username, request.password()));
         } catch (BadCredentialsException ex) {
             boolean locked = loginAttemptService.recordFailure(username);
             loginAuditService.record(username, null, false, ip, userAgent,
@@ -101,6 +101,8 @@ public class AuthService {
         }
 
         loginAttemptService.reset(username);
+        httpRequest.getSession(true);
+        httpRequest.changeSessionId();
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
