@@ -16,6 +16,7 @@ public record ProductSummaryDto(
         String dietTags,
         String goalTags,
         Long shopId,
-        String shopName
+        String shopName,
+        String allergens
 ) {
 }

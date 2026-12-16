@@ -5,6 +5,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
 import SafeImage from '../../components/SafeImage.vue'
 import { cancelOrder, confirmOrder, fetchOrders } from '../../api/order'
+import { useCartStore } from '../../stores/cart'
 import type { Order, OrderStatus } from '../../types'
 import {
   formatDateTime,
@@ -12,8 +13,11 @@ import {
   orderStatusOptions,
   orderStatusTagType,
 } from '../../utils/format'
+import { reorderOrderItems } from '../../utils/reorder'
 
 const router = useRouter()
+const cart = useCartStore()
+const reorderingOrderNo = ref<string | null>(null)
 
 const status = ref<OrderStatus | ''>('')
 const keyword = ref('')
@@ -124,6 +128,19 @@ async function confirm(order: Order) {
     }
   }
 }
+
+function canReorder(order: Order): boolean {
+  return ['COMPLETED', 'CANCELLED', 'PENDING_RECEIPT', 'REFUNDED'].includes(order.status)
+}
+
+async function reorder(order: Order) {
+  reorderingOrderNo.value = order.orderNo
+  try {
+    await reorderOrderItems(order, cart)
+  } finally {
+    reorderingOrderNo.value = null
+  }
+}
 </script>
 
 <template>
@@ -225,19 +242,27 @@ async function confirm(order: Order) {
             <SafeImage :src="item.mainImage" :alt="item.spuTitle" />
             <div class="item-text">
               <strong>{{ item.spuTitle }}</strong>
-              <span>{{ item.skuName }} · {{ formatPrice(item.priceCents) }} × {{ item.quantity }}</span>
+              <span class="tabular-nums">{{ item.skuName }} · {{ formatPrice(item.priceCents) }} × {{ item.quantity }}</span>
             </div>
-            <span class="item-price">{{ formatPrice(item.subtotalCents) }}</span>
+            <span class="item-price tabular-nums">{{ formatPrice(item.subtotalCents) }}</span>
           </div>
         </div>
 
         <footer class="order-foot">
-          <div class="order-summary">
+          <div class="order-summary tabular-nums">
             <span>{{ order.items.reduce((sum, item) => sum + item.quantity, 0) }} 件商品</span>
             <span>合计 <strong>{{ formatPrice(order.totalCents) }}</strong></span>
           </div>
           <div class="order-actions">
             <el-button text @click="goDetail(order)">查看详情</el-button>
+            <el-button
+              v-if="canReorder(order)"
+              plain
+              :loading="reorderingOrderNo === order.orderNo"
+              @click="reorder(order)"
+            >
+              再来一单
+            </el-button>
             <el-button
               v-if="canReviewOrder(order)"
               type="primary"
@@ -284,10 +309,11 @@ async function confirm(order: Order) {
 
 .order-skeleton-card,
 .empty-panel {
-  padding: 20px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  padding: 22px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .page-heading {
@@ -307,8 +333,9 @@ async function confirm(order: Order) {
 
 .page-heading h1 {
   margin: 0;
-  font-size: clamp(30px, 4vw, 44px);
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 4vw, 42px);
+  letter-spacing: -0.02em;
 }
 
 .heading-sub {
@@ -360,9 +387,10 @@ async function confirm(order: Order) {
 
 .order-card {
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .order-head {

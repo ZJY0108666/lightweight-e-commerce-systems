@@ -15,11 +15,13 @@ import { fetchFavorites, removeFavorite } from '../../api/favorite'
 import { fetchHealthProfile } from '../../api/health'
 import { fetchProfile, updateProfile } from '../../api/profile'
 import { useAuthStore } from '../../stores/auth'
+import { useHealthStore } from '../../stores/health'
 import type { Address, HealthProfile, ProductSummary, Profile } from '../../types'
 
 type TabKey = 'profile' | 'health' | 'addresses' | 'favorites' | 'messages' | 'reviews' | 'subscriptions'
 
 const auth = useAuthStore()
+const healthStore = useHealthStore()
 const router = useRouter()
 const route = useRoute()
 
@@ -78,11 +80,17 @@ async function load() {
     addresses.value = addressList
     favorites.value = favoriteList
     health.value = healthData
+    healthStore.sync(healthData)
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '个人中心加载失败')
   } finally {
     loading.value = false
   }
+}
+
+function onHealthUpdated(updated: HealthProfile) {
+  health.value = updated
+  healthStore.sync(updated)
 }
 
 async function saveProfile() {
@@ -215,7 +223,7 @@ function switchTab(tab: TabKey) {
     <ProfileHealthTab
       v-else-if="activeTab === 'health'"
       :health="health"
-      @updated="health = $event"
+      @updated="onHealthUpdated"
     />
 
     <ProfileAddressesTab
@@ -279,8 +287,9 @@ function switchTab(tab: TabKey) {
 
 .page-heading h1 {
   margin: 0;
-  font-size: clamp(30px, 4vw, 44px);
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 4vw, 42px);
+  letter-spacing: -0.02em;
 }
 
 .eyebrow {
@@ -329,9 +338,10 @@ function switchTab(tab: TabKey) {
 
 .panel {
   padding: 26px;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .profile-head {

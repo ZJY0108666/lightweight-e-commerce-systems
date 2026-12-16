@@ -3,6 +3,7 @@ import { onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Refresh, Search, Van } from '@element-plus/icons-vue'
+import QuickPickupBar from '../../components/QuickPickupBar.vue'
 import { fetchMerchantOrders, shipOrder } from '../../api/merchant'
 import type { Order, OrderStatus } from '../../types'
 import {
@@ -116,6 +117,8 @@ async function submitShip() {
         刷新
       </el-button>
     </header>
+
+    <QuickPickupBar @checked-in="load" />
 
     <div class="filter-toolbar">
       <el-input

@@ -11,15 +11,18 @@ import { addFavorite, fetchFavorites, removeFavorite } from '../../api/favorite'
 import { fetchProductReviews, reportReview } from '../../api/review'
 import { useAuthStore } from '../../stores/auth'
 import { useCartStore } from '../../stores/cart'
+import { useHealthStore } from '../../stores/health'
 import type { ProductDetail, ProductReviews, Review, SkuInfo } from '../../types'
 import { formatDateTime, formatPrice } from '../../utils/format'
 import { dietLabels, goalLabels, splitTags } from '../../utils/food'
+import { matchDishHealth } from '../../utils/healthMatch'
 import { shopProductsPath } from '../../utils/shopRoute'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const cart = useCartStore()
+const health = useHealthStore()
 const shopId = computed(() => String(route.params.shopId ?? ''))
 const productsPath = computed(() => shopProductsPath(shopId.value))
 
@@ -43,6 +46,12 @@ const currentSku = computed<SkuInfo | undefined>(() =>
 
 const canBuy = computed(
   () => !!currentSku.value && currentSku.value.stock >= quantity.value && quantity.value > 0,
+)
+
+const healthMatch = computed(() =>
+  product.value
+    ? matchDishHealth(product.value, health.profile)
+    : { matchedGoal: false, matchedAllergens: [] },
 )
 
 onMounted(load)
@@ -132,11 +141,26 @@ function requireLogin(): boolean {
 
 async function add(goCheckout: boolean) {
   if (addLoading.value || !requireLogin() || !currentSku.value) return
+  if (healthMatch.value.matchedAllergens.length > 0) {
+    try {
+      await ElMessageBox.confirm(
+        `「${product.value?.title}」含有你标注的过敏原（${healthMatch.value.matchedAllergens.join('、')}），确定仍要继续吗？`,
+        '过敏原提醒',
+        {
+          type: 'warning',
+          confirmButtonText: '继续下单',
+          cancelButtonText: '再看看',
+        },
+      )
+    } catch {
+      return
+    }
+  }
   addLoading.value = true
   try {
     const item = await addCart(currentSku.value.id, quantity.value)
-    await cart.refresh()
     if (goCheckout) {
+      await cart.refresh()
       await router.push({
         name: 'shop-checkout',
         query: {
@@ -146,6 +170,7 @@ async function add(goCheckout: boolean) {
         },
       })
     } else {
+      await cart.notifyAdded()
       ElMessage.success('已加入购物车')
     }
   } catch (e) {
@@ -213,14 +238,25 @@ function changeQuantity(value: number | undefined) {
           <h1>{{ product.title }}</h1>
           <p class="subtitle">{{ product.subtitle }}</p>
 
+          <div v-if="healthMatch.matchedGoal || healthMatch.matchedAllergens.length > 0" class="health-notices">
+            <span v-if="healthMatch.matchedGoal" class="detail-goal-badge">契合你的健康目标</span>
+            <el-alert
+              v-if="healthMatch.matchedAllergens.length > 0"
+              type="warning"
+              :closable="false"
+              show-icon
+              :title="`含过敏原：${healthMatch.matchedAllergens.join('、')}，请确认后再购买`"
+            />
+          </div>
+
           <div v-if="product.reviewCount > 0" class="rating-line">
             <el-rate :model-value="product.averageRating" disabled allow-half />
             <span>{{ product.averageRating.toFixed(1) }} 分 · {{ product.reviewCount }} 条已发布评价</span>
           </div>
 
           <div class="price-row">
-            <span class="price">{{ formatPrice(currentSku?.priceCents ?? product.priceCents) }}</span>
-            <span class="stock" :class="{ low: (currentSku?.stock ?? 0) <= 5 }">
+            <span class="price tabular-nums">{{ formatPrice(currentSku?.priceCents ?? product.priceCents) }}</span>
+            <span class="stock tabular-nums" :class="{ low: (currentSku?.stock ?? 0) <= 5 }">
               {{ (currentSku?.stock ?? 0) > 0 ? `库存 ${currentSku?.stock} 件` : '当前规格已售罄' }}
             </span>
           </div>
@@ -442,9 +478,10 @@ function changeQuantity(value: number | undefined) {
   position: relative;
   overflow: hidden;
   aspect-ratio: 4 / 3;
-  background: #e8e1d3;
-  border: 1px solid var(--line);
+  background: #eae4d7;
+  border: 1px solid rgba(21, 77, 64, 0.08);
   border-radius: 22px;
+  box-shadow: var(--shadow-sm);
 }
 
 .image-panel img {
@@ -477,9 +514,27 @@ function changeQuantity(value: number | undefined) {
 
 h1 {
   margin: 0;
-  font-size: clamp(30px, 4vw, 44px);
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 4vw, 42px);
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+}
+
+.health-notices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.detail-goal-badge {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-deep);
+  background: #e1f2ea;
+  border-radius: var(--radius-pill);
 }
 
 .subtitle {

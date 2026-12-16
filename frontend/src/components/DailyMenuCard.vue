@@ -2,23 +2,48 @@
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ShoppingCart } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { addCart } from '../api/cart'
 import SafeImage from './SafeImage.vue'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
+import { useHealthStore } from '../stores/health'
 import type { DailyMenuItem } from '../types'
 import { splitPrice } from '../utils/format'
 import { dietLabels, goalLabels } from '../utils/food'
+import { matchDishHealth } from '../utils/healthMatch'
 import { shopProductPath } from '../utils/shopRoute'
 
 const props = defineProps<{ item: DailyMenuItem; cutoffPassed: boolean; shopId: number | string }>()
 const auth = useAuthStore()
 const cart = useCartStore()
+const health = useHealthStore()
 const router = useRouter()
 const route = useRoute()
 const adding = ref(false)
 const priceParts = computed(() => splitPrice(props.item.priceCents))
+
+const healthMatch = computed(() =>
+  matchDishHealth(
+    {
+      title: props.item.title,
+      subtitle: props.item.subtitle,
+      calories: props.item.calories,
+      proteinGrams: props.item.proteinGrams,
+      goalTags: props.item.goalTags,
+      allergens: props.item.allergens,
+    },
+    health.profile,
+  ),
+)
+
+const remainingRatio = computed(() => {
+  if (!props.item.quota || props.item.quota <= 0) return 0
+  return Math.max(0, Math.min(1, props.item.remaining / props.item.quota))
+})
+
+const remainingPercent = computed(() => Math.round(remainingRatio.value * 100))
+const lowRemaining = computed(() => !props.item.soldOut && remainingRatio.value <= 0.2)
 
 const disabled = computed(() =>
   props.item.soldOut || props.cutoffPassed || !props.item.defaultSkuId
@@ -35,10 +60,25 @@ async function addToCart() {
     ElMessage.warning('只有消费者可以点餐')
     return
   }
+  if (healthMatch.value.matchedAllergens.length > 0) {
+    try {
+      await ElMessageBox.confirm(
+        `「${props.item.title}」含你标注的过敏原（${healthMatch.value.matchedAllergens.join('、')}），确定仍要加入购物车吗？`,
+        '过敏原提醒',
+        {
+          type: 'warning',
+          confirmButtonText: '确认加购',
+          cancelButtonText: '再看看',
+        },
+      )
+    } catch {
+      return
+    }
+  }
   adding.value = true
   try {
     await addCart(props.item.defaultSkuId as number, 1)
-    await cart.refresh()
+    await cart.notifyAdded()
     ElMessage.success('已加入购物车')
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '加入购物车失败')
@@ -56,6 +96,14 @@ async function addToCart() {
       <span v-else class="remaining-badge tabular-nums">还剩 {{ item.remaining }} 份</span>
     </RouterLink>
     <div class="menu-body">
+      <div v-if="healthMatch.matchedAllergens.length > 0 || healthMatch.matchedGoal" class="health-row">
+        <span v-if="healthMatch.matchedAllergens.length > 0" class="health-badge allergen">
+          含过敏原：{{ healthMatch.matchedAllergens.join('、') }}
+        </span>
+        <span v-if="healthMatch.matchedGoal" class="health-badge goal">
+          契合你的目标
+        </span>
+      </div>
       <div class="menu-title">
         <h3>{{ item.title }}</h3>
         <span class="price tabular-nums">
@@ -73,6 +121,19 @@ async function addToCart() {
         </span>
         <span v-for="label in goalLabels(item.goalTags)" :key="label" class="tag goal">{{ label }}</span>
         <span v-for="label in dietLabels(item.dietTags).slice(0, 2)" :key="label" class="tag diet">{{ label }}</span>
+      </div>
+      <div class="quota-progress">
+        <div class="quota-head tabular-nums">
+          <span>{{ item.soldOut ? '今日已售罄' : `余量 ${item.remaining} / ${item.quota} 份` }}</span>
+          <span v-if="lowRemaining" class="quota-low">仅剩少量</span>
+        </div>
+        <div class="quota-track">
+          <div
+            class="quota-fill"
+            :class="{ low: lowRemaining, empty: item.soldOut }"
+            :style="{ width: `${item.soldOut ? 0 : Math.max(remainingPercent, 4)}%` }"
+          ></div>
+        </div>
       </div>
       <div class="menu-actions">
         <span v-if="cutoffPassed" class="menu-note">今日已截单</span>
@@ -247,6 +308,72 @@ async function addToCart() {
 .tag.reserved {
   color: #b45b25;
   background: #fdf1e7;
+}
+
+.health-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.health-badge {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  border-radius: var(--radius-pill);
+}
+
+.health-badge.goal {
+  color: var(--brand-deep);
+  background: #e1f2ea;
+}
+
+.health-badge.allergen {
+  color: #b44935;
+  background: #fdeceb;
+}
+
+.quota-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.quota-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.quota-low {
+  font-weight: 600;
+  color: #c97a43;
+}
+
+.quota-track {
+  overflow: hidden;
+  height: 5px;
+  background: #ece8de;
+  border-radius: var(--radius-pill);
+}
+
+.quota-fill {
+  height: 100%;
+  background: var(--brand);
+  border-radius: var(--radius-pill);
+  transition: width 0.35s var(--ease-out);
+}
+
+.quota-fill.low {
+  background: #c97a43;
+}
+
+.quota-fill.empty {
+  background: #b8b3a6;
 }
 
 .menu-actions {

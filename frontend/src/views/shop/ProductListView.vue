@@ -40,6 +40,8 @@ function queryNumber(key: string): number | undefined {
 
 const priceMin = computed(() => queryNumber('minPrice'))
 const priceMax = computed(() => queryNumber('maxPrice'))
+const maxCalories = computed(() => queryNumber('maxCalories'))
+const minProtein = computed(() => queryNumber('minProtein'))
 const inStock = computed(() => route.query.inStock === '1')
 const goal = computed(() => (typeof route.query.goal === 'string' ? route.query.goal : ''))
 const dietTag = computed(() => (typeof route.query.dietTag === 'string' ? route.query.dietTag : ''))
@@ -53,11 +55,68 @@ const hasActiveFilters = computed(() =>
     categoryId.value !== undefined ||
     priceMin.value !== undefined ||
     priceMax.value !== undefined ||
+    maxCalories.value !== undefined ||
+    minProtein.value !== undefined ||
     inStock.value ||
     goal.value ||
     dietTag.value,
   ),
 )
+
+type QuickPresetKey = 'all' | 'lowCal' | 'highProtein' | 'fatLoss' | 'inStock'
+
+const activeQuickPreset = computed<QuickPresetKey>(() => {
+  if (maxCalories.value === 500 && !minProtein.value && !goal.value && !inStock.value) return 'lowCal'
+  if (minProtein.value === 25 && !maxCalories.value && !goal.value && !inStock.value) return 'highProtein'
+  if (goal.value === 'FAT_LOSS' && !maxCalories.value && !minProtein.value && !inStock.value) return 'fatLoss'
+  if (inStock.value && !maxCalories.value && !minProtein.value && !goal.value) return 'inStock'
+  if (!maxCalories.value && !minProtein.value && !goal.value && !inStock.value) return 'all'
+  return 'all'
+})
+
+function selectQuickPreset(key: QuickPresetKey) {
+  if (key === 'all') {
+    updateQuery({
+      maxCalories: undefined,
+      minProtein: undefined,
+      goal: undefined,
+      inStock: undefined,
+      page: undefined,
+    })
+  } else if (key === 'lowCal') {
+    updateQuery({
+      maxCalories: maxCalories.value === 500 ? undefined : '500',
+      minProtein: undefined,
+      goal: undefined,
+      inStock: undefined,
+      page: undefined,
+    })
+  } else if (key === 'highProtein') {
+    updateQuery({
+      maxCalories: undefined,
+      minProtein: minProtein.value === 25 ? undefined : '25',
+      goal: undefined,
+      inStock: undefined,
+      page: undefined,
+    })
+  } else if (key === 'fatLoss') {
+    updateQuery({
+      maxCalories: undefined,
+      minProtein: undefined,
+      goal: goal.value === 'FAT_LOSS' ? undefined : 'FAT_LOSS',
+      inStock: undefined,
+      page: undefined,
+    })
+  } else if (key === 'inStock') {
+    updateQuery({
+      maxCalories: undefined,
+      minProtein: undefined,
+      goal: undefined,
+      inStock: inStock.value ? undefined : '1',
+      page: undefined,
+    })
+  }
+}
 
 onMounted(async () => {
   try {
@@ -76,6 +135,8 @@ watch(
     route.query.sort,
     route.query.minPrice,
     route.query.maxPrice,
+    route.query.maxCalories,
+    route.query.minProtein,
     route.query.inStock,
     route.query.goal,
     route.query.dietTag,
@@ -99,6 +160,8 @@ async function load() {
       sort: sort.value,
       minPriceCents: priceMin.value === undefined ? undefined : Math.round(priceMin.value * 100),
       maxPriceCents: priceMax.value === undefined ? undefined : Math.round(priceMax.value * 100),
+      maxCalories: maxCalories.value,
+      minProteinGrams: minProtein.value,
       inStock: inStock.value || undefined,
       goal: goal.value || undefined,
       dietTag: dietTag.value || undefined,
@@ -194,6 +257,8 @@ function clearFilters() {
     categoryId: undefined,
     minPrice: undefined,
     maxPrice: undefined,
+    maxCalories: undefined,
+    minProtein: undefined,
     inStock: undefined,
     goal: undefined,
     dietTag: undefined,
@@ -249,6 +314,49 @@ function clearFilters() {
         {{ keyword }}
         <button type="button" @click="clearKeyword">×</button>
       </div>
+    </div>
+
+    <div class="quick-pills" aria-label="轻食快捷筛选">
+      <button
+        type="button"
+        class="quick-pill"
+        :class="{ active: activeQuickPreset === 'all' && !maxCalories && !minProtein && !goal && !inStock }"
+        @click="selectQuickPreset('all')"
+      >
+        全部
+      </button>
+      <button
+        type="button"
+        class="quick-pill"
+        :class="{ active: maxCalories === 500 }"
+        @click="selectQuickPreset('lowCal')"
+      >
+        低卡 &lt; 500 kcal
+      </button>
+      <button
+        type="button"
+        class="quick-pill"
+        :class="{ active: minProtein === 25 }"
+        @click="selectQuickPreset('highProtein')"
+      >
+        高蛋白 ≥ 25g
+      </button>
+      <button
+        type="button"
+        class="quick-pill"
+        :class="{ active: goal === 'FAT_LOSS' }"
+        @click="selectQuickPreset('fatLoss')"
+      >
+        减脂优选
+      </button>
+      <button
+        type="button"
+        class="quick-pill"
+        :class="{ active: inStock }"
+        @click="selectQuickPreset('inStock')"
+      >
+        仅看有货
+      </button>
     </div>
 
     <div class="mobile-filter-bar">
@@ -410,8 +518,40 @@ function clearFilters() {
 
 .page-heading h1 {
   margin: 0;
-  font-size: clamp(30px, 4vw, 44px);
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 4vw, 42px);
+  letter-spacing: -0.02em;
+}
+
+.quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quick-pill {
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--brand-deep);
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.14);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+}
+
+.quick-pill:hover {
+  border-color: var(--brand);
+  background: var(--surface-tint);
+}
+
+.quick-pill.active {
+  color: #fffaf0;
+  background: var(--brand);
+  border-color: var(--brand);
 }
 
 .heading-sub {

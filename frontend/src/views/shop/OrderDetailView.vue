@@ -9,11 +9,15 @@ import ReviewImages from '../../components/ReviewImages.vue'
 import { fetchAfterSaleByOrder } from '../../api/afterSale'
 import { cancelOrder, confirmOrder, fetchOrder } from '../../api/order'
 import { fetchOrderReviews } from '../../api/review'
+import { useCartStore } from '../../stores/cart'
 import type { AfterSale, Order, OrderItem, Review } from '../../types'
 import { formatDateTime, formatPrice, orderStatusTagType } from '../../utils/format'
+import { reorderOrderItems } from '../../utils/reorder'
 
 const route = useRoute()
 const router = useRouter()
+const cart = useCartStore()
+const reordering = ref(false)
 
 const order = ref<Order | null>(null)
 const afterSale = ref<AfterSale | null>(null)
@@ -187,6 +191,20 @@ async function confirm() {
     }
   }
 }
+
+const canReorder = computed(() =>
+  !!order.value && ['COMPLETED', 'CANCELLED', 'PENDING_RECEIPT', 'REFUNDED'].includes(order.value.status),
+)
+
+async function reorder() {
+  if (!order.value) return
+  reordering.value = true
+  try {
+    await reorderOrderItems(order.value, cart)
+  } finally {
+    reordering.value = false
+  }
+}
 </script>
 
 <template>
@@ -226,6 +244,7 @@ async function confirm() {
           >
             确认收货
           </el-button>
+          <el-button v-if="canReorder" plain :loading="reordering" @click="reorder">再来一单</el-button>
           <el-button v-if="afterSale" plain @click="viewAfterSale">查看售后</el-button>
           <el-button v-else-if="canApply" type="primary" plain @click="applyDialogVisible = true">
             申请售后
@@ -251,7 +270,7 @@ async function confirm() {
         title="该订单已取消，不能继续支付或确认收货。"
       />
 
-      <section class="panel">
+      <section class="panel timeline-panel">
         <el-steps
           :active="activeStep"
           :process-status="isCancelled ? 'error' : 'process'"
@@ -259,17 +278,27 @@ async function confirm() {
           align-center
         >
           <el-step title="提交订单" :description="formatDateTime(order.createdAt)" />
-          <el-step title="支付成功" :description="formatDateTime(order.paidAt)" />
+          <el-step title="支付成功" :description="order.paidAt ? formatDateTime(order.paidAt) : '待支付'" />
           <el-step
-            :title="order.fulfillmentType === 'PICKUP' ? '商家备餐' : '商家发货'"
-            :description="formatDateTime(order.fulfillmentType === 'PICKUP' ? order.paidAt : order.shippedAt)"
+            :title="order.fulfillmentType === 'PICKUP' ? '商家备餐/出餐' : '商家备餐/发货'"
+            :description="
+              order.fulfillmentType === 'PICKUP'
+                ? (order.paidAt ? `${order.pickupDate ?? ''} ${order.pickupSlot ?? ''}`.trim() || formatDateTime(order.paidAt) : '待出餐')
+                : (order.shippedAt ? formatDateTime(order.shippedAt) : '待发货')
+            "
           />
           <el-step
-            :title="order.fulfillmentType === 'PICKUP' ? '到店取餐' : '确认收货'"
-            :description="formatDateTime(order.completedAt)"
+            :title="order.fulfillmentType === 'PICKUP' ? '取餐完成' : '确认收货'"
+            :description="
+              order.pickedUpAt
+                ? formatDateTime(order.pickedUpAt)
+                : order.completedAt
+                  ? formatDateTime(order.completedAt)
+                  : '待完成'
+            "
           />
         </el-steps>
-        <p v-if="order.status === 'PENDING_PAYMENT'" class="deadline">
+        <p v-if="order.status === 'PENDING_PAYMENT'" class="deadline tabular-nums">
           支付截止：{{ formatDateTime(order.cancelDeadline) }}
         </p>
       </section>
@@ -459,8 +488,9 @@ async function confirm() {
 
 .order-heading h1 {
   margin: 0;
-  font-size: clamp(30px, 4vw, 44px);
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 4vw, 42px);
+  letter-spacing: -0.02em;
 }
 
 .order-no {
@@ -472,15 +502,17 @@ async function confirm() {
 
 .heading-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
 
 .panel {
   padding: 24px;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .panel h2 {
@@ -691,6 +723,7 @@ async function confirm() {
 
 .total-row strong {
   font-size: 24px;
+  font-variant-numeric: tabular-nums;
   color: var(--accent);
 }
 

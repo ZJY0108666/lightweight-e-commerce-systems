@@ -71,6 +71,7 @@ export interface ProductSummary {
   goalTags: string | null
   shopId: number
   shopName: string
+  allergens?: string | null
 }
 
 export interface ProductDetail {
@@ -113,6 +114,7 @@ export interface CartItem {
   valid: boolean
   invalidReason: string | null
   subtotalCents: number
+  calories?: number
 }
 
 export interface Address {
@@ -607,6 +609,7 @@ export interface DailyMenuItem {
   remaining: number
   soldOut: boolean
   totalStock: number
+  allergens?: string | null
 }
 
 export interface DailyMenu {

@@ -77,12 +77,25 @@ public class CatalogService {
                                                       String dietTag,
                                                       int page,
                                                       int size) {
+        return listProducts(shopId, keyword, categoryId, sort, minPriceCents, maxPriceCents,
+                inStock, goal, dietTag, null, null, page, size);
+    }
+
+    public PageResult<ProductSummaryDto> listProducts(Long shopId,
+                                                      String keyword,
+                                                      Long categoryId,
+                                                      String sort,
+                                                      Long minPriceCents,
+                                                      Long maxPriceCents,
+                                                      Boolean inStock,
+                                                      String goal,
+                                                      String dietTag,
+                                                      Integer maxCalories,
+                                                      Integer minProteinGrams,
+                                                      int page,
+                                                      int size) {
         requireActiveShop(shopId);
-        if ((minPriceCents != null && minPriceCents < 0)
-                || (maxPriceCents != null && maxPriceCents < 0)
-                || (minPriceCents != null && maxPriceCents != null && minPriceCents > maxPriceCents)) {
-            throw new BusinessException("价格区间不正确");
-        }
+        validatePriceRange(minPriceCents, maxPriceCents);
         String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
         List<Spu> products;
         if (normalizedKeyword == null && categoryId == null) {
@@ -98,16 +111,58 @@ public class CatalogService {
                     shopId, SpuStatus.ON_SALE, normalizedKeyword, categoryId);
         }
 
-        if (minPriceCents != null || maxPriceCents != null || Boolean.TRUE.equals(inStock)
-                || hasText(goal) || hasText(dietTag)) {
-            products = new ArrayList<>(products.stream()
-                    .filter(spu -> minPriceCents == null || minPrice(spu) >= minPriceCents)
-                    .filter(spu -> maxPriceCents == null || minPrice(spu) <= maxPriceCents)
-                    .filter(spu -> !Boolean.TRUE.equals(inStock) || totalStock(spu) > 0)
-                    .filter(spu -> matchesTag(spu.getGoalTags(), goal))
-                    .filter(spu -> matchesTag(spu.getDietTags(), dietTag))
-                    .toList());
+        return filterSortAndPage(products, sort, minPriceCents, maxPriceCents, inStock,
+                goal, dietTag, maxCalories, minProteinGrams, page, size);
+    }
+
+    public PageResult<ProductSummaryDto> searchAllShops(String keyword,
+                                                        Long categoryId,
+                                                        String sort,
+                                                        Long minPriceCents,
+                                                        Long maxPriceCents,
+                                                        Boolean inStock,
+                                                        String goal,
+                                                        String dietTag,
+                                                        Integer maxCalories,
+                                                        Integer minProteinGrams,
+                                                        int page,
+                                                        int size) {
+        validatePriceRange(minPriceCents, maxPriceCents);
+        String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        List<Spu> products = spuRepository.searchAcrossActiveShops(
+                SpuStatus.ON_SALE, normalizedKeyword, categoryId);
+        return filterSortAndPage(products, sort, minPriceCents, maxPriceCents, inStock,
+                goal, dietTag, maxCalories, minProteinGrams, page, size);
+    }
+
+    private void validatePriceRange(Long minPriceCents, Long maxPriceCents) {
+        if ((minPriceCents != null && minPriceCents < 0)
+                || (maxPriceCents != null && maxPriceCents < 0)
+                || (minPriceCents != null && maxPriceCents != null && minPriceCents > maxPriceCents)) {
+            throw new BusinessException("价格区间不正确");
         }
+    }
+
+    private PageResult<ProductSummaryDto> filterSortAndPage(List<Spu> rawProducts,
+                                                            String sort,
+                                                            Long minPriceCents,
+                                                            Long maxPriceCents,
+                                                            Boolean inStock,
+                                                            String goal,
+                                                            String dietTag,
+                                                            Integer maxCalories,
+                                                            Integer minProteinGrams,
+                                                            int page,
+                                                            int size) {
+        List<Spu> products = new ArrayList<>(rawProducts.stream()
+                .filter(spu -> minPriceCents == null || minPrice(spu) >= minPriceCents)
+                .filter(spu -> maxPriceCents == null || minPrice(spu) <= maxPriceCents)
+                .filter(spu -> !Boolean.TRUE.equals(inStock) || totalStock(spu) > 0)
+                .filter(spu -> matchesTag(spu.getGoalTags(), goal))
+                .filter(spu -> matchesTag(spu.getDietTags(), dietTag))
+                .filter(spu -> maxCalories == null || (spu.getCalories() > 0 && spu.getCalories() <= maxCalories))
+                .filter(spu -> minProteinGrams == null || spu.getProteinGrams() >= minProteinGrams)
+                .toList());
 
         Comparator<Spu> comparator = switch (sort == null ? "newest" : sort) {
             case "priceAsc" -> Comparator.comparingLong(this::minPrice);
@@ -184,7 +239,8 @@ public class CatalogService {
                 spu.getDietTags(),
                 spu.getGoalTags(),
                 spu.getShop().getId(),
-                spu.getShop().getName()
+                spu.getShop().getName(),
+                spu.getAllergens()
         );
     }
 

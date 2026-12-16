@@ -13,8 +13,10 @@ import {
 } from '@element-plus/icons-vue'
 import { fetchShop } from '../api/catalog'
 import { fetchUnreadCount } from '../api/message'
+import MiniCartDrawer from '../components/MiniCartDrawer.vue'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
+import { useHealthStore } from '../stores/health'
 import type { ShopInfo } from '../types'
 import { shopMenuPath, shopPath, shopPlanPath, shopProductsPath } from '../utils/shopRoute'
 
@@ -25,6 +27,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 const auth = useAuthStore()
 const cart = useCartStore()
+const health = useHealthStore()
 const route = useRoute()
 const router = useRouter()
 const isConsumer = computed(() => auth.user?.role === 'CONSUMER')
@@ -32,11 +35,13 @@ const isConsumer = computed(() => auth.user?.role === 'CONSUMER')
 const keyword = ref('')
 const unread = ref(0)
 const scrolled = ref(false)
+const cartBumping = ref(false)
 const installEvent = ref<BeforeInstallPromptEvent | null>(null)
 const canInstall = computed(() => !!installEvent.value)
 const currentShop = ref<ShopInfo | null>(null)
 const UNREAD_THROTTLE_MS = 45_000
 let lastUnreadFetchAt = 0
+let bumpTimer: number | undefined
 
 const shopId = computed(() => {
   const raw = route.params.shopId
@@ -132,11 +137,17 @@ function onScroll() {
 }
 
 function submitSearch() {
-  if (!shopId.value) return
   const q = keyword.value.trim()
+  if (shopId.value) {
+    router.push({
+      name: 'shop-products',
+      params: { shopId: shopId.value },
+      query: q ? { keyword: q } : {},
+    })
+    return
+  }
   router.push({
-    name: 'shop-products',
-    params: { shopId: shopId.value },
+    name: 'shop-list',
     query: q ? { keyword: q } : {},
   })
 }
@@ -161,12 +172,14 @@ async function handleCommand(command: string) {
   } else if (command === 'logout') {
     await auth.logout()
     cart.clear()
+    health.clear()
     await router.replace('/login')
   }
 }
 
 onMounted(() => {
   cart.refresh()
+  health.ensureLoaded()
   refreshUnread(true)
   loadCurrentShop()
   onScroll()
@@ -183,11 +196,25 @@ watch(
   () => auth.user?.id,
   () => {
     cart.refresh()
+    health.ensureLoaded()
     refreshUnread(true)
   },
 )
 
+watch(
+  () => cart.bumpSeq,
+  (seq) => {
+    if (seq === 0) return
+    cartBumping.value = true
+    if (bumpTimer !== undefined) window.clearTimeout(bumpTimer)
+    bumpTimer = window.setTimeout(() => {
+      cartBumping.value = false
+    }, 360)
+  },
+)
+
 onUnmounted(() => {
+  if (bumpTimer !== undefined) window.clearTimeout(bumpTimer)
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('beforeinstallprompt', onBeforeInstall)
 })
@@ -221,10 +248,10 @@ watch(
           <RouterLink to="/shops">切换店铺</RouterLink>
         </nav>
 
-        <div v-if="shopId" class="search-box">
+        <div class="search-box">
           <el-input
             v-model="keyword"
-            placeholder="搜索沙拉、谷物碗、饮品…"
+            :placeholder="shopId ? '搜索本店沙拉、谷物碗、饮品…' : '全站搜索轻食菜品或店铺…'"
             clearable
             @keyup.enter="submitSearch"
           >
@@ -236,12 +263,18 @@ watch(
         </div>
 
         <div class="header-actions">
-          <RouterLink v-if="isConsumer" to="/shop/cart" class="cart-link">
+          <button
+            v-if="isConsumer"
+            type="button"
+            class="cart-link"
+            :class="{ bumping: cartBumping }"
+            @click="cart.openDrawer()"
+          >
             <el-badge :value="cart.count" :hidden="cart.count === 0" :max="99">
               <el-icon :size="21"><ShoppingCart /></el-icon>
             </el-badge>
             <span>购物车</span>
-          </RouterLink>
+          </button>
 
           <el-dropdown v-if="isConsumer" trigger="click" @command="handleCommand">
             <span class="user-trigger">
@@ -306,6 +339,7 @@ watch(
         <span>{{ tab.label }}</span>
       </RouterLink>
     </nav>
+    <MiniCartDrawer />
   </div>
 </template>
 
@@ -443,11 +477,25 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  padding: 4px 8px;
+  font: inherit;
   font-size: 13px;
   color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition:
+    color 0.2s var(--ease-out),
+    transform 0.25s var(--ease-out);
 }
 
 .cart-link:hover {
+  color: var(--brand);
+}
+
+.cart-link.bumping {
+  transform: scale(1.12);
   color: var(--brand);
 }
 

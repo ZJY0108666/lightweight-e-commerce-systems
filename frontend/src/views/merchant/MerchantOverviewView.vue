@@ -10,6 +10,7 @@ import {
   Tickets,
 } from '@element-plus/icons-vue'
 import EChartBox from '../../components/EChartBox.vue'
+import QuickPickupBar from '../../components/QuickPickupBar.vue'
 import { fetchMerchantInventory, fetchMerchantOverview } from '../../api/merchantCatalog'
 import type { MerchantOverview } from '../../types'
 import type { ECOption } from '../../utils/echarts'
@@ -122,6 +123,8 @@ async function load() {
         刷新数据
       </el-button>
     </header>
+
+    <QuickPickupBar @checked-in="load" />
 
     <template v-if="overview">
       <section class="stat-grid">

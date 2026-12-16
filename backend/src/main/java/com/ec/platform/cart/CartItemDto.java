@@ -15,6 +15,7 @@ public record CartItemDto(
         int stock,
         boolean valid,
         String invalidReason,
-        long subtotalCents
+        long subtotalCents,
+        int calories
 ) {
 }

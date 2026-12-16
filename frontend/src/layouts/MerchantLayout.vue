@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import {
   ArrowDown,
@@ -19,7 +19,7 @@ import {
   User,
 } from '@element-plus/icons-vue'
 import ChangePasswordDialog from '../components/ChangePasswordDialog.vue'
-import { fetchMerchantShop } from '../api/merchantCatalog'
+import { fetchMerchantOverview, fetchMerchantShop } from '../api/merchantCatalog'
 import { fetchUnreadCount } from '../api/message'
 import { useAuthStore } from '../stores/auth'
 import type { MerchantShop } from '../types'
@@ -30,7 +30,9 @@ const router = useRouter()
 const route = useRoute()
 const passwordVisible = ref(false)
 const unread = ref(0)
+const pendingOrderCount = ref(0)
 const shop = ref<MerchantShop | null>(null)
+let pollTimer: number | undefined
 
 const pageTitleMap: Record<string, string> = {
   'merchant-overview': '经营概览',
@@ -72,10 +74,36 @@ async function refreshUnread() {
   }
 }
 
+async function refreshPendingOrders() {
+  if (!auth.user || auth.user.role !== 'MERCHANT') {
+    pendingOrderCount.value = 0
+    return
+  }
+  try {
+    const overview = await fetchMerchantOverview()
+    pendingOrderCount.value = overview.pendingShipmentOrders
+  } catch {
+    // 轮询失败时保留当前徽标，不打扰用户操作
+  }
+}
+
 onMounted(() => {
   refreshUnread()
+  refreshPendingOrders()
   loadShop()
+  pollTimer = window.setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      refreshPendingOrders()
+    }
+  }, 60_000)
 })
+
+onUnmounted(() => {
+  if (pollTimer !== undefined) {
+    window.clearInterval(pollTimer)
+  }
+})
+
 watch(() => route.fullPath, () => {
   refreshUnread()
   loadShop()
@@ -140,6 +168,9 @@ async function handleCommand(command: string) {
         <RouterLink to="/merchant/orders">
           <el-icon><Tickets /></el-icon>
           订单
+          <span v-if="pendingOrderCount > 0" class="nav-badge soft tabular-nums">
+            {{ pendingOrderCount > 99 ? '99+' : pendingOrderCount }}
+          </span>
         </RouterLink>
         <RouterLink to="/merchant/after-sales">
           <el-icon><RefreshLeft /></el-icon>
@@ -319,6 +350,12 @@ async function handleCommand(command: string) {
   color: #fff;
   background: #c97a43;
   border-radius: var(--radius-pill);
+}
+
+.nav-badge.soft {
+  color: #132d26;
+  background: #6ee7b7;
+  font-weight: 600;
 }
 
 .console-body {

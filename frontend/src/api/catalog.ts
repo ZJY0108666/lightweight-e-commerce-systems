@@ -16,7 +16,7 @@ export async function fetchCategories(): Promise<Category[]> {
   return response.data.data
 }
 
-export async function fetchProducts(shopId: number | string, params: {
+export interface ProductSearchParams {
   keyword?: string
   categoryId?: number
   sort?: string
@@ -25,11 +25,28 @@ export async function fetchProducts(shopId: number | string, params: {
   inStock?: boolean
   goal?: string
   dietTag?: string
+  maxCalories?: number
+  minProteinGrams?: number
   page?: number
   size?: number
-}): Promise<PageResult<ProductSummary>> {
+}
+
+export async function fetchProducts(
+  shopId: number | string,
+  params: ProductSearchParams,
+): Promise<PageResult<ProductSummary>> {
   const response = await http.get<ApiEnvelope<PageResult<ProductSummary>>>(
     `/shops/${shopId}/products`,
+    { params },
+  )
+  return response.data.data
+}
+
+export async function searchAllProducts(
+  params: ProductSearchParams,
+): Promise<PageResult<ProductSummary>> {
+  const response = await http.get<ApiEnvelope<PageResult<ProductSummary>>>(
+    '/products/search',
     { params },
   )
   return response.data.data

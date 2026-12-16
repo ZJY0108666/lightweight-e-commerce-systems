@@ -31,13 +31,13 @@ const cutoffPassed = computed(() => {
 const countdown = computed(() => {
   if (!menu.value?.cutoffAt) return '—'
   const remaining = new Date(menu.value.cutoffAt).getTime() - now.value
-  if (remaining <= 0) return '已截单'
+  if (remaining <= 0) return '今日已截单'
   const total = Math.ceil(remaining / 1000)
   const hours = Math.floor(total / 3600)
   const minutes = Math.floor((total % 3600) / 60)
   const seconds = total % 60
   const pad = (value: number) => String(value).padStart(2, '0')
-  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`
+  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
 })
 
 onMounted(() => {
@@ -102,8 +102,13 @@ function openNutritionist() {
         </p>
       </div>
       <div class="cutoff-card">
-        <span><el-icon><Clock /></el-icon> 距截单</span>
-        <strong :class="{ passed: cutoffPassed }">{{ countdown }}</strong>
+        <span class="cutoff-pill" :class="{ passed: cutoffPassed }">
+          <el-icon><Clock /></el-icon>
+          <template v-if="cutoffPassed">今日已截单 · 明日现做提前约</template>
+          <template v-else>
+            距今日截单还剩 <strong class="tabular-nums">{{ countdown }}</strong>
+          </template>
+        </span>
         <small>{{ menu?.pickupNote || '下单后到店自提' }}</small>
         <div v-if="menu?.items.length" class="hero-actions">
           <el-button
@@ -188,8 +193,9 @@ function openNutritionist() {
 
 .menu-hero h1 {
   margin: 0;
-  font-size: clamp(32px, 4vw, 48px);
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 4vw, 46px);
+  letter-spacing: -0.02em;
 }
 
 .heading-sub {
@@ -201,28 +207,37 @@ function openNutritionist() {
 .cutoff-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   padding: 18px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-card);
+  backdrop-filter: blur(12px);
 }
 
-.cutoff-card span {
-  display: flex;
+.cutoff-pill {
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  color: rgba(246, 241, 230, 0.72);
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #fffaf0;
+  background: rgba(21, 77, 64, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-pill);
 }
 
-.cutoff-card strong {
-  font-size: 30px;
-  letter-spacing: -0.02em;
+.cutoff-pill strong {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f6d9b2;
 }
 
-.cutoff-card strong.passed {
-  color: #e7a08f;
+.cutoff-pill.passed {
+  color: #fce2da;
+  background: rgba(154, 62, 50, 0.52);
+  border-color: rgba(252, 226, 218, 0.25);
 }
 
 .cutoff-card small {

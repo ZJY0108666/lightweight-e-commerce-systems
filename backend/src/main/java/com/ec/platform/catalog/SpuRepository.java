@@ -102,4 +102,19 @@ public interface SpuRepository extends JpaRepository<Spu, Long> {
                                   @Param("keyword") String keyword);
 
     Optional<Spu> findByIdAndStatus(Long id, SpuStatus status);
+
+    @Query("""
+            select s from Spu s
+            where s.status = :status
+              and s.shop.status = com.ec.platform.catalog.ShopStatus.ACTIVE
+              and (:categoryId is null or s.category.id = :categoryId)
+              and (:keyword is null
+                   or lower(s.title) like lower(concat('%', :keyword, '%'))
+                   or lower(s.subtitle) like lower(concat('%', :keyword, '%'))
+                   or lower(s.shop.name) like lower(concat('%', :keyword, '%')))
+            order by s.id desc
+            """)
+    List<Spu> searchAcrossActiveShops(@Param("status") SpuStatus status,
+                                      @Param("keyword") String keyword,
+                                      @Param("categoryId") Long categoryId);
 }

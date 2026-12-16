@@ -146,7 +146,8 @@ public class CartService {
                 sku.getStock(),
                 valid,
                 invalidReason,
-                sku.getPriceCents() * item.getQuantity()
+                sku.getPriceCents() * item.getQuantity(),
+                spu.getCalories()
         );
     }
 

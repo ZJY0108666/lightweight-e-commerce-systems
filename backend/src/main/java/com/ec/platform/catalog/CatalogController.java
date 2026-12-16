@@ -47,15 +47,37 @@ public class CatalogController {
             @RequestParam(required = false) Boolean inStock,
             @RequestParam(required = false) String goal,
             @RequestParam(required = false) String dietTag,
+            @RequestParam(required = false) Integer maxCalories,
+            @RequestParam(required = false) Integer minProteinGrams,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "12") int size) {
         return ApiResponse.ok(catalogService.listProducts(shopId,
-                keyword, categoryId, sort, minPriceCents, maxPriceCents, inStock, goal, dietTag, page, size));
+                keyword, categoryId, sort, minPriceCents, maxPriceCents, inStock, goal, dietTag,
+                maxCalories, minProteinGrams, page, size));
     }
 
     @GetMapping("/shops/{shopId}/products/{id}")
     public ApiResponse<ProductDetailDto> productByShop(@PathVariable Long shopId, @PathVariable Long id) {
         return ApiResponse.ok(catalogService.getProduct(shopId, id));
+    }
+
+    @GetMapping("/products/search")
+    public ApiResponse<PageResult<ProductSummaryDto>> searchAllShops(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(defaultValue = "newest") String sort,
+            @RequestParam(required = false) Long minPriceCents,
+            @RequestParam(required = false) Long maxPriceCents,
+            @RequestParam(required = false) Boolean inStock,
+            @RequestParam(required = false) String goal,
+            @RequestParam(required = false) String dietTag,
+            @RequestParam(required = false) Integer maxCalories,
+            @RequestParam(required = false) Integer minProteinGrams,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "12") int size) {
+        return ApiResponse.ok(catalogService.searchAllShops(
+                keyword, categoryId, sort, minPriceCents, maxPriceCents, inStock, goal, dietTag,
+                maxCalories, minProteinGrams, page, size));
     }
 
     @GetMapping("/products")

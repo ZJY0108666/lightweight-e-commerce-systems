@@ -106,7 +106,8 @@ public class DailyMenuService {
                     subscriptionPortions,
                     remaining,
                     remaining <= 0 || stock <= 0,
-                    stock
+                    stock,
+                    spu.getAllergens()
             ));
         }
         return new DailyMenuDto(menuDate, found.getCutoffAt(), found.getPickupNote(), true,

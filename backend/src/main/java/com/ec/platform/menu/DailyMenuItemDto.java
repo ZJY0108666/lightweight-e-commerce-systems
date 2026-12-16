@@ -16,6 +16,7 @@ public record DailyMenuItemDto(
         int subscriptionPortions,
         int remaining,
         boolean soldOut,
-        int totalStock
+        int totalStock,
+        String allergens
 ) {
 }
