@@ -1,437 +1,105 @@
-# 轻量级电商系统（M10.1 多商家 + 健康增量 + P1—P3.1 运营优化）
+# 轻量级多店轻食电商平台（Lightweight E-Commerce Systems）
 
-多商家轻食电商平台：消费者、商家、管理员三角色，覆盖多店铺浏览、购物车按店分组、一单一店结算、模拟支付、发货、收货、三种售后、评价、回复、举报与平台治理。商家后台按登录态店铺严格隔离。
+基于 **Vue 3 + TypeScript + Element Plus + Pinia + ECharts** 与 **Spring Boot 3.5 + Spring Security + Spring Data JPA + H2 / MySQL 8.4** 构建的多店铺轻食点餐、健康营养搭配与商家运营管理系统，覆盖**消费者端、商家端、平台管理端**完整闭环。
 
-需求基线来自课程小组的 PRD / SRS / EC-SPEC。本仓库是实现代码仓库，需求文档在小组仓库 `gitee-99996666/docs/电商系统需求文档/`。
+## 快速体验入口
 
-- 课程基线：**41 条 FR（39 Must + 2 Should）**、19 个用例、订单 7 状态、售后 8 状态、22 个页面；M9 多商家作为增量扩展，不推翻原基线。
-- 产品化扩展：**M6—M9** 今日菜单、午餐订阅与订阅预留、AI 店长、顾客分层、H5/PWA，以及多店铺/租户隔离；说明见 `docs/m7/course-extension.md` 与 `docs/m9/`。
-- **M10 增量**：消费者健康档案、AI 营养师（规则推荐 + AI 文案润色）、评价晒图；说明见 `docs/m10/`。
-- **P1—P3.1 运营优化**：商家备餐中心（配方/采购单/截单锁定）、营养目标订阅（含控糖 + 一周午餐计划）、取餐时段容量与订阅取餐码核销、每日菜单订单自提与取餐码；说明见 `docs/p1/`、`docs/p2/`、`docs/p3/`、`docs/p3.1/`。
-- 质量：**99 项后端测试**（64 项基线 + 6 项 M9 多店 + 3 项 M10 + 26 项 P1—P3.1）、24 项前端单测、M1—M3 与 M10 冒烟、51 页面 × 3 视口布局检查（0 溢出/0 控制台错误）、按钮/交互/边界/旅程审计。
-- M9 需求与隔离设计：`docs/m9/README.md`、`docs/m9/01-多商家需求与隔离设计.md`、`docs/m9/02-变更影响与追溯分析.md`、`docs/m9/03-验收与测试矩阵.md`。
-- 按钮白盒测试：`docs/m9/04-按钮白盒测试报告.md`（36 页/307 按钮，含已修复项与非阻断待办）。
-
-## 快速入口
-
-| 内容 | 位置 |
+| 体验方式 | 说明与入口 |
 |---|---|
-| **代码地图（先看这里）** | [`代码地图.md`](代码地图.md) |
-| 后端代码 | [`backend/`](backend/)（[backend/README.md](backend/README.md)） |
-| 前端代码 | [`frontend/`](frontend/)（[frontend/README.md](frontend/README.md)） |
-| 数据库/迁移 | [`db/schema.sql`](db/schema.sql)、[`db/migration-m9.sql`](db/migration-m9.sql)、[`db/migration-m10.sql`](db/migration-m10.sql) |
-| M9 需求/验收/白盒 | [`docs/m9/`](docs/m9/) |
-| M10 健康档案 / AI 营养师 / 评价晒图 | [`docs/m10/`](docs/m10/) |
-| P1 备餐中心 / P2 营养订阅 / P3 取餐核销 / P3.1 订单自提 | [`docs/p1/`](docs/p1/)、[`docs/p2/`](docs/p2/)、[`docs/p3/`](docs/p3/)、[`docs/p3.1/`](docs/p3.1/) |
-| 一键启动 | [`start.bat`](start.bat) |
+| **在线演示（Render 单容器）** | 待部署后更新链接：`https://<your-render-service>.onrender.com`（代码仓库已内置 [`Dockerfile.demo`](Dockerfile.demo) 与 [`render.yaml`](render.yaml)，可在 Render 一键连接 GitHub 部署） |
+| **Windows 零依赖离线包（GitHub Releases）** | 前往仓库 **Releases** 下载 `lightweight-ecommerce-windows-offline.zip`（内置精简 JRE 21 + 打包前端的 `app.jar`，无需安装 Java / Node / MySQL），解压后双击 `启动系统.bat` 即可打开 `http://localhost:8080` |
+| **本地源码一键开发（H2 内存/文件库）** | 仅需本机已安装 JDK 21 与 Node 20+：双击根目录 [`start-dev.bat`](start-dev.bat)，自动拉起后端（`8080`）与前端（`5173`）并打开浏览器 |
+| **Docker Compose 全栈部署（MySQL 8.4）** | `cp .env.example .env && docker compose up -d --build`，启动后访问 `http://127.0.0.1:8091/` |
+| **本地 MySQL 一键演示启动** | 配置 `backend/src/main/resources/application-local.yml` 后双击 [`start.bat`](start.bat)（停止使用 [`stop.bat`](stop.bat)） |
 
-## 产品预览
+## 默认演示账号与默认店铺
 
-| 消费者首页 | 商品详情 |
-| --- | --- |
-| ![消费者首页](docs/m1/home.png) | ![商品详情](docs/m1/product.png) |
-| 购物车与结算 | 订单完成 |
-| ![购物车](docs/m1/cart.png) | ![订单完成](docs/m1/order-completed.png) |
-| 商家后台 | 管理后台 |
-| ![商家后台](docs/m3/merchant-products.png) | ![管理后台](docs/m3/admin-dashboard.png) |
-| 售后处理 | 商品评价 |
-| ![售后处理](docs/m2/merchant-after-sales.png) | ![商品评价](docs/m3/review-dialog.png) |
+> 所有默认环境（`dev` / `demo` / `seed.sql`）启动后自动初始化以下 4 个账号与 2 家店铺（仅用于演示，禁止用于生产）：
 
-更多截图见 `docs/m1`、`docs/m2`、`docs/m3`。
+| 角色 | 用户名 | 密码 | 说明 |
+|---|---|---|---|
+| 消费者 | `consumer` | `Consumer@123` | 可逛双店、加购、结算、评价晒图、健康档案与午餐订阅 |
+| 商家（1 号店） | `merchant` | `Merchant@123` | 管理 **轻食小铺**（默认 12 道轻食，今日菜单 10 道） |
+| 商家（2 号店） | `merchant2` | `Merchant@123` | 管理 **暖谷食堂**（默认 10 道轻食，今日菜单 8 道） |
+| 平台管理员 | `admin` | `Admin@123` | 全平台账号/店铺治理、订单售后只读监控、趋势看板与日志审计 |
 
-## M6—M8 产品化扩展
+## 核心系统特性
 
-| 移动今日菜单（375×812） | 订阅午餐（默认下一个取餐日） |
-| --- | --- |
-| ![移动今日菜单](docs/m8/mobile-menu.png) | ![订阅午餐](docs/m8/subscribe-dialog.png) |
+### 1. 消费端体验闭环与 4 层有机视觉设计
+- **4 层视觉设计系统**：全站基于 `--surface-canvas` / `--surface-tint` / `--surface-card` / `--surface-glass`、品牌墨绿柔和阴影、衬线大标题（`--font-serif`）与等宽数字（`.tabular-nums`）构建“有机轻食杂志感”，搭配毛玻璃吸顶导航、`SafeImage` 容错兜底与柔和骨架屏。
+- **快捷加购与毛玻璃迷你购物车抽屉**：商品卡片支持圆形 `+` 按钮一键加购（多规格自动弹 `QuickAddDialog` 选配）；顶栏购物车唤出右侧 `MiniCartDrawer`，按店铺分组实时调整数量并汇总本单总价与预估总热量。
+- **健康档案联动与过敏原预警**：个人中心维护身高/体重/目标/过敏原/饮食偏好；全站菜品卡片实时展示“契合你的目标”墨绿徽章或“含过敏原”暖红警示标，加购过敏原菜品前弹二次确认。
+- **跨店全局搜索与营养快捷筛选**：在店铺广场顶栏直接跨店检索所有在售菜品；商品列表提供“低卡 `< 500 kcal`”“高蛋白 `≥ 25g`”“减脂优选”“仅看有货”等快捷筛选胶囊。
+- **今日菜单倒计时与营养计划**：每日限量菜单页展示每秒刷新的截单倒计时与剩余份数警示进度条；支持 7 天午餐营养计划与按星期/自提时段计费预估的午餐订阅闭环。
+- **一键“再来一单”与履约时间轴**：订单列表/详情支持并发校验库存一键复购并展开迷你购物车；订单详情提供清晰横向履约步骤条与完整 8 状态售后维权链路。
 
-| AI 店长（经营简报 / 备货置信度） |
-| --- |
-| ![AI 店长](docs/m8/merchant-ai.png) |
+### 2. AI 营养师与商家 / 管理端工作台
+- **AI 营养师意图推荐与换一批轮换**：解析“饮品 / 汤 / 沙拉 / 高蛋白 / 低卡 / 素食 / 不要xx”等提问意图，支持 `excludeSpuIds` 避重换组；菜单候选不足时自动从同店在售库存补充。开启 `EC_AI_ENABLED=true` 可接 OpenAI 兼容大模型润色，并由 `AiRateLimiter` 做用户级滑动窗口限流。
+- **商家备餐、取餐核销与 SaaS 看板**：商家端支持按日期汇总备餐与截单锁定、6 位取餐码快速核销、顶栏/侧栏 60 秒待处理订单轮询徽标，以及按需引入 ECharts 渲染的订单分布环形图与库存预警条。
+- **管理端 SQL 趋势聚合**：支持近 7–90 天平台订单量、成交额、新增用户、售后量与热销 TOP5 的数据库端 SQL 聚合分析及品牌三色系组合图表。
 
-- **今日菜单**：每日 6—8 款、份数/截单/自提说明；消费者看到剩余份数、营养标签、截单倒计时，售罄不可下单。
-- **午餐订阅**：预约自提、线下结算；默认从下一个取餐日开始，可暂停/恢复/取消；商家按日查看备餐与取餐名单。
-- **订阅预留**：当天有效订阅按 SPU 预留菜单份数，`公共剩余 = 份数 − 已售 − 订阅预留`；支付不能卖出预留份，取消/暂停即时释放。
-- **AI 店长**：经营简报、备货建议（有销售天数 + 低/中/高置信度）、热销 TOP5、低分评价回复草稿、菜单海报文案；默认规则洞察，配置 `EC_AI_*` 后调用 OpenAI 兼容接口润色。
-- **顾客分层**：新客 / 常客 / 沉睡客 / 高价值，支持一键唤醒沉睡客站内提醒。
-- **H5/PWA**：移动底部导航、菜单横滑、筛选抽屉、固定购买栏；可安装到桌面，断网可打开应用壳。
-- **按需前端**：Element Plus 按需引入，构建最大 JS 约 109KB，无 500KB 单 chunk 警告。
-
-扩展与 41 条 FR 基线的关系、验收证据和边界，见 `docs/m7/course-extension.md` 与课程提交包中的 04 附录。
-
-## M9 多商家与隔离
-
-- **消费者多店**：`/shops` 店铺列表，`/shops/{shopId}` 店铺主页、商品、今日菜单；购物车按店铺分组，每店单独结算。
-- **商家隔离**：商家账号绑定一个店铺，所有 `/api/merchant/**` 按登录态 `shopId` 过滤；跨店资源 404，列表/统计不夹带他店数据。
-- **管理员店铺管理**：创建/编辑/停用/启用店铺，创建商家必须绑定店铺；停用前有未完成订单/售后/生效订阅时返回 409。
-- **今日菜单/订阅**：`daily_menus` 按 `(shop_id, menu_date)` 唯一；订阅预留显式按店汇总；公开评价按店铺维度访问。
-- **兼容**：旧单店公开 GET API/URL 指向默认营业中店铺；管理员创建商家接口是有意破坏性变更（必须带 `shopId`）。
-- **数据库**：已有 M8 MySQL 库执行 `db/migration-m9.sql`；H2 开发库建议重置后重新播种。M9 迁移已在临时 MySQL 库和本机 `ec_platform`（迁移前已备份）验证通过。完整规则见 `docs/m9/`。
-- **发版状态**：M10.1 已发布到个人 Gitee 发行版 `m10.1`（运行包、源码包、截图包、SHA256）；运行包启动脚本改为轮询 `/api/health` 就绪后再打开浏览器，修复首次启动打开空白页的问题。组仓库 `zhashutiaoya/99996666` 同步 M10.1 源码与发行物，运行包不入 git。
-
-## M10 增量：健康档案、AI 营养师与评价晒图
-
-| 健康档案 | AI 营养师 |
-| --- | --- |
-| ![健康档案](docs/m10/m10-health-profile.png) | ![AI 营养师](docs/m10/m10-nutritionist.png) |
-| 订单评价晒图 | 商品详情买家秀 |
-| ![订单评价](docs/m10/m10-order-review.png) | ![商品买家秀](docs/m10/m10-product-review.png) |
-
-- **健康档案**：身高、体重、目标、过敏原、饮食偏好；自动计算 BMI 与每日/午餐热量、蛋白目标。
-- **AI 营养师**：从当日菜单中按目标排序、严格避开过敏原、控制午餐热量，给出 1—3 个菜品和推荐理由；支持追问，可一键加购。默认规则推荐，配置 `EC_AI_*` 后由模型在给定菜单范围内润色。
-- **评价晒图**：每笔评价最多 3 张实拍（≤2MB/张），商品详情、订单详情、我的评价、商家与管理员评价五处展示。
-- **数据库**：已有 MySQL 库执行 `db/migration-m10.sql`（新增 `health_profiles` 表与 `reviews.images` 列），再启动后端。
-- **验证**：新增 `M10NutritionReviewIntegrationTest`（3 项）与 `npm run smoke:m10` 浏览器冒烟；健康档案、过敏原过滤、晒图三端展示均实测通过。
-
-## P1—P3.1 运营优化（2026-11-24）
-
-- **P1 备餐中心**（`/merchant/prep`）：按日期汇总订阅 + 已售生成备餐单；商品可维护每份配方，系统给出采购建议量，商家可逐行改量/增删/备注；截单锁定快照，锁后变动按差值提示；支持打印与 CSV 导出。说明见 [`docs/p1/01-备餐中心.md`](docs/p1/01-备餐中心.md)。
-- **P2 营养目标订阅**（`/shops/{shopId}/plan`）：健康目标新增「控糖」；按档案生成未来 7 天午餐计划（过敏原硬过滤、偏好优先、每天推荐 + 3 备选可换菜），选择星期/时段/份数一键订阅，复用现有订阅与备餐链路。说明见 [`docs/p2/01-营养目标订阅.md`](docs/p2/01-营养目标订阅.md)。
-- **P3 取餐时段与核销**：消费者个人中心新增「取餐码」卡片；商家「取餐」台按 6 位码核销；自提时段可设容量，订阅创建/恢复时校验「时段 × 星期」容量。说明见 [`docs/p3/01-取餐时段与核销.md`](docs/p3/01-取餐时段与核销.md)。
-- **P3.1 订单自提与取餐码**：今日菜单商品下单可选到店自提（选时段、看剩余），创建时生成取餐码；支付页/订单列表/详情/商家取餐台统一适配，核销后订单自动完成；配送订单流程不变。说明见 [`docs/p3.1/01-订单自提与取餐码.md`](docs/p3.1/01-订单自提与取餐码.md)。
-- **登录页改版**：登录/注册页改为消费者品牌展示 + 工作台登录双栏布局，移动端自适应（见 `Desktop/电商系统_登录页改版_截图/`）。
-- **数据库**：已有 MySQL 库依次执行 `db/migration-p1.sql`、`db/migration-p1.1.sql`、`db/migration-p1.2.sql`、`db/migration-p2.sql`、`db/migration-p3.sql`、`db/migration-p3.1.sql`；`db/schema.sql` 已同步。
-
-## 下载即用（M10.1 发行版）
-
-1. 从 Gitee 发行版 `m10.1` 下载 `ec-platform_M10.1_gitee-download.zip`（约 93MB，内置裁剪 JRE，无需安装 Java/MySQL/Node）
-2. 解压后双击 `启动演示.bat`；脚本会等 `/api/health` 就绪后再自动打开浏览器，也可以手动访问 <http://127.0.0.1:8090/>
-3. 源码包 `ec-platform_M10.1_source.zip`；截图包 `ec-platform_M10.1_screenshots.zip`；SHA256 见发行版附件与 `发行版/M10.1/SHA256SUMS.txt`
-
-演示账号：`consumer / Consumer@123`、`merchant / Merchant@123`（轻食小铺）、`merchant2 / Merchant@123`（暖谷食堂）、`admin / Admin@123`。
-
-> 运行包为两店 + M10 健康增量种子；首次启动约 5—15 秒。每个人在本机运行一份，数据互不相通。M9.1 及更早发行版仍在 Gitee Releases 保留。
+### 3. 工程质量、并发安全与自动化测试
+- **事务与并发加固**：扣库存与自提时段容量校验使用 `PESSIMISTIC_WRITE` 悲观锁并按 `skuId` / `(Order -> AfterSale)` 统一加锁顺序；定时超时任务逐条 `REQUIRES_NEW` 独立事务隔离；外部 AI HTTP 调用移出数据库只读事务；图片上传校验真实文件头与 `ImageIO` 解码。
+- **全量自动化测试（共 152 条）**：
+  - 后端：**116 条** JUnit 5 / SpringBootTest 集成与单元测试（覆盖主链路、M9 多店隔离、M10 健康晒图、P1—P3.1 备餐/核销、并发超卖、AI 限流、营养师意图与轮换）。
+  - 前端：**36 条** Vitest 单元测试（覆盖密码策略、路由角色、Auth/Cart/Health Store、健康档案匹配算法等）+ ESLint 0 Error/Warning 校验 + Vite 独立 `chart-vendor` 分包构建。
 
 ## 技术栈
 
-- 前端：Vue 3 + TypeScript + Vite + Pinia + Vue Router + Element Plus
-- 后端：Spring Boot 3.5 + Spring Security + Spring Data JPA + Validation
-- 数据库：开发用 H2（文件模式），交付用 MySQL 9.6
-- 部署：前端构建进后端静态目录，同源 `java -jar` 启动
+| 层级 | 技术选型 |
+|---|---|
+| 前端 | Vue 3.5 + TypeScript + Vite 8 + Pinia + Vue Router + Element Plus（按需引入）+ ECharts（按需引入）+ PWA |
+| 后端 | Spring Boot 3.5 + Spring Security + Spring Data JPA + Validation + OpenAPI (`springdoc`) |
+| 数据库 | 开发 / 在线演示 / 离线包：H2（MySQL 兼容文件模式）；生产部署：MySQL 8.4 |
+| 容器与自动化 | Docker / Docker Compose + Render Blueprint + GitHub Actions（CI & Windows 离线包自动发布） |
 
-## 质量与验收
-
-| 项目 | 结果 |
-| --- | --- |
-| 后端测试 | 99 项全部通过（64 项基线 + 6 项 M9 多店隔离 + 3 项 M10 + 26 项 P1—P3.1） |
-| 前端单测 | 24 项全部通过（Vitest） |
-| 冒烟 | `smoke:m1` / `m2` / `m3` 共 21 个检查点；`smoke:m10` 覆盖健康档案、营养师、晒图 |
-| 布局 | 51 页面 × 3 视口运行，0 横向溢出、0 控制台错误 |
-| 审计 | 按钮 34 页、交互 65 项、边界 10 项、旅程 9 项通过 |
-| 数据库 | MySQL M8→M9 迁移 + `ddl-auto=validate` 实测通过 |
-| PWA | Service Worker active，203 条预缓存，离线应用壳可打开 |
-| 运行包 | M10.1 8090 打包态：M10 冒烟 + M1—M3 回归、两家店隔离、晒图/营养师实测通过 |
-
-## 目录
+## 目录结构
 
 ```text
-backend/   Spring Boot 后端
-frontend/  Vue 3 前端（含 e2e 冒烟脚本、自制商品 SVG）
-db/        MySQL schema / seed（M4 交付前补齐）
-deploy/    开发启动脚本
-docs/      API 契约、状态机、M0—M9 截图/文档、验收/追踪表、演示与答辩材料
+lightweight-e-commerce-systems/
+├── backend/                     # Spring Boot 后端源码与 116 项测试
+│   └── src/main/resources/
+│       ├── application.yml      # 基础配置（默认 dev）
+│       ├── application-dev.yml  # 本地开发 H2 配置
+│       ├── application-demo.yml # Render 单容器 / Windows 离线包配置
+│       └── application-mysql.yml# 生产 MySQL 配置（ddl-auto=validate）
+├── frontend/                    # Vue 3 + TypeScript 前端源码与 36 项单测
+├── db/                          # schema.sql、seed.sql 及 M9—P5 增量迁移脚本
+├── deploy/                      # MySQL 演示启停/重置/备份脚本
+├── scripts/                     # build-offline-package.ps1（Windows 零依赖打包）
+├── docs/                        # 需求/设计/验收/截图与演练文档
+├── .github/workflows/           # ci.yml（全量测试+Lint）与 release-offline.yml（自动发版）
+├── Dockerfile.demo              # Render 单容器多阶段构建文件
+├── render.yaml                  # Render Blueprint 部署配置
+├── docker-compose.yml           # MySQL 8.4 + 后端 + Nginx 前端容器编排
+├── start-dev.bat                # Windows 本地源码一键开发启动（H2）
+├── start.bat / stop.bat         # Windows 本地 MySQL 演示启停
+└── 代码地图.md                   # 30 秒代码与文件定位索引
 ```
 
-## 一键演示（推荐）
+## 验证命令
 
-Windows 下直接双击项目根目录的 `start.bat`：
-
-1. 检查/启动 Windows 服务 `MySQL`
-2. 启动后端 http://127.0.0.1:8081（MySQL profile，`ddl-auto=validate`）
-3. 启动前端 http://127.0.0.1:5173（Vite 代理到 8081）
-4. 等待两端就绪后自动打开浏览器
-
-演示账号：`consumer / Consumer@123`、`merchant / Merchant@123`（轻食小铺）、`merchant2 / Merchant@123`（暖谷食堂）、`admin / Admin@123`。
-
-```bat
-start.bat                  :: 一键启动
-stop.bat                   :: 停止后端/前端（保留 MySQL 服务）
-deploy\reset-demo-mysql.bat :: 重置演示数据（需要 MySQL root 密码）
-```
-
-首次启动前请确认 `backend\src\main\resources\application-local.yml` 存在并填好 `ec_app` 密码；若 MySQL 服务未启动且 `start.bat` 无权限启动，请右键“以管理员身份运行”。
-
-演示讲稿：`docs/m5/demo-script.md`（15—20 分钟）；彩排记录：`docs/m5/rehearsals.md`；离线截图兜底：`docs/m5/offline.html`。
-
-## 本地启动（开发模式）
-
-### 后端
+### 后端全量测试（116 项）
 
 ```bash
 cd backend
-./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
+./mvnw test          # Windows: .\mvnw.cmd test
 ```
 
-默认 `dev` profile，使用 `backend/data/ecdb` 的 H2 文件库，端口 8080。
-
-### 前端
+### 前端 Lint、单测与生产构建（36 项）
 
 ```bash
 cd frontend
-npm install
-npm run dev
-```
-
-访问 `http://localhost:5173`。Vite 会把 `/api` 代理到 `localhost:8080`。
-
-## 演示账号
-
-| 角色 | 用户名 | 密码 |
-|---|---|---|
-| 消费者 | `consumer` | `Consumer@123` |
-| 商家（轻食小铺） | `merchant` | `Merchant@123` |
-| 商家（暖谷食堂） | `merchant2` | `Merchant@123` |
-| 管理员 | `admin` | `Admin@123` |
-
-> 仅用于课程演示，禁止用于真实环境。消费者也可以从登录页自助注册。
-
-## M1 已实现的购物闭环
-
-- 消费者：注册/登录/退出、资料与密码、收货地址、首页/搜索/分类、商品详情/SKU、收藏、购物车、结算下单、模拟支付（成功/失败/重复支付幂等）、订单列表/详情、取消未支付、确认收货
-- 商家：本店订单列表、订单详情、填写物流公司与单号发货
-- 定时任务：待支付超时自动取消、发货后超时自动确认收货
-- 游客可以浏览公开商品；加购/下单前要求登录
-- 订单保存商品与地址快照；支付时才条件扣减库存
-
-## M2 已实现的售后闭环
-
-- 消费者：仅退款 / 退货退款 / 换货申请、撤销申请、填写退货物流、查看 8 个售后状态和进度
-- 商家：本店售后列表、审核通过/拒绝、确认收到退货、换货补发（选择换出 SKU）、模拟退款完成
-- 售后状态：待商家审核、待买家退货、待商家收货、待商家补发、退款中、售后完成、已拒绝、已关闭
-- 超时任务：售后审核 48 小时自动同意、待买家退货 7 天自动关闭、商家收货 7 天自动确认、换货补发 48 小时提醒（dev 均缩短为 2—3 分钟）
-- 库存：仅退款（待发货）和退货退款完成后回补；换货补发扣换出 SKU，退回原商品不自动回补
-- 每笔订单最多一次售后；待收货期间不开放售后
-
-## M3 已实现的评价治理与两端后台
-
-- 消费者：已完成订单逐明细评价（1—5 星 + 文字，30 天窗口、每明细一次、换货完成重新计时）、商品页查看评价与商家回复、举报他人已发布评价、站内消息（未读/已读/全部已读）
-- 商家：店铺信息维护、SPU/SKU 新增编辑、上下架、主图上传、库存调整与变更记录、本店评价回复、经营概览、站内消息
-- 管理员：消费者/商家账号禁用/恢复、创建商家账号、一级分类维护、商品强制下架/恢复、全量订单/售后只读查看、全量评价隐藏、举报处理、平台数据概览、操作日志（Should）
-- 评价规则：隐藏评价不展示、不计入平均分、本期不恢复；商家不能删除/修改评价；每条评价只能回复一次
-- 举报规则：不能举报自己、每人每条一次、举报不立即隐藏；管理员处理时隐藏评价或驳回举报，并通知举报人
-- 治理留痕：禁用/恢复账号、创建商家、分类维护、商品强制下架/恢复、隐藏评价、处理举报均写操作日志
-- 禁用账号对已登录会话立即生效（`AccountStatusFilter`）
-
-## M4 已完成的非功能与验收
-
-- **MySQL 切库**：`db/schema.sql` + `db/seed.sql`（22 表、干净演示数据；M5.6 新增 `login_audits`，M6 新增菜单/订阅 3 表）；`application-mysql.yml` 固定 8081、`ddl-auto=validate`；MySQL 8081 上 m1/m2/m3 三条 UI 冒烟全部通过
-- **RBAC 与数据范围**：消费者本人、商家本店、管理员全量只读+治理；跨用户/跨店 404，管理员交易写接口 403/不存在
-- **幂等/并发**：重复下单/支付/售后/评价/回复/举报有测试；50 并发实测读 p95 **135ms**、写 p95 **352ms / 250ms**，库存 10 只成功 10 笔、最终 0 不为负
-- **响应式**：28 个页面组合走查 1366×768 / 1920×1080 / 375×812，横向溢出 0，控制台错误 0，首屏 p95 **205ms**
-- **可靠性与备份**：超时任务、支付失败重试、状态机终态测试；MySQL 备份 0.08s / 恢复 0.25s 演练通过
-- **追踪与验收**：`docs/m4/traceability.md`（41 FR 全覆盖）、`docs/m4/acceptance.md`（AC-EC-N1—N5 实测值）
-- 浏览器覆盖：Edge 156 + Chrome 156.0.8078.74 均实测 28 个页面/视口，0 溢出、0 控制台错误；Chrome 结果在 `docs/m4/layout-results-chrome.json`
-
-## 验证
-
-### 后端
-
-```bash
-cd backend
-./mvnw test
-```
-
-当前：**70 个测试全过**（64 项基线 + 6 项 M9 多店隔离测试）。
-
-### 前端
-
-```bash
-cd frontend
+npm ci
+npm run lint
+npm run test:unit
 npm run build
-npm run smoke:m1
-npm run smoke:m2
-npm run smoke:m3
-npm run concurrency       # 50 并发读写/防超卖，结果 docs/m4/concurrency-results.json
-npm run layout:check      # 1366/1920/375 响应式走查，结果 docs/m4/layout-results.json
 ```
 
-`smoke:m1` 需要后端和前端 dev server 都在运行，默认使用本机 Edge 无头模式跑完整链路（Chrome 走查见 `layout:check`）：
+### 本地打包 Windows 零依赖离线版
 
-1. 游客浏览商品，加购跳登录
-2. 消费者登录 → 加购 → 结算 → 模拟支付成功
-3. 商家登录 → 本店订单 → 发货
-4. 消费者确认收货 → 订单完成
-5. 消费者自助注册
-
-`smoke:m2` 覆盖三种售后 UI：
-
-1. 待发货仅退款：消费者申请 → 商家同意 → 模拟退款完成 → 订单已退款
-2. 已完成退货退款：消费者申请 → 商家同意 → 消费者填退货物流 → 商家收货 → 退款完成
-3. 换货：商家选择换出 SKU 并补发 → 售后完成
-
-`smoke:m3` 覆盖 M3 评价治理与后台 UI：
-
-1. 消费者评价已完成订单 → 商品页展示评价 → 商家回复
-2. 第二个消费者举报评价 → 管理员处理举报并隐藏评价 → 商品页不再展示 → 举报人收到站内消息
-3. 管理员禁用/恢复账号、新增分类、查看全量订单/售后、平台数据与操作日志
-4. 商家新增商品 → 调整库存（写变更记录）→ 查看消息中心
-
-截图在 `docs/m1/`、`docs/m2/`、`docs/m3/`。这些脚本会创建测试订单/售后/评价/商品，并可能清空演示消费者的购物车。
-
-## 演示模式时间
-
-`application-dev.yml` 把 M1 超时缩短，方便课堂演示：
-
-| 规则 | 生产值 | dev 演示值 |
-|---|---:|---:|
-| 待支付自动取消 | 30 分钟 | 2 分钟 |
-| 发货后自动确认收货 | 7 天 | 3 分钟 |
-| 售后审核超时自动同意 | 48 小时 | 2 分钟 |
-| 待买家退货超时关闭 | 7 天 | 3 分钟 |
-| 商家收货超时自动确认 | 7 天 | 3 分钟 |
-| 换货补发超时提醒 | 48 小时 | 2 分钟 |
-
-生产值在 `application.yml`；扫描任务 `OrderTimeoutJob` / `AfterSaleTimeoutJob` 每 15 秒（dev）/ 30 秒（生产）执行一次。
-
-课堂演示可让管理员调用 `POST /api/demo/timeouts/run` 手动触发一次扫描，不必现场等待。
-
-## M5 已完成的演示与交付
-
-- `start.bat` 一键启动（MySQL + 后端 8081 + 前端 5173 + 浏览器）、`stop.bat` 停止
-- 15—20 分钟三端演示脚本 `docs/m5/demo-script.md`
-- 两次干净数据彩排：启动 11/13 秒，全流程 37/38 秒，21 个 OK/轮，记录在 `docs/m5/rehearsals.md`
-- 离线截图兜底 `docs/m5/offline.html`（直接双击打开）
-- 交付包：`docs/m5` 与 Gitee tag `m5`；源码包由 `git archive` 生成（不含本地密码/依赖/构建产物）
-
-## 当前进度
-
-- [x] M0 初始化：仓库、前后端骨架
-- [x] M0 登录 / RBAC / 状态机 / 种子数据
-- [x] M0 构建与浏览器验收
-- [x] M1 购物主链路（浏览、收藏、购物车、地址、下单、支付、发货、收货、超时、注册、个人中心）
-- [x] M2 三种售后（仅退款 / 退货退款 / 换货，8 状态、超时、库存回补/扣减、两端页面）
-- [x] M3 评价治理与两端后台（评价/回复/举报/消息、商品/库存、管理端治理、操作日志）
-- [x] M4 非功能与验收（MySQL/validate、RBAC、幂等并发、响应式、备份恢复、追踪表）
-- [x] M5 演示与交付（一键启动、演示脚本、两次彩排、离线兜底、提交打包）
-- [x] M5.4 体验补强（登录过期跳转、支付倒计时、商家/管理员改密、库存筛选、未读徽标、日志筛选导出）
-- [x] M5.5 批次 B（商家经营概览、订单/售后筛选、我的评价、商品价格/有货筛选、管理员重置密码）
-- [x] M5.6 批次 C（登录锁定/审计、会话失效、平台趋势、前端拆包、CI、Docker Compose、OpenAPI、Vitest）
-- [x] M6 产品化 MVP（今日菜单限量/截单、营养与目标筛选、午餐订阅、AI 店长、顾客分层提醒）
-- [x] M6.1 移动 H5 + PWA（底部导航、移动端核心页面、安装到桌面、离线壳）
-- [x] M7.0 订阅与经营口径（默认取餐日、备餐展示、AI 置信度、支付接入设计）
-- [x] M8.0 订阅预留份数 + Element Plus 按需引入（首屏拆包、无 500KB 警告）
-
-## 答辩材料
-
-- 完整演示脚本：`docs/m5/demo-script.md`（15—20 分钟主线 + M6—M8 扩展 + Gitee 展示）
-- 答辩提示卡：`docs/m8/defense-guide.md`（同目录另有可打印 `defense-guide.html` / `defense-guide.pdf`）
-- 需求追踪与验收：`docs/m4/traceability.md`、`docs/m4/acceptance.md`
-- 课程扩展说明：`docs/m7/course-extension.md`；正式 04 附录随课程提交包提供
-
-## M5.4 体验补强（2026-10-31）
-
-- 登录会话过期时，任一业务请求返回 401 会清理当前页并跳转登录页，登录后可回到原页面。
-- 支付页显示实时剩余时间；超过支付截止时间后禁用支付按钮并提示订单即将取消。
-- 商家端、管理端头像菜单增加“修改密码”；消费者原有的个人中心改密保持不变。
-- 商家库存页支持“低库存（1—5）”“已售罄”筛选；后端 `/api/merchant/inventory` 增加 `stockState` 参数。
-- 商家导航的“消息”显示未读数徽标，进入消息页后可标记已读。
-- 管理端操作日志支持按动作 + 日期范围筛选，并可按当前筛选导出 UTF-8 CSV（带 BOM，Excel 可直接打开）。
-- 新增 RBAC/日志导出测试后，后端测试共 50 项。
-
-## M5.5 批次 B（2026-10-31）
-
-- 商家端新增独立“经营概览”工作台，登录商家端默认进入；汇总成交金额、订单、进行中售后、评价/待回复、低库存与售罄 SKU，并提供订单/售后/库存/评价快捷入口。
-- 商家订单、售后支持按订单号/收货人/手机号/售后原因关键字与日期范围筛选。
-- 消费者“我的订单”支持订单号/收货人关键字与日期范围筛选。
-- 消费者个人中心新增“我的评价”标签页，展示评分、内容、商家回复与平台隐藏原因，可跳转商品或订单。
-- 商品列表支持最低/最高价（按最低规格价）与“仅看有货”筛选。
-- 管理端账号管理支持重置消费者/商家密码，操作写入日志；日志动作筛选新增“重置密码”。
-- 新增批次 B 集成测试后，后端测试共 54 项。
-
-## M5.6 批次 C（2026-10-31）
-
-- 登录安全：同一用户名连续失败 5 次锁定 5 分钟；登录成功/失败均写入 `login_audits`，管理端“数据 / 日志”可按账号、结果、日期筛选查看。
-- 密码策略统一为 8—30 位且必须同时包含字母和数字（注册、改密、创建商家、管理员重置）。
-- 会话安全：修改密码或管理员重置密码后，目标账号已有会话在下一次请求时立即 `401`，前端统一回到登录页。
-- 平台趋势：管理端新增近 7 天（可自定义，最多 90 天）逐日订单/成交/新增用户/售后趋势与热销商品 TOP5。
-- 前端拆包：`element-plus`、`vue` 全家桶、`axios` 拆为独立缓存 chunk，业务入口从约 878KB 降到约 13KB。
-- OpenAPI：启动后端后访问 `http://127.0.0.1:8081/swagger-ui/index.html` 查看 Swagger UI，JSON 契约为 `/v3/api-docs`。
-- 前端单测：Vitest 覆盖密码策略与角色首页路由，共 9 项。
-- CI：`.github/workflows/ci.yml` 跑后端测试 + 前端构建/单测；本地等价脚本 `scripts/verify-local.sh`。
-- Docker Compose：`docker-compose.yml` 起 MySQL 8.4 + 后端 + Nginx 前端，首次启动自动导入 schema/seed。
-- 后端测试共 59 项。
-- 未纳入本批：Flyway（继续以 `db/schema.sql` 为唯一建表来源，避免与现有演示库迁移路径冲突）。
-
-### Docker Compose 一键部署（可选）
-
-```bash
-cp .env.example .env          # 按需修改数据库密码
-docker compose up -d --build
-# 浏览器访问 http://127.0.0.1:8091/
+```powershell
+# 需本机已安装 JDK 21（含 jlink）与 Node 20+
+powershell -ExecutionPolicy Bypass -File scripts/build-offline-package.ps1
+# 产物输出至 dist/lightweight-ecommerce-windows-offline.zip
 ```
-
-后端 API 在 `http://127.0.0.1:8081`，MySQL 映射到宿主机 `3307`。首次启动 MySQL 会执行 `db/schema.sql` + `db/seed.sql`；需要重置演示数据时执行 `docker compose down -v && docker compose up -d`。
-
-## M6 产品化 MVP（2026-10-31）
-
-从“课程电商”向“独立轻食小店经营系统”推进的一版 MVP：
-
-- **今日菜单**：商家每天选择 6—8 款在售商品、设置份数/截单时间/自提说明并发布；消费者首页与 `/shop/menu` 显示剩余份数、截单倒计时和营养标签；支付成功时原子扣减菜单份数，售罄后禁止继续下单。
-- **营养与目标**：SPU 增加热量、蛋白质、碳水、脂肪、过敏原、饮食标签（高蛋白/低卡/素食/无麸质/无乳制品）与目标标签（减脂/增肌/均衡）；商品列表可按目标/饮食筛选，详情页展示营养卡，商家编辑页可维护。
-- **午餐订阅（预约自提 MVP）**：消费者从今日菜单订阅商品、取餐日、自提时段与份数；可暂停/恢复/取消；商家“订阅备餐”按日期汇总总份数、分时段和分商品备餐量。当前为预约制、线下结算，不自动扣款。
-- **AI 店长**：基于订单、菜单、库存、评价生成经营简报、备货建议、热销 TOP5、低分评价优先回复和今日菜单海报文案；可对评价生成回复草稿。未配置大模型时使用规则洞察；设置 `EC_AI_ENABLED=true`、`EC_AI_API_KEY`、`EC_AI_BASE_URL`、`EC_AI_MODEL` 后调用 OpenAI 兼容接口润色。
-- **顾客运营**：按订单自动分新客/常客/沉睡客/高价值，支持选择顾客或一键唤醒沉睡客，发送站内“今日菜单已更新”提醒。
-- 新增后端集成测试后，后端测试共 **63 项**；前端 Vitest 共 **15 项**；`smoke:m1/m2/m3` 全过。
-
-### AI 店长配置（可选）
-
-```bash
-# 例：DeepSeek / 其他 OpenAI 兼容服务
-EC_AI_ENABLED=true
-EC_AI_API_KEY=your-key
-EC_AI_BASE_URL=https://api.deepseek.com
-EC_AI_MODEL=deepseek-chat
-```
-
-不配置也能使用规则版经营简报、备货建议和回复模板；不会把密钥暴露到前端。
-
-## M6.1 移动 H5 + PWA（2026-10-31）
-
-消费者端按手机浏览器/微信内 H5 使用场景做了适配；商家/管理后台继续以桌面 Web 为主。
-
-- **移动底部导航**：首页 / 菜单 / 购物车（数量角标）/ 订单 / 我的；商品详情、购物车、结算、支付、订单/售后详情自动隐藏底栏，给购买操作留空间。
-- **移动交互**：首页今日菜单横向滑动、商品双列卡片、移动端筛选底部抽屉、商品详情固定购买栏、购物车/结算吸底汇总、个人中心标签横向滚动、登录页紧凑品牌区。
-- **移动布局**：375×812 下全部消费者页面横向溢出 0；28 个页面/视口（含 375、1366、1920）Edge 检查 0 横向溢出、0 控制台错误，p95 加载 142ms。
-- **PWA**：`vite-plugin-pwa` 生成 manifest + Workbox Service Worker，预缓存 126 个构建资源；支持安装到桌面/主屏幕、离线下打开应用壳（API 数据仍需联网）。
-- **安装方式**：生产构建后通过 HTTPS 部署；浏览器地址栏/菜单选择“安装”，或在支持的浏览器中点击页面头部“安装”按钮；iOS Safari 用“添加到主屏幕”。
-- **边界**：当前是移动 H5，不是微信小程序；未接微信登录/微信 JSAPI 支付/订阅消息。支付仍为本地模拟，不产生真实资金。
-- 新增 PWA 构建依赖 `vite-plugin-pwa`；前端单测仍为 15 项，构建、三套冒烟通过。
-
-## M7.0 订阅与经营口径（2026-10-31）
-
-- 午餐订阅默认从**下一个取餐日**开始；手动修改开始日期后不再自动调整。
-- 商家「今日菜单」显示每个商品的**订阅备餐量**和当日总订阅份数，并明确“不计入菜单可售份数”。
-- AI 店长备货建议改为按**有销售天数**计算，显示销售天数与低/中/高置信度；样本少时提示仅供参考。
-- 新增 `docs/m7/payment-integration.md`：真实支付接入设计（商户资质、资金流、回调验签、退款、幂等、对账、分阶段实施）；当前仍为本地模拟支付。
-- 新增 `docs/m7/course-extension.md`：M6/M6.1 作为课程“产品化扩展”附录的建议，不改 41 条 FR 基线。
-- 后端 63 项测试、前端 15 项单测、三套冒烟通过。
-
-## M8.0 订阅预留与按需引入（2026-10-31）
-
-- **订阅预留**：当天的有效订阅会按 SPU 预留今日菜单份数；消费者看到的剩余份数 = 份数 - 已售 - 订阅预留；支付也不能卖出预留份。
-- 商家保存菜单时校验：份数不能低于“已售 + 订阅预留”，有订阅预留的商品不能从当天菜单移除。
-- 订阅暂停/取消会释放预留；退款不自动回补菜单份数。
-- **Element Plus 按需引入**：`unplugin-vue-components` + `ElementPlusResolver`，`ElConfigProvider` 保持中文；构建产物最大 JS 约 109KB，不再有 500KB chunk 警告（此前单个 vendor 约 998KB）。
-- 后端测试 64 项、前端单测 15 项、三套冒烟、28 页面/3 视口布局检查（0 溢出、0 控制台错误）通过。
-
-## 数据库说明
-
-开发默认 H2 文件库（`backend/data/ecdb`），JPA `ddl-auto=update` 自动建表，`DataInitializer` 写入演示店铺、分类、8 个商品、演示账号和默认地址。
-
-**M4 起 MySQL 为验收库**：`db/schema.sql` 管 22 张表（18 张业务表 + `login_audits` + 今日菜单 2 表 + 午餐订阅表），`db/seed.sql` 管干净演示数据；`application-mysql.yml` 与 `application-local.yml` 均为 `ddl-auto=validate`，端口 8081。建号与导入步骤见 `db/README.md`。
-
-```bat
-deploy\reset-demo-mysql.bat     :: schema + seed（root 密码提示）
-deploy\dev-backend-mysql.bat    :: 启动 8081 MySQL 后端
-deploy\backup-mysql.bat         :: 备份到 backups/
-deploy\restore-mysql.bat backups\xxx.sql
-```
-
-MySQL 8081 实测：schema 22 表、seed 3 用户/8 商品/12 SKU/今日菜单 6 款；`smoke:m1/m2/m3` 全通过；备份 16,010B/0.08s，恢复 0.25s。详见 `docs/m4/acceptance.md`。
-
-## 需求口径
-
-- 订单 7 状态：待支付、待发货、待收货、已完成、售后中、已退款、已取消
-- 售后 8 状态：待商家审核、待买家退货、待商家收货、待商家补发、退款中、售后完成、已拒绝、已关闭
-- 售后 3 类型：仅退款、退货退款、换货
-- 不做：真实支付/物流、多商家、优惠券、积分、客服、直播、移动端 App、评价图片、追评、商家申诉

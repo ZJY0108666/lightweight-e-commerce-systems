@@ -22,9 +22,11 @@ frontend/dist/
 backend/src/main/resources/application-local.yml
 backend/src/main/resources/application-local.yaml
 
-# Local demo data
+# Local demo data & release artifacts
 data/
 uploads/
+dist/
+backend/src/main/resources/static/
 
 # OS
 .DS_Store

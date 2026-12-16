@@ -1,0 +1,24 @@
+# Stage 1: Build frontend static assets
+FROM node:24-alpine AS frontend-builder
+WORKDIR /app
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+# Stage 2: Bundle frontend static assets into Spring Boot fat JAR
+FROM eclipse-temurin:21-jdk-alpine AS backend-builder
+WORKDIR /app
+COPY backend/ ./
+COPY --from=frontend-builder /app/dist ./src/main/resources/static
+RUN chmod +x mvnw && ./mvnw -B -DskipTests package && cp target/*.jar /app/app.jar
+
+# Stage 3: Minimal JRE runtime image
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY --from=backend-builder /app/app.jar /app/app.jar
+RUN mkdir -p /app/data /app/uploads
+ENV SPRING_PROFILES_ACTIVE=demo \
+    TZ=Asia/Shanghai
+EXPOSE 8080
+ENTRYPOINT ["java", "-Djava.awt.headless=true", "-jar", "/app/app.jar"]

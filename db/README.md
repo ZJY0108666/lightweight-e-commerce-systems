@@ -90,3 +90,17 @@ deploy\restore-mysql.bat backups\your-backup.sql
 备份脚本用 `ec_app`、`--single-transaction`，输出在 `backups/`（已 gitignore）；恢复脚本用 root 覆盖 `ec_platform`，执行前会提示确认密码。课堂演示前建议先备份再 reset。
 
 M4 实测（2026-10-29）：旧库 11 表备份 16,010 B / 0.08 s；恢复到临时库后 11 表、1 订单、8 商品校验通过，临时库已删除；M4 新库为 18 表。
+
+## 增量迁移说明（M9 → P5）
+
+如果本地或生产使用的是早期版本创建的 MySQL `ec_platform` 库（而非重新执行最新 `db/schema.sql`），请按顺序执行以下增量迁移脚本，以确保 `spring.jpa.hibernate.ddl-auto=validate` 与最新实体完全一致：
+
+1. `db/migration-m9.sql`：多商家与店铺隔离字段。
+2. `db/migration-m10.sql`：新增 `health_profiles` 表与 `reviews.images` 列。
+3. `db/migration-p1.sql`、`db/migration-p1.1.sql`、`db/migration-p1.2.sql`：商家备餐中心（配方、采购单与截单快照表）。
+4. `db/migration-p2.sql`：营养目标订阅表与健康目标扩展。
+5. `db/migration-p3.sql`、`db/migration-p3.1.sql`：自提时段容量与订单/订阅取餐码。
+6. `db/migration-p4-fix.sql`：为 `orders`、`after_sales`、`addresses`、`order_items`、`users` 补齐高频查询与定时任务索引。
+7. `db/migration-p5-opt.sql`：为 `meal_subscriptions` 补充 `unit_price_cents`、`weekly_price_cents`、`paid_at` 计费闭环列。
+
+> 全新部署直接执行 `db/schema.sql` + `db/seed.sql` 即可，已包含上述所有表结构与索引定义。

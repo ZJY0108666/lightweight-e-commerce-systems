@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: lightweight-ecommerce-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile.demo
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: EC_SEED_ENABLED
+        value: "true"
