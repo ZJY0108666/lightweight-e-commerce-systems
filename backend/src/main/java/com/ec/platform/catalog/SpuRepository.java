@@ -13,6 +13,8 @@ public interface SpuRepository extends JpaRepository<Spu, Long> {
 
     List<Spu> findByStatusOrderByIdDesc(SpuStatus status);
 
+    List<Spu> findByShopIdOrderByIdAsc(Long shopId);
+
     List<Spu> findByShopIdAndStatusOrderByIdDesc(Long shopId, SpuStatus status);
 
     List<Spu> findByShopIdAndStatusAndCategoryIdOrderByIdDesc(Long shopId, SpuStatus status, Long categoryId);

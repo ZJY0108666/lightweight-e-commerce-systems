@@ -96,13 +96,40 @@ class M10NutritionReviewIntegrationTest extends M3TestSupport {
                 "allergens", List.of("蛋", "甲壳类", "麸质", "乳制品", "坚果", "大豆"),
                 "dietTags", List.of()
         ), consumer);
-        JsonNode allFiltered = postOk("/api/ai/nutritionist",
+        JsonNode strictSafe = postOk("/api/ai/nutritionist",
                 Map.of("shopId", 1), consumer).path("data");
-        assertEquals(0, allFiltered.path("items").size());
-        assertTrue(allFiltered.path("summary").asText().contains("过敏原"));
+        assertTrue(strictSafe.path("items").size() > 0, "扩充后应存在完全无6类常见过敏原的菜品");
+        for (JsonNode item : strictSafe.path("items")) {
+            JsonNode detail = getJson("/api/shops/1/products/" + item.path("spuId").asLong(), null)
+                    .path("data");
+            String allergensText = detail.path("allergens").isNull() ? "" : detail.path("allergens").asText("");
+            assertFalse(allergensText.contains("蛋"));
+            assertFalse(allergensText.contains("甲壳类"));
+            assertFalse(allergensText.contains("麸质"));
+            assertFalse(allergensText.contains("乳制品"));
+            assertFalse(allergensText.contains("坚果"));
+            assertFalse(allergensText.contains("大豆"));
+        }
 
         MvcResult guest = postJson("/api/ai/nutritionist", Map.of("shopId", 1), null);
         assertEquals(401, guest.getResponse().getStatus());
+    }
+
+    @Test
+    void expandedDefaultCatalogAndDailyMenusAreSeededForBothShops() throws Exception {
+        JsonNode shop1Products = getJson("/api/shops/1/products?page=1&size=50", null)
+                .path("data").path("items");
+        assertEquals(12, shop1Products.size());
+        JsonNode shop1Menu = getJson("/api/shops/1/daily-menu", null)
+                .path("data").path("items");
+        assertEquals(10, shop1Menu.size());
+
+        JsonNode shop2Products = getJson("/api/shops/2/products?page=1&size=50", null)
+                .path("data").path("items");
+        assertEquals(10, shop2Products.size());
+        JsonNode shop2Menu = getJson("/api/shops/2/daily-menu", null)
+                .path("data").path("items");
+        assertEquals(8, shop2Menu.size());
     }
 
     @Test

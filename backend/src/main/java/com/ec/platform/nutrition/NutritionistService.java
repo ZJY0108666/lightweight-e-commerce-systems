@@ -1,8 +1,10 @@
 package com.ec.platform.nutrition;
 
 import com.ec.platform.ai.AiTextService;
+import com.ec.platform.catalog.Sku;
 import com.ec.platform.catalog.Spu;
 import com.ec.platform.catalog.SpuRepository;
+import com.ec.platform.catalog.SpuStatus;
 import com.ec.platform.health.HealthProfileDto;
 import com.ec.platform.health.HealthProfileService;
 import com.ec.platform.menu.DailyMenuDto;
@@ -113,13 +115,16 @@ public class NutritionistService {
                     List.of(), "今日菜单的可售菜品已经卖完了，可以过一会儿再来看看。", false));
         }
 
-        List<Candidate> allowed = available.stream()
+        List<Candidate> allowed = new ArrayList<>(available.stream()
                 .filter(candidate -> allowed(candidate, profile))
-                .toList();
+                .toList());
+        if (allowed.size() < 3) {
+            appendShopFallbackCandidates(request.shopId(), profile, allowed);
+        }
         if (allowed.isEmpty()) {
             String reason = profile.configured() && !profile.allergens().isEmpty()
-                    ? "今日菜单中没有完全避开你标注过敏原（" + String.join("、", profile.allergens()) + "）的菜品"
-                    : "今日菜单中没有符合你饮食偏好的菜品";
+                    ? "今日菜单与在售商品中没有完全避开你标注过敏原（" + String.join("、", profile.allergens()) + "）的菜品"
+                    : "今日菜单与在售商品中没有符合你饮食偏好的菜品";
             return RecommendContext.immediate(result(profile, healthSummary, menu, targetCalories, targetProtein,
                     List.of(), reason + "，建议联系商家确认实际配料后再下单。", false));
         }
@@ -217,6 +222,52 @@ public class NutritionistService {
                 aiGenerated,
                 DISCLAIMER
         );
+    }
+
+    private void appendShopFallbackCandidates(Long shopId, HealthProfileDto profile, List<Candidate> allowed) {
+        Set<Long> seenIds = allowed.stream()
+                .map(candidate -> candidate.item().spuId())
+                .collect(Collectors.toCollection(HashSet::new));
+        for (Spu spu : spuRepository.findByShopIdAndStatusOrderByIdDesc(shopId, SpuStatus.ON_SALE)) {
+            if (!seenIds.add(spu.getId())) {
+                continue;
+            }
+            List<Sku> activeSkus = spu.getSkus().stream().filter(Sku::isActive).toList();
+            int stock = activeSkus.stream().mapToInt(Sku::getStock).sum();
+            if (stock <= 0) {
+                continue;
+            }
+            Sku defaultSku = activeSkus.stream()
+                    .filter(sku -> sku.getStock() > 0)
+                    .min(Comparator.comparingLong(Sku::getPriceCents))
+                    .orElse(null);
+            if (defaultSku == null) {
+                continue;
+            }
+            DailyMenuItemDto synthetic = new DailyMenuItemDto(
+                    spu.getId(),
+                    spu.getTitle(),
+                    spu.getSubtitle(),
+                    spu.getMainImage(),
+                    defaultSku.getPriceCents(),
+                    defaultSku.getId(),
+                    spu.getCalories(),
+                    spu.getProteinGrams(),
+                    spu.getDietTags(),
+                    spu.getGoalTags(),
+                    stock,
+                    0,
+                    0,
+                    stock,
+                    false,
+                    stock,
+                    spu.getAllergens()
+            );
+            Candidate extra = new Candidate(synthetic, spu);
+            if (allowed(extra, profile)) {
+                allowed.add(extra);
+            }
+        }
     }
 
     private boolean allowed(Candidate candidate, HealthProfileDto profile) {
