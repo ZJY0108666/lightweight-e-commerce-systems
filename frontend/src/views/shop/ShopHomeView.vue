@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowRight, CircleCheck } from '@element-plus/icons-vue'
+import { ArrowRight, CircleCheck, Dish, MagicStick } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import DailyMenuCard from '../../components/DailyMenuCard.vue'
 import ProductCard from '../../components/ProductCard.vue'
@@ -115,11 +115,46 @@ function goPrimaryAction() {
           <img src="/products/jasmine-tea.svg" alt="冷萃茉莉茶" />
         </div>
         <div class="floating-note">
-          <span>今日供应</span>
-          <strong>{{ products.length || 8 }} 款</strong>
+          <div class="floating-top">
+            <span>今日在售</span>
+            <RouterLink :to="menuPath" class="floating-pill">今日限量</RouterLink>
+          </div>
+          <strong class="tabular-nums">{{ products.length || 8 }} 款</strong>
           <small>小份现做 · 适合一人食</small>
         </div>
       </div>
+    </section>
+
+    <section class="spotlight-band">
+      <RouterLink :to="menuPath" class="spotlight-card">
+        <div class="spotlight-icon menu">
+          <el-icon :size="22"><Dish /></el-icon>
+        </div>
+        <div class="spotlight-copy">
+          <span class="spotlight-tag">DAILY KITCHEN</span>
+          <h3>今日现做菜单直达</h3>
+          <p>
+            {{
+              dailyMenu?.published && dailyMenu.items.length
+                ? `今日上线 ${dailyMenu.items.length} 道现烹餐食，按时段出餐、售完即止`
+                : '每日甄选时蔬与优质蛋白，当天现做新鲜直出'
+            }}
+          </p>
+        </div>
+        <el-icon class="spotlight-arrow"><ArrowRight /></el-icon>
+      </RouterLink>
+
+      <RouterLink :to="planPath" class="spotlight-card">
+        <div class="spotlight-icon ai">
+          <el-icon :size="22"><MagicStick /></el-icon>
+        </div>
+        <div class="spotlight-copy">
+          <span class="spotlight-tag">AI NUTRITIONIST</span>
+          <h3>AI 营养师智能配餐</h3>
+          <p>结合身高体重与健康目标，智能生成本周轻食搭配并按周订阅自提</p>
+        </div>
+        <el-icon class="spotlight-arrow"><ArrowRight /></el-icon>
+      </RouterLink>
     </section>
 
     <section v-if="dailyMenu?.published && dailyMenu.items.length" class="daily-section">
@@ -206,20 +241,20 @@ function goPrimaryAction() {
 
     <section class="promise-strip">
       <div>
-        <strong>01</strong>
-        <span>独立店铺经营</span>
+        <strong class="tabular-nums">01</strong>
+        <span>每日新鲜现做 · 当日食材现烹</span>
       </div>
       <div>
-        <strong>02</strong>
-        <span>下单后在线支付</span>
+        <strong class="tabular-nums">02</strong>
+        <span>热量营养透明 · 精准标注宏量营养</span>
       </div>
       <div>
-        <strong>03</strong>
-        <span>商家发货，消费者确认收货</span>
+        <strong class="tabular-nums">03</strong>
+        <span>预约自提免排队 · 按时段新鲜出餐</span>
       </div>
       <div>
-        <strong>04</strong>
-        <span>支持售后与评价</span>
+        <strong class="tabular-nums">04</strong>
+        <span>品质售后保障 · 餐品问题极速响应</span>
       </div>
     </section>
   </div>
@@ -229,7 +264,7 @@ function goPrimaryAction() {
 .home-page {
   display: flex;
   flex-direction: column;
-  gap: 46px;
+  gap: 50px;
 }
 
 .hero {
@@ -237,13 +272,14 @@ function goPrimaryAction() {
   grid-template-columns: 1.05fr 0.95fr;
   gap: 34px;
   align-items: stretch;
-  min-height: 420px;
-  padding: 44px;
+  min-height: 430px;
+  padding: 48px;
   color: #f6f1e6;
   background:
-    radial-gradient(circle at 86% 12%, rgba(232, 178, 122, 0.3), transparent 34%),
+    radial-gradient(circle at 86% 12%, rgba(232, 178, 122, 0.28), transparent 36%),
     linear-gradient(145deg, #133f35, #1b5748 58%, #164537);
   border-radius: 26px;
+  box-shadow: var(--shadow-md);
   overflow: hidden;
 }
 
@@ -268,9 +304,10 @@ function goPrimaryAction() {
 
 .hero h1 {
   margin: 0;
-  font-size: clamp(42px, 5vw, 64px);
-  line-height: 1.06;
-  letter-spacing: -0.035em;
+  font-family: var(--font-serif);
+  font-size: clamp(40px, 5vw, 62px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
 }
 
 .hero-intro {
@@ -367,29 +404,136 @@ function goPrimaryAction() {
   bottom: 6%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 14px 18px;
-  color: var(--ink);
-  background: rgba(251, 250, 246, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 14px;
-  box-shadow: 0 18px 36px rgba(10, 30, 24, 0.2);
+  gap: 6px;
+  min-width: 190px;
+  padding: 16px 18px;
+  color: #fbf9f2;
+  background: rgba(21, 56, 47, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.floating-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .floating-note span {
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(246, 241, 230, 0.78);
+}
+
+.floating-pill {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #154d40;
+  background: #f0c894;
+  border-radius: var(--radius-pill);
 }
 
 .floating-note strong {
   font-size: 26px;
-  letter-spacing: -0.03em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #ffffff;
 }
 
 .floating-note small {
+  font-size: 12px;
+  color: rgba(246, 241, 230, 0.74);
+}
+
+.spotlight-band {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 20px;
+  background: var(--surface-tint);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: 22px;
+}
+
+.spotlight-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 20px;
+  gap: 14px;
+  align-items: center;
+  padding: 18px 20px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 0.24s var(--ease-out),
+    box-shadow 0.24s var(--ease-out),
+    border-color 0.24s var(--ease-out);
+}
+
+.spotlight-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(31, 111, 92, 0.26);
+  box-shadow: var(--shadow-sm);
+}
+
+.spotlight-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+
+.spotlight-icon.menu {
+  color: var(--brand-deep);
+  background: #e8f3ee;
+}
+
+.spotlight-icon.ai {
+  color: #b45b25;
+  background: #fdf1e7;
+}
+
+.spotlight-copy {
+  min-width: 0;
+}
+
+.spotlight-tag {
+  display: block;
   font-size: 10px;
-  color: #9a9587;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+
+.spotlight-copy h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.spotlight-copy p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.spotlight-arrow {
+  color: var(--muted);
+  transition: transform 0.24s var(--ease-out), color 0.24s var(--ease-out);
+}
+
+.spotlight-card:hover .spotlight-arrow {
+  color: var(--brand);
+  transform: translateX(3px);
 }
 
 .daily-section {
@@ -424,8 +568,9 @@ function goPrimaryAction() {
 
 .section-heading h2 {
   margin: 0;
-  font-size: 26px;
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  letter-spacing: -0.02em;
 }
 
 .text-link {
@@ -446,14 +591,20 @@ function goPrimaryAction() {
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 16px;
+  padding: 12px 18px;
   font-size: 13px;
+  font-weight: 500;
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-xs);
   cursor: pointer;
-  transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease;
+  transition:
+    border-color 0.22s var(--ease-out),
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    background 0.22s var(--ease-out);
 }
 
 .category-chip span {
@@ -461,9 +612,10 @@ function goPrimaryAction() {
 }
 
 .category-chip:hover {
-  background: #f2f8f5;
+  background: var(--surface-tint);
   border-color: var(--brand);
-  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
 }
 
 .product-grid {
@@ -485,31 +637,31 @@ function goPrimaryAction() {
 .promise-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  background: var(--line);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  gap: 12px;
 }
 
 .promise-strip div {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 18px;
-  background: rgba(255, 255, 255, 0.68);
+  padding: 20px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .promise-strip strong {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
 }
 
 .promise-strip span {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.6;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .plan-cta {
@@ -518,12 +670,13 @@ function goPrimaryAction() {
   justify-content: space-between;
   gap: 28px;
   flex-wrap: wrap;
-  padding: 28px 30px;
+  padding: 30px 32px;
   background:
-    radial-gradient(circle at 90% 10%, rgba(232, 178, 122, 0.18), transparent 34%),
-    linear-gradient(135deg, #edf3ec, #f8f3e7 70%);
-  border: 1px solid #cfe2dc;
+    radial-gradient(circle at 90% 10%, rgba(232, 178, 122, 0.2), transparent 36%),
+    var(--surface-tint);
+  border: 1px solid rgba(21, 77, 64, 0.12);
   border-radius: 22px;
+  box-shadow: var(--shadow-xs);
 }
 
 .plan-cta-copy {
@@ -532,8 +685,9 @@ function goPrimaryAction() {
 
 .plan-cta h2 {
   margin: 0;
-  font-size: clamp(26px, 3vw, 36px);
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 3vw, 34px);
+  letter-spacing: -0.02em;
 }
 
 .plan-cta-copy > p:not(.eyebrow) {
@@ -614,6 +768,15 @@ function goPrimaryAction() {
 }
 
 @media (max-width: 760px) {
+  .home-page {
+    gap: 36px;
+  }
+
+  .spotlight-band {
+    grid-template-columns: 1fr;
+    padding: 14px;
+  }
+
   .hero {
     min-height: auto;
     padding: 24px;

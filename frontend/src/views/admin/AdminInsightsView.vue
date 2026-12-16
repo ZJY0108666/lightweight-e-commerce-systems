@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Download, Refresh } from '@element-plus/icons-vue'
+import {
+  ChatDotRound,
+  Download,
+  Goods,
+  Refresh,
+  Tickets,
+  UserFilled,
+} from '@element-plus/icons-vue'
 import EChartBox from '../../components/EChartBox.vue'
 import {
   exportOperationLogs,
@@ -41,9 +48,12 @@ const trendChartOption = computed<ECOption>(() => {
   return {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(255, 253, 248, 0.96)',
-      borderColor: '#e5dfd0',
+      backgroundColor: 'rgba(255, 255, 255, 0.96)',
+      borderColor: '#e6ebe8',
+      borderWidth: 1,
+      padding: [10, 14],
       textStyle: { color: '#1c2a27', fontSize: 12 },
+      extraCssText: 'border-radius: 12px; box-shadow: 0 14px 32px rgba(21, 77, 64, 0.12);',
       formatter(params) {
         const list = Array.isArray(params) ? params : [params]
         const idx = list[0]?.dataIndex ?? 0
@@ -61,13 +71,13 @@ const trendChartOption = computed<ECOption>(() => {
     legend: {
       top: 0,
       right: 0,
-      textStyle: { color: '#5f6d66', fontSize: 11 },
+      textStyle: { color: '#5f6d66', fontSize: 12 },
     },
     grid: { left: 42, right: 56, top: 38, bottom: 26 },
     xAxis: {
       type: 'category',
       data: days.map((day) => day.date.slice(5)),
-      axisLine: { lineStyle: { color: '#e5dfd0' } },
+      axisLine: { lineStyle: { color: '#e6ebe8' } },
       axisLabel: { color: '#5f6d66', fontSize: 11 },
     },
     yAxis: [
@@ -76,7 +86,7 @@ const trendChartOption = computed<ECOption>(() => {
         name: '订单数',
         minInterval: 1,
         nameTextStyle: { color: '#5f6d66', fontSize: 11 },
-        splitLine: { lineStyle: { color: '#f0ece1' } },
+        splitLine: { lineStyle: { color: '#e6ebe8', type: 'dashed' } },
         axisLabel: { color: '#5f6d66', fontSize: 11 },
       },
       {
@@ -92,7 +102,20 @@ const trendChartOption = computed<ECOption>(() => {
         name: '订单数',
         type: 'bar',
         barMaxWidth: 24,
-        itemStyle: { color: '#1f6f5c', borderRadius: [5, 5, 0, 0] },
+        itemStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: '#1f6f5c' },
+              { offset: 1, color: '#4d9281' },
+            ],
+          },
+          borderRadius: [6, 6, 0, 0],
+        },
         data: days.map((day) => day.orders),
       },
       {
@@ -102,9 +125,21 @@ const trendChartOption = computed<ECOption>(() => {
         smooth: true,
         symbol: 'circle',
         symbolSize: 6,
-        itemStyle: { color: '#d97706' },
-        lineStyle: { width: 2.5, color: '#d97706' },
-        areaStyle: { color: 'rgba(217, 119, 6, 0.08)' },
+        itemStyle: { color: '#c97a43' },
+        lineStyle: { width: 2.5, color: '#c97a43' },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(201, 122, 67, 0.22)' },
+              { offset: 1, color: 'rgba(201, 122, 67, 0.02)' },
+            ],
+          },
+        },
         data: days.map((day) => Number((day.revenueCents / 100).toFixed(2))),
       },
     ],
@@ -117,9 +152,12 @@ const topProductsChartOption = computed<ECOption>(() => {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      backgroundColor: 'rgba(255, 253, 248, 0.96)',
-      borderColor: '#e5dfd0',
+      backgroundColor: 'rgba(255, 255, 255, 0.96)',
+      borderColor: '#e6ebe8',
+      borderWidth: 1,
+      padding: [10, 14],
       textStyle: { color: '#1c2a27', fontSize: 12 },
+      extraCssText: 'border-radius: 12px; box-shadow: 0 14px 32px rgba(21, 77, 64, 0.12);',
       formatter(params) {
         const list = Array.isArray(params) ? params : [params]
         const idx = list[0]?.dataIndex ?? 0
@@ -132,15 +170,15 @@ const topProductsChartOption = computed<ECOption>(() => {
     grid: { left: 8, right: 20, top: 8, bottom: 16, containLabel: true },
     xAxis: {
       type: 'value',
-      splitLine: { lineStyle: { color: '#f0ece1' } },
-      axisLabel: { color: '#5f6d66', fontSize: 10 },
+      splitLine: { lineStyle: { color: '#e6ebe8', type: 'dashed' } },
+      axisLabel: { color: '#5f6d66', fontSize: 11 },
     },
     yAxis: {
       type: 'category',
       data: items.map((item) =>
         item.title.length > 8 ? `${item.title.slice(0, 8)}…` : item.title,
       ),
-      axisLine: { lineStyle: { color: '#e5dfd0' } },
+      axisLine: { lineStyle: { color: '#e6ebe8' } },
       axisLabel: { color: '#1c2a27', fontSize: 11 },
     },
     series: [
@@ -148,7 +186,20 @@ const topProductsChartOption = computed<ECOption>(() => {
         name: '销售额',
         type: 'bar',
         barMaxWidth: 16,
-        itemStyle: { color: '#1f6f5c', borderRadius: [0, 5, 5, 0] },
+        itemStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 1,
+            y2: 0,
+            colorStops: [
+              { offset: 0, color: '#7b938b' },
+              { offset: 1, color: '#1f6f5c' },
+            ],
+          },
+          borderRadius: [0, 6, 6, 0],
+        },
         data: items.map((item) => Number((item.revenueCents / 100).toFixed(2))),
       },
     ],
@@ -355,24 +406,36 @@ async function exportLogs() {
 
     <section v-if="overview" class="stat-grid">
       <article class="stat">
-        <span>消费者 / 商家</span>
-        <strong>{{ overview.consumers }} / {{ overview.merchants }}</strong>
-        <small>禁用账号 {{ overview.disabledUsers }}</small>
+        <div class="stat-top">
+          <span>消费者 / 商家</span>
+          <span class="stat-icon green"><el-icon><UserFilled /></el-icon></span>
+        </div>
+        <strong class="tabular-nums">{{ overview.consumers }} / {{ overview.merchants }}</strong>
+        <small class="tabular-nums">禁用账号 {{ overview.disabledUsers }}</small>
       </article>
       <article class="stat">
-        <span>商品状态</span>
-        <strong>{{ overview.productsOnSale }} 在售</strong>
-        <small>下架 {{ overview.productsOffSale }} · 强制下架 {{ overview.productsForcedOff }}</small>
+        <div class="stat-top">
+          <span>商品状态</span>
+          <span class="stat-icon sage"><el-icon><Goods /></el-icon></span>
+        </div>
+        <strong class="tabular-nums">{{ overview.productsOnSale }} 在售</strong>
+        <small class="tabular-nums">下架 {{ overview.productsOffSale }} · 强制下架 {{ overview.productsForcedOff }}</small>
       </article>
       <article class="stat">
-        <span>订单与售后</span>
-        <strong>{{ overview.totalOrders }} / {{ overview.totalAfterSales }}</strong>
-        <small>成交金额 {{ formatPrice(overview.revenueCents) }}</small>
+        <div class="stat-top">
+          <span>订单与售后</span>
+          <span class="stat-icon green"><el-icon><Tickets /></el-icon></span>
+        </div>
+        <strong class="tabular-nums">{{ overview.totalOrders }} / {{ overview.totalAfterSales }}</strong>
+        <small class="tabular-nums">成交金额 {{ formatPrice(overview.revenueCents) }}</small>
       </article>
       <article class="stat">
-        <span>评价与举报</span>
-        <strong>{{ overview.totalReviews }} / {{ overview.pendingReports }}</strong>
-        <small>已隐藏评价 {{ overview.hiddenReviews }} 条</small>
+        <div class="stat-top">
+          <span>评价与举报</span>
+          <span class="stat-icon amber"><el-icon><ChatDotRound /></el-icon></span>
+        </div>
+        <strong class="tabular-nums">{{ overview.totalReviews }} / {{ overview.pendingReports }}</strong>
+        <small class="tabular-nums">已隐藏评价 {{ overview.hiddenReviews }} 条</small>
       </article>
     </section>
 
@@ -401,10 +464,10 @@ async function exportLogs() {
 
       <template v-if="trend">
         <div class="trend-summary">
-          <div><span>订单</span><strong>{{ trend.totalOrders }}</strong></div>
-          <div><span>成交金额</span><strong>{{ formatPrice(trend.revenueCents) }}</strong></div>
-          <div><span>新增用户</span><strong>{{ trend.newUsers }}</strong></div>
-          <div><span>售后单</span><strong>{{ trend.totalAfterSales }}</strong></div>
+          <div><span>订单</span><strong class="tabular-nums">{{ trend.totalOrders }}</strong></div>
+          <div><span>成交金额</span><strong class="tabular-nums">{{ formatPrice(trend.revenueCents) }}</strong></div>
+          <div><span>新增用户</span><strong class="tabular-nums">{{ trend.newUsers }}</strong></div>
+          <div><span>售后单</span><strong class="tabular-nums">{{ trend.totalAfterSales }}</strong></div>
         </div>
 
         <div class="trend-grid">
@@ -631,8 +694,9 @@ async function exportLogs() {
 
 .page-heading h1 {
   margin: 0;
-  font-size: clamp(30px, 4vw, 44px);
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3.6vw, 40px);
+  letter-spacing: -0.02em;
 }
 
 .eyebrow {
@@ -652,21 +716,54 @@ async function exportLogs() {
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .stat {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 18px;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  gap: 8px;
+  padding: 20px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
+}
+
+.stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stat-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  font-size: 15px;
+}
+
+.stat-icon.green {
+  color: var(--brand-deep);
+  background: #e8f3ee;
+}
+
+.stat-icon.amber {
+  color: #b45b25;
+  background: #fdf1e7;
+}
+
+.stat-icon.sage {
+  color: #516b62;
+  background: #edf2ef;
 }
 
 .stat span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -676,8 +773,8 @@ async function exportLogs() {
 }
 
 .stat small {
-  font-size: 10px;
-  color: #9a9587;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .trend-summary {
@@ -691,14 +788,14 @@ async function exportLogs() {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px;
-  background: #fbfaf6;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  padding: 13px 14px;
+  background: #f8faf9;
+  border: 1px solid #e4eae6;
+  border-radius: 12px;
 }
 
 .trend-summary span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -752,10 +849,11 @@ async function exportLogs() {
 }
 
 .panel {
-  padding: 20px;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  padding: 22px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .panel-heading {

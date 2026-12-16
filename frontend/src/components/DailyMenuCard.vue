@@ -8,7 +8,7 @@ import SafeImage from './SafeImage.vue'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
 import type { DailyMenuItem } from '../types'
-import { formatPrice } from '../utils/format'
+import { splitPrice } from '../utils/format'
 import { dietLabels, goalLabels } from '../utils/food'
 import { shopProductPath } from '../utils/shopRoute'
 
@@ -18,6 +18,7 @@ const cart = useCartStore()
 const router = useRouter()
 const route = useRoute()
 const adding = ref(false)
+const priceParts = computed(() => splitPrice(props.item.priceCents))
 
 const disabled = computed(() =>
   props.item.soldOut || props.cutoffPassed || !props.item.defaultSkuId
@@ -52,12 +53,16 @@ async function addToCart() {
     <RouterLink :to="shopProductPath(props.shopId, item.spuId)" class="menu-image">
       <SafeImage :src="item.mainImage" :alt="item.title" />
       <span v-if="item.soldOut" class="sold-badge">今日售罄</span>
-      <span v-else class="remaining-badge">还剩 {{ item.remaining }} 份</span>
+      <span v-else class="remaining-badge tabular-nums">还剩 {{ item.remaining }} 份</span>
     </RouterLink>
     <div class="menu-body">
       <div class="menu-title">
         <h3>{{ item.title }}</h3>
-        <span>{{ formatPrice(item.priceCents) }}</span>
+        <span class="price tabular-nums">
+          <span class="price-symbol">{{ priceParts.symbol }}</span>
+          <span class="price-whole">{{ priceParts.whole }}</span>
+          <span class="price-decimal">{{ priceParts.decimal }}</span>
+        </span>
       </div>
       <p>{{ item.subtitle }}</p>
       <div class="menu-tags">
@@ -93,15 +98,20 @@ async function addToCart() {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.76);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 0.26s var(--ease-out),
+    box-shadow 0.26s var(--ease-out),
+    border-color 0.26s var(--ease-out);
 }
 
 .menu-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 16px 30px rgba(31, 55, 47, 0.1);
+  border-color: rgba(31, 111, 92, 0.24);
+  box-shadow: var(--shadow-hover);
 }
 
 .menu-card.soldOut {
@@ -113,13 +123,18 @@ async function addToCart() {
   display: block;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  background: #e8e1d3;
+  background: #eae4d7;
 }
 
-.menu-image img {
+.menu-image :deep(img) {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.45s var(--ease-out);
+}
+
+.menu-card:hover .menu-image :deep(img) {
+  transform: scale(1.04);
 }
 
 .remaining-badge,
@@ -127,23 +142,25 @@ async function addToCart() {
   position: absolute;
   top: 10px;
   right: 10px;
-  padding: 4px 9px;
-  font-size: 10px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 500;
   color: #fffaf0;
-  background: rgba(19, 63, 53, 0.78);
-  border-radius: 999px;
+  background: rgba(19, 63, 53, 0.82);
+  border-radius: var(--radius-pill);
+  backdrop-filter: blur(6px);
 }
 
 .sold-badge {
-  background: rgba(120, 62, 55, 0.82);
+  background: rgba(120, 62, 55, 0.86);
 }
 
 .menu-body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 7px;
-  padding: 14px 15px 15px;
+  gap: 8px;
+  padding: 15px 16px 16px;
 }
 
 .menu-title {
@@ -155,52 +172,81 @@ async function addToCart() {
 
 .menu-title h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--ink);
 }
 
-.menu-title span {
-  font-size: 16px;
-  font-weight: 700;
+.price {
+  display: inline-flex;
+  align-items: baseline;
+  flex: 0 0 auto;
   color: var(--accent);
+  letter-spacing: -0.02em;
+}
+
+.price-symbol {
+  font-size: 12px;
+  font-weight: 600;
+  margin-right: 1px;
+}
+
+.price-whole {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.price-decimal {
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .menu-body p {
-  min-height: 18px;
+  display: -webkit-box;
+  min-height: 34px;
   margin: 0;
-  font-size: 11px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .menu-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
 }
 
 .tag {
-  padding: 2px 6px;
-  font-size: 9px;
-  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  border-radius: var(--radius-pill);
 }
 
 .tag.nutrition {
-  color: var(--brand);
-  background: #e8f1ee;
+  color: var(--brand-deep);
+  background: #e8f3ee;
 }
 
 .tag.goal {
-  color: #9a5b22;
-  background: #f7eadb;
+  color: #b45b25;
+  background: #fdf1e7;
 }
 
 .tag.diet {
-  color: #4f6b3f;
-  background: #edf3e5;
+  color: #3f6236;
+  background: #edf4e7;
 }
 
 .tag.reserved {
-  color: #96631c;
-  background: #fdf6e7;
+  color: #b45b25;
+  background: #fdf1e7;
 }
 
 .menu-actions {
@@ -209,11 +255,11 @@ async function addToCart() {
   justify-content: space-between;
   gap: 8px;
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: 6px;
 }
 
 .menu-note {
-  font-size: 10px;
-  color: #9a9587;
+  font-size: 12px;
+  color: var(--muted);
 }
 </style>

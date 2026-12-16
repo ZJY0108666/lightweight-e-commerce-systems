@@ -8,6 +8,22 @@
   --line: #e3ded1;
   --mono: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
 
+  --surface-canvas: #f5f1e8;
+  --surface-tint: #eef2ef;
+  --surface-card: #ffffff;
+  --surface-glass: rgba(246, 243, 234, 0.84);
+  --surface-admin: #f3f5f3;
+
+  --shadow-xs: 0 2px 8px rgba(21, 77, 64, 0.04);
+  --shadow-sm: 0 6px 18px rgba(21, 77, 64, 0.06);
+  --shadow-md: 0 14px 32px rgba(21, 77, 64, 0.09);
+  --shadow-hover: 0 18px 38px rgba(21, 77, 64, 0.13);
+
+  --font-serif: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
   --el-color-primary: #1f6f5c;
   --el-color-primary-light-3: #4b8f7d;
   --el-color-primary-light-5: #7fb0a2;
@@ -18,7 +34,7 @@
 
   font-family: 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--surface-canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -58,6 +74,10 @@ a {
 
 ::selection {
   background: rgba(31, 111, 92, 0.18);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 720px) {

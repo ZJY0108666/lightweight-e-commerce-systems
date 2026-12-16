@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import SafeImage from './SafeImage.vue'
 import type { ProductSummary } from '../types'
-import { formatPrice } from '../utils/format'
+import { splitPrice } from '../utils/format'
 import { dietLabels, goalLabels } from '../utils/food'
 import { shopProductPath } from '../utils/shopRoute'
 
-defineProps<{ product: ProductSummary }>()
+const props = defineProps<{ product: ProductSummary }>()
+const priceParts = computed(() => splitPrice(props.product.priceCents))
 </script>
 
 <template>
@@ -35,8 +37,13 @@ defineProps<{ product: ProductSummary }>()
         </span>
       </div>
       <div class="product-meta">
-        <span class="price">{{ formatPrice(product.priceCents) }}<small> 起</small></span>
-        <span class="stock">{{ product.totalStock > 0 ? `库存 ${product.totalStock}` : '已售罄' }}</span>
+        <span class="price tabular-nums">
+          <span class="price-symbol">{{ priceParts.symbol }}</span>
+          <span class="price-whole">{{ priceParts.whole }}</span>
+          <span class="price-decimal">{{ priceParts.decimal }}</span>
+          <small> 起</small>
+        </span>
+        <span class="stock tabular-nums">{{ product.totalStock > 0 ? `库存 ${product.totalStock}` : '已售罄' }}</span>
       </div>
     </div>
   </RouterLink>
@@ -47,16 +54,20 @@ defineProps<{ product: ProductSummary }>()
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.74);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 0.26s var(--ease-out),
+    box-shadow 0.26s var(--ease-out),
+    border-color 0.26s var(--ease-out);
 }
 
 .product-card:hover {
-  transform: translateY(-4px);
-  border-color: #c9d8d2;
-  box-shadow: 0 18px 36px rgba(31, 55, 47, 0.1);
+  transform: translateY(-3px);
+  border-color: rgba(31, 111, 92, 0.24);
+  box-shadow: var(--shadow-hover);
 }
 
 .product-card.invalid {
@@ -67,31 +78,32 @@ defineProps<{ product: ProductSummary }>()
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #e8e1d3;
+  background: #eae4d7;
 }
 
-.product-image img {
+.product-image :deep(img) {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.4s ease;
+  transition: transform 0.45s var(--ease-out);
 }
 
-.product-card:hover .product-image img {
-  transform: scale(1.035);
+.product-card:hover .product-image :deep(img) {
+  transform: scale(1.04);
 }
 
 .category-tag {
   position: absolute;
   top: 12px;
   left: 12px;
-  padding: 4px 9px;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--brand);
-  background: rgba(251, 250, 246, 0.9);
-  border-radius: 999px;
-  backdrop-filter: blur(6px);
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--brand-deep);
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius-pill);
+  backdrop-filter: blur(8px);
 }
 
 .image-badge {
@@ -112,56 +124,63 @@ defineProps<{ product: ProductSummary }>()
 
 .product-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 7px;
-  padding: 16px 17px 18px;
+  gap: 8px;
+  padding: 16px 18px 18px;
 }
 
 h3 {
   margin: 0;
   font-size: 15px;
   font-weight: 650;
+  line-height: 1.35;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 p {
-  min-height: 20px;
+  display: -webkit-box;
+  min-height: 36px;
   margin: 0;
+  overflow: hidden;
   font-size: 12px;
   line-height: 1.5;
   color: var(--muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .food-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  min-height: 18px;
+  gap: 5px;
+  min-height: 24px;
 }
 
 .food-tag {
-  padding: 2px 6px;
-  font-size: 9px;
-  line-height: 1.4;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
   color: var(--muted);
   background: #f2efe7;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .food-tag.nutrition {
-  color: var(--brand);
-  background: #e8f1ee;
+  color: var(--brand-deep);
+  background: #e8f3ee;
 }
 
 .food-tag.goal {
-  color: #9a5b22;
-  background: #f7eadb;
+  color: #b45b25;
+  background: #fdf1e7;
 }
 
 .food-tag.diet {
-  color: #4f6b3f;
-  background: #edf3e5;
+  color: #3f6236;
+  background: #edf4e7;
 }
 
 .product-meta {
@@ -169,57 +188,73 @@ p {
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 4px;
+  margin-top: auto;
+  padding-top: 6px;
 }
 
 .price {
-  font-size: 18px;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: baseline;
   color: var(--accent);
   letter-spacing: -0.02em;
 }
 
+.price-symbol {
+  font-size: 13px;
+  font-weight: 600;
+  margin-right: 1px;
+}
+
+.price-whole {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.price-decimal {
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .price small {
-  font-size: 10px;
+  margin-left: 3px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--muted);
 }
 
 .stock {
-  font-size: 10px;
-  color: #9a9587;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 @media (max-width: 480px) {
   .product-body {
-    gap: 5px;
-    padding: 10px 11px 12px;
+    gap: 6px;
+    padding: 11px 12px 13px;
   }
 
   h3 {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   p {
-    display: -webkit-box;
     min-height: 0;
-    overflow: hidden;
-    font-size: 11px;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    font-size: 12px;
   }
 
   .food-tags {
-    max-height: 18px;
+    max-height: 24px;
     overflow: hidden;
   }
 
   .food-tag {
-    font-size: 8px;
+    font-size: 11px;
+    padding: 2px 7px;
   }
 
-  .price {
-    font-size: 16px;
+  .price-whole {
+    font-size: 18px;
   }
 
   .stock {
@@ -229,8 +264,8 @@ p {
   .category-tag {
     top: 8px;
     left: 8px;
-    padding: 3px 7px;
-    font-size: 9px;
+    padding: 3px 8px;
+    font-size: 11px;
   }
 }
 </style>

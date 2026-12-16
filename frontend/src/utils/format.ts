@@ -4,6 +4,16 @@ export function formatPrice(cents: number): string {
   return `¥${(cents / 100).toFixed(2)}`
 }
 
+export function splitPrice(cents: number): { symbol: string; whole: string; decimal: string } {
+  const formatted = (cents / 100).toFixed(2)
+  const [whole = '0', frac = '00'] = formatted.split('.')
+  return {
+    symbol: '¥',
+    whole,
+    decimal: `.${frac}`,
+  }
+}
+
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)

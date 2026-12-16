@@ -259,7 +259,9 @@ async function handleRegister() {
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(420px, 0.88fr);
-  background: var(--paper);
+  background:
+    radial-gradient(circle at 12% 8%, rgba(31, 111, 92, 0.07), transparent 46%),
+    var(--surface-canvas);
   color: var(--ink);
 }
 
@@ -329,9 +331,10 @@ async function handleRegister() {
 }
 
 .brand-name strong {
-  font-size: 18px;
+  font-family: var(--font-serif);
+  font-size: 19px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 
 .brand-name span {
@@ -368,10 +371,11 @@ async function handleRegister() {
 
 h1 {
   margin: 20px 0 0;
-  font-size: clamp(38px, 4.2vw, 62px);
-  line-height: 1.12;
+  font-family: var(--font-serif);
+  font-size: clamp(38px, 4.2vw, 60px);
+  line-height: 1.14;
   font-weight: 700;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -402,10 +406,10 @@ h1 .accent {
 .dish {
   margin: 0;
   overflow: hidden;
-  background: #fffdf7;
-  border: 1px solid rgba(31, 55, 47, 0.12);
-  border-radius: 16px;
-  box-shadow: 0 18px 40px rgba(31, 55, 47, 0.12);
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.1);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-md);
 }
 
 .dish img {
@@ -440,10 +444,10 @@ h1 .accent {
   display: grid;
   gap: 1px;
   padding: 9px 14px;
-  background: #fffdf7;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 10px 24px rgba(31, 55, 47, 0.1);
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.1);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
   transform: rotate(3deg);
   animation: drift 6s ease-in-out infinite;
 }
@@ -494,21 +498,23 @@ h1 .accent {
   flex-direction: column;
   justify-content: center;
   padding: 48px clamp(28px, 4.5vw, 72px);
-  background: #fbf9f2;
-  border-left: 1px solid #e8e1d2;
+  background: var(--surface-card);
+  border-left: 1px solid rgba(21, 77, 64, 0.08);
+  box-shadow: -8px 0 32px rgba(21, 77, 64, 0.04);
 }
 
 .auth-inner {
   width: min(100%, 380px);
   margin: 0 auto;
-  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  animation: fade-up 0.6s var(--ease-out) 0.1s both;
 }
 
 .auth-head h2 {
   margin: 0;
+  font-family: var(--font-serif);
   font-size: 30px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .auth-head p {

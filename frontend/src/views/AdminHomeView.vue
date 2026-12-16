@@ -59,24 +59,36 @@ const quickLinks = [
 
     <section v-if="overview" class="stat-grid">
       <article class="stat-card">
-        <span>消费者账号</span>
-        <strong>{{ overview.consumers }}</strong>
-        <small>商家 {{ overview.merchants }} · 禁用 {{ overview.disabledUsers }}</small>
+        <div class="stat-top">
+          <span>消费者账号</span>
+          <span class="stat-icon green"><el-icon><UserFilled /></el-icon></span>
+        </div>
+        <strong class="tabular-nums">{{ overview.consumers }}</strong>
+        <small class="tabular-nums">商家 {{ overview.merchants }} · 禁用 {{ overview.disabledUsers }}</small>
       </article>
       <article class="stat-card">
-        <span>在售商品</span>
-        <strong>{{ overview.productsOnSale }}</strong>
-        <small>已下架 {{ overview.productsOffSale }} · 强制下架 {{ overview.productsForcedOff }}</small>
+        <div class="stat-top">
+          <span>在售商品</span>
+          <span class="stat-icon sage"><el-icon><Goods /></el-icon></span>
+        </div>
+        <strong class="tabular-nums">{{ overview.productsOnSale }}</strong>
+        <small class="tabular-nums">已下架 {{ overview.productsOffSale }} · 强制下架 {{ overview.productsForcedOff }}</small>
       </article>
       <article class="stat-card">
-        <span>全量订单</span>
-        <strong>{{ overview.totalOrders }}</strong>
-        <small>售后单 {{ overview.totalAfterSales }} · 收入 {{ formatPrice(overview.revenueCents) }}</small>
+        <div class="stat-top">
+          <span>全量订单</span>
+          <span class="stat-icon green"><el-icon><Tickets /></el-icon></span>
+        </div>
+        <strong class="tabular-nums">{{ overview.totalOrders }}</strong>
+        <small class="tabular-nums">售后单 {{ overview.totalAfterSales }} · 收入 {{ formatPrice(overview.revenueCents) }}</small>
       </article>
       <article class="stat-card warning">
-        <span>待处理举报</span>
-        <strong>{{ overview.pendingReports }}</strong>
-        <small>评价 {{ overview.totalReviews }} 条 · 已隐藏 {{ overview.hiddenReviews }} 条</small>
+        <div class="stat-top">
+          <span>待处理举报</span>
+          <span class="stat-icon amber"><el-icon><ChatDotRound /></el-icon></span>
+        </div>
+        <strong class="tabular-nums">{{ overview.pendingReports }}</strong>
+        <small class="tabular-nums">评价 {{ overview.totalReviews }} 条 · 已隐藏 {{ overview.hiddenReviews }} 条</small>
       </article>
     </section>
 
@@ -147,7 +159,7 @@ const quickLinks = [
     radial-gradient(circle at 82% 10%, rgba(232, 178, 122, 0.24), transparent 34%),
     linear-gradient(145deg, #133f35, #1b5748 60%, #164537);
   border-radius: 22px;
-  box-shadow: 0 18px 44px rgba(24, 62, 51, 0.16);
+  box-shadow: var(--shadow-md);
 }
 
 .hero .eyebrow {
@@ -156,8 +168,9 @@ const quickLinks = [
 
 .hero h1 {
   margin: 0;
-  font-size: clamp(32px, 4vw, 48px);
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 3.8vw, 44px);
+  letter-spacing: -0.02em;
 }
 
 .hero-sub {
@@ -189,25 +202,58 @@ const quickLinks = [
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .stat-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 18px;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  gap: 8px;
+  padding: 20px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
+}
+
+.stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stat-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  font-size: 15px;
+}
+
+.stat-icon.green {
+  color: var(--brand-deep);
+  background: #e8f3ee;
+}
+
+.stat-icon.amber {
+  color: #b45b25;
+  background: #fdf1e7;
+}
+
+.stat-icon.sage {
+  color: #516b62;
+  background: #edf2ef;
 }
 
 .stat-card.warning strong {
-  color: #b44935;
+  color: #b45b25;
 }
 
 .stat-card span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -217,8 +263,8 @@ const quickLinks = [
 }
 
 .stat-card small {
-  font-size: 10px;
-  color: #9a9587;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .home-grid {
@@ -229,9 +275,10 @@ const quickLinks = [
 
 .panel {
   padding: 22px;
-  background: rgba(255, 255, 255, 0.66);
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .panel-heading {

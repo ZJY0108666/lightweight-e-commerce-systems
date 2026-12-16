@@ -31,9 +31,12 @@ const isConsumer = computed(() => auth.user?.role === 'CONSUMER')
 
 const keyword = ref('')
 const unread = ref(0)
+const scrolled = ref(false)
 const installEvent = ref<BeforeInstallPromptEvent | null>(null)
 const canInstall = computed(() => !!installEvent.value)
 const currentShop = ref<ShopInfo | null>(null)
+const UNREAD_THROTTLE_MS = 45_000
+let lastUnreadFetchAt = 0
 
 const shopId = computed(() => {
   const raw = route.params.shopId
@@ -106,16 +109,26 @@ async function installApp() {
   installEvent.value = null
 }
 
-async function refreshUnread() {
+async function refreshUnread(force = false) {
   if (!auth.user || !isConsumer.value) {
     unread.value = 0
+    lastUnreadFetchAt = 0
     return
   }
+  const now = Date.now()
+  if (!force && now - lastUnreadFetchAt < UNREAD_THROTTLE_MS) {
+    return
+  }
+  lastUnreadFetchAt = now
   try {
     unread.value = await fetchUnreadCount()
   } catch {
     unread.value = 0
   }
+}
+
+function onScroll() {
+  scrolled.value = window.scrollY > 16
 }
 
 function submitSearch() {
@@ -154,8 +167,10 @@ async function handleCommand(command: string) {
 
 onMounted(() => {
   cart.refresh()
-  refreshUnread()
+  refreshUnread(true)
   loadCurrentShop()
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('beforeinstallprompt', onBeforeInstall)
 })
 
@@ -164,14 +179,22 @@ watch(
   () => loadCurrentShop(),
 )
 
+watch(
+  () => auth.user?.id,
+  () => {
+    cart.refresh()
+    refreshUnread(true)
+  },
+)
+
 onUnmounted(() => {
+  window.removeEventListener('scroll', onScroll)
   window.removeEventListener('beforeinstallprompt', onBeforeInstall)
 })
 
 watch(
   () => route.fullPath,
   () => {
-    cart.refresh()
     refreshUnread()
   },
 )
@@ -179,12 +202,14 @@ watch(
 
 <template>
   <div class="shop-shell" :class="{ 'without-tabbar': !showTabbar }">
-    <header class="shop-header">
+    <header class="shop-header" :class="{ scrolled }">
       <div class="header-inner">
-        <RouterLink :to="homePath" class="brand">
-          {{ brandName }}
-          <span>{{ shopId ? 'CURRENT STORE' : 'MULTI-STORE MARKETPLACE' }}</span>
-        </RouterLink>
+        <div class="brand-group">
+          <RouterLink :to="homePath" class="brand">
+            {{ brandName }}
+          </RouterLink>
+          <RouterLink v-if="shopId" to="/shops" class="shop-switch-pill">切换店铺</RouterLink>
+        </div>
 
         <nav class="main-nav">
           <RouterLink :to="homePath">首页</RouterLink>
@@ -289,16 +314,29 @@ watch(
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
+  background:
+    radial-gradient(ellipse 80% 420px at 50% -80px, rgba(31, 111, 92, 0.065), transparent 72%),
+    var(--surface-canvas);
 }
 
 .shop-header {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(246, 243, 234, 0.92);
-  border-bottom: 1px solid var(--line);
+  background: var(--surface-glass);
+  border-bottom: 1px solid transparent;
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition:
+    box-shadow 0.24s var(--ease-out),
+    border-color 0.24s var(--ease-out),
+    background 0.24s var(--ease-out);
+}
+
+.shop-header.scrolled {
+  background: rgba(246, 243, 234, 0.92);
+  border-bottom-color: rgba(21, 77, 64, 0.09);
+  box-shadow: var(--shadow-sm);
 }
 
 .header-inner {
@@ -306,43 +344,74 @@ watch(
   margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 22px;
-  padding: 15px 0;
+  gap: 20px;
+  padding: 13px 0;
+}
+
+.brand-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
 }
 
 .brand {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 0 0 auto;
-  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-serif);
+  font-size: 21px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
+  color: var(--ink);
 }
 
-.brand span {
-  font-size: 8px;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  color: var(--muted);
+.shop-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand-deep);
+  background: var(--surface-tint);
+  border: 1px solid rgba(21, 77, 64, 0.14);
+  border-radius: var(--radius-pill);
+  transition:
+    background 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
+}
+
+.shop-switch-pill:hover {
+  background: #e3ece7;
+  border-color: rgba(21, 77, 64, 0.28);
 }
 
 .main-nav {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 6px;
   flex: 0 0 auto;
 }
 
 .main-nav a {
+  padding: 6px 12px;
   font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
-  transition: color 0.18s ease;
+  border-radius: var(--radius-pill);
+  transition:
+    color 0.2s var(--ease-out),
+    background 0.2s var(--ease-out);
 }
 
-.main-nav a:hover,
-.main-nav a.router-link-active {
+.main-nav a:hover {
   color: var(--brand);
+  background: rgba(31, 111, 92, 0.06);
+}
+
+.main-nav a.router-link-active {
+  color: var(--brand-deep);
+  font-weight: 600;
+  background: rgba(31, 111, 92, 0.11);
 }
 
 .search-box {
@@ -494,7 +563,7 @@ watch(
     gap: 12px;
   }
 
-  .brand {
+  .brand-group {
     margin-right: auto;
   }
 
@@ -547,8 +616,9 @@ watch(
     font-size: 18px;
   }
 
-  .brand span {
-    display: none;
+  .shop-switch-pill {
+    padding: 3px 8px;
+    font-size: 10px;
   }
 
   .cart-link span {

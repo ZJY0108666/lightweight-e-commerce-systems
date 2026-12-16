@@ -24,19 +24,22 @@ const orderStatusEntries = computed(() => {
   if (!overview.value) return []
   return [
     { name: '待发货', value: overview.value.pendingShipmentOrders, color: '#1f6f5c' },
-    { name: '待收货', value: overview.value.pendingReceiptOrders, color: '#3d8c78' },
-    { name: '已完成', value: overview.value.completedOrders, color: '#6ea88f' },
-    { name: '已退款', value: overview.value.refundedOrders, color: '#9a9587' },
-    { name: '售后中', value: overview.value.activeAfterSales, color: '#d97706' },
+    { name: '待收货', value: overview.value.pendingReceiptOrders, color: '#d4a259' },
+    { name: '已完成', value: overview.value.completedOrders, color: '#5c8f7d' },
+    { name: '已退款', value: overview.value.refundedOrders, color: '#7b938b' },
+    { name: '售后中', value: overview.value.activeAfterSales, color: '#c97a43' },
   ].filter((item) => item.value > 0)
 })
 
 const orderDonutOption = computed<ECOption>(() => ({
   tooltip: {
     trigger: 'item',
-    backgroundColor: 'rgba(255, 253, 248, 0.96)',
-    borderColor: '#e5dfd0',
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderColor: '#e6ebe8',
+    borderWidth: 1,
+    padding: [10, 14],
     textStyle: { color: '#1c2a27', fontSize: 12 },
+    extraCssText: 'border-radius: 12px; box-shadow: 0 14px 32px rgba(21, 77, 64, 0.12);',
     formatter: '{b}：{c} 单 ({d}%)',
   },
   legend: {
@@ -53,7 +56,7 @@ const orderDonutOption = computed<ECOption>(() => ({
       center: ['36%', '50%'],
       avoidLabelOverlap: true,
       itemStyle: {
-        borderColor: '#fbf9f2',
+        borderColor: '#ffffff',
         borderWidth: 2,
       },
       label: { show: false },
@@ -123,23 +126,35 @@ async function load() {
     <template v-if="overview">
       <section class="stat-grid">
         <article class="stat accent">
-          <span>成交金额（已支付未退款）</span>
-          <strong>{{ formatPrice(overview.revenueCents) }}</strong>
-          <small>已完成 {{ overview.completedOrders }} · 已退款 {{ overview.refundedOrders }}</small>
+          <div class="stat-top">
+            <span>成交金额（已支付未退款）</span>
+            <span class="stat-icon accent-icon"><el-icon><DataLine /></el-icon></span>
+          </div>
+          <strong class="tabular-nums">{{ formatPrice(overview.revenueCents) }}</strong>
+          <small class="tabular-nums">已完成 {{ overview.completedOrders }} · 已退款 {{ overview.refundedOrders }}</small>
         </article>
         <article class="stat">
-          <span>本店订单</span>
-          <strong>{{ overview.totalOrders }}</strong>
-          <small>待发货 {{ overview.pendingShipmentOrders }} · 待收货 {{ overview.pendingReceiptOrders }}</small>
+          <div class="stat-top">
+            <span>本店订单</span>
+            <span class="stat-icon green"><el-icon><Tickets /></el-icon></span>
+          </div>
+          <strong class="tabular-nums">{{ overview.totalOrders }}</strong>
+          <small class="tabular-nums">待发货 {{ overview.pendingShipmentOrders }} · 待收货 {{ overview.pendingReceiptOrders }}</small>
         </article>
         <article class="stat">
-          <span>进行中售后</span>
-          <strong>{{ overview.activeAfterSales }}</strong>
+          <div class="stat-top">
+            <span>进行中售后</span>
+            <span class="stat-icon amber"><el-icon><RefreshLeft /></el-icon></span>
+          </div>
+          <strong class="tabular-nums">{{ overview.activeAfterSales }}</strong>
           <small>需要及时审核与处理</small>
         </article>
         <article class="stat">
-          <span>评价 / 待回复</span>
-          <strong>{{ overview.totalReviews }} / {{ overview.unrepliedReviews }}</strong>
+          <div class="stat-top">
+            <span>评价 / 待回复</span>
+            <span class="stat-icon sage"><el-icon><ChatDotRound /></el-icon></span>
+          </div>
+          <strong class="tabular-nums">{{ overview.totalReviews }} / {{ overview.unrepliedReviews }}</strong>
           <small>每条评价只能回复一次</small>
         </article>
       </section>
@@ -168,12 +183,12 @@ async function load() {
           <div class="alert-grid">
             <RouterLink to="/merchant/inventory" class="alert-card low">
               <span>低库存 SKU（1—5 件）</span>
-              <strong>{{ lowStock }}</strong>
+              <strong class="tabular-nums">{{ lowStock }}</strong>
               <small>去库存页筛选并补货 →</small>
             </RouterLink>
             <RouterLink to="/merchant/inventory" class="alert-card out">
               <span>已售罄 SKU</span>
-              <strong>{{ soldOut }}</strong>
+              <strong class="tabular-nums">{{ soldOut }}</strong>
               <small>售罄商品消费者不可下单 →</small>
             </RouterLink>
           </div>
@@ -236,8 +251,9 @@ async function load() {
 
 .page-heading h1 {
   margin: 0;
-  font-size: clamp(30px, 4vw, 44px);
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3.6vw, 40px);
+  letter-spacing: -0.02em;
 }
 
 .eyebrow {
@@ -257,40 +273,79 @@ async function load() {
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .stat {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 18px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  gap: 8px;
+  padding: 20px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .stat.accent {
   color: #f6f1e6;
-  background: var(--brand);
-  border-color: var(--brand);
+  background: linear-gradient(145deg, #164b3e, #1f6f5c);
+  border-color: transparent;
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stat-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  font-size: 15px;
+}
+
+.stat-icon.green {
+  color: var(--brand-deep);
+  background: #e8f3ee;
+}
+
+.stat-icon.amber {
+  color: #b45b25;
+  background: #fdf1e7;
+}
+
+.stat-icon.sage {
+  color: #516b62;
+  background: #edf2ef;
+}
+
+.stat-icon.accent-icon {
+  color: #f6f3ea;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .stat span,
 .stat small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
 .stat.accent span,
 .stat.accent small {
-  color: rgba(246, 241, 230, 0.72);
+  color: rgba(246, 241, 230, 0.78);
 }
 
 .stat strong {
   font-size: 30px;
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 .visual-grid {
@@ -342,14 +397,14 @@ async function load() {
 
 .stock-meter-low {
   height: 100%;
-  background: #d97706;
-  transition: width 0.3s ease;
+  background: #d4a259;
+  transition: width 0.3s var(--ease-out);
 }
 
 .stock-meter-out {
   height: 100%;
-  background: #c0392b;
-  transition: width 0.3s ease;
+  background: #c97a43;
+  transition: width 0.3s var(--ease-out);
 }
 
 .alert-grid {
@@ -364,14 +419,18 @@ async function load() {
   gap: 4px;
   padding: 16px 18px;
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid var(--line);
+  background: #f8faf9;
+  border: 1px solid #e4eae6;
   border-radius: 14px;
+  transition:
+    transform 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
 }
 
 .alert-card span,
 .alert-card small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -381,15 +440,17 @@ async function load() {
 }
 
 .alert-card.low strong {
-  color: #b26a2f;
+  color: #b47824;
 }
 
 .alert-card.out strong {
-  color: #c0392b;
+  color: #b45b25;
 }
 
 .alert-card:hover {
   border-color: var(--brand);
+  box-shadow: var(--shadow-xs);
+  transform: translateY(-2px);
 }
 
 .quick-grid {
@@ -401,17 +462,27 @@ async function load() {
 .quick-card {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
   padding: 16px;
   color: var(--ink);
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid var(--line);
+  background: #f8faf9;
+  border: 1px solid #e4eae6;
   border-radius: 14px;
+  transition:
+    transform 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
 }
 
 .quick-card:hover {
   border-color: var(--brand);
+  box-shadow: var(--shadow-xs);
+  transform: translateY(-2px);
+}
+
+.quick-card :deep(.el-icon) {
+  color: var(--brand);
 }
 
 .quick-card div {
@@ -425,15 +496,16 @@ async function load() {
 }
 
 .quick-card span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
 .panel {
-  padding: 20px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  padding: 22px;
+  background: var(--surface-card);
+  border: 1px solid rgba(21, 77, 64, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .panel-heading h2 {
