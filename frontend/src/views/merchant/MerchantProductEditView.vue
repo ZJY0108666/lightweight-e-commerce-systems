@@ -422,7 +422,7 @@ async function submit() {
     </section>
 
     <div class="page-actions">
-      <el-button type="primary" :loading="saving" :disabled="loading" @click="submit">
+      <el-button type="primary" :loading="saving" :disabled="loading || uploading" @click="submit">
         {{ editingId ? '保存修改' : '创建商品' }}
       </el-button>
       <el-button @click="router.push({ name: 'merchant-products' })">取消</el-button>

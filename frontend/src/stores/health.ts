@@ -7,6 +7,7 @@ import { useAuthStore } from './auth'
 export const useHealthStore = defineStore('health', () => {
   const profile = ref<HealthProfile | null>(null)
   const loaded = ref(false)
+  const loadedUserId = ref<number | null>(null)
   const loading = ref(false)
 
   async function ensureLoaded(): Promise<HealthProfile | null> {
@@ -15,16 +16,26 @@ export const useHealthStore = defineStore('health', () => {
       clear()
       return null
     }
-    if (loaded.value || loading.value) {
+    const currentUserId = auth.user.id
+    if (loaded.value && loadedUserId.value === currentUserId) {
+      return profile.value
+    }
+    if (loadedUserId.value !== currentUserId) {
+      profile.value = null
+      loaded.value = false
+    }
+    if (loading.value) {
       return profile.value
     }
     loading.value = true
     try {
       profile.value = await fetchHealthProfile()
       loaded.value = true
+      loadedUserId.value = currentUserId
     } catch {
       profile.value = null
       loaded.value = true
+      loadedUserId.value = currentUserId
     } finally {
       loading.value = false
     }
@@ -32,14 +43,17 @@ export const useHealthStore = defineStore('health', () => {
   }
 
   function sync(next: HealthProfile | null): void {
+    const auth = useAuthStore()
     profile.value = next
     loaded.value = true
+    loadedUserId.value = auth.user?.id ?? null
   }
 
   function clear(): void {
     profile.value = null
     loaded.value = false
+    loadedUserId.value = null
   }
 
-  return { profile, loaded, loading, ensureLoaded, sync, clear }
+  return { profile, loaded, loadedUserId, loading, ensureLoaded, sync, clear }
 })

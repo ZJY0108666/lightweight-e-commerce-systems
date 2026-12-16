@@ -15,10 +15,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -34,6 +38,7 @@ public class NutritionistService {
     private static final int DEFAULT_MEAL_PROTEIN = 25;
     private static final int MAX_ITEMS = 3;
     private static final double CALORIE_TOLERANCE = 1.2;
+    private static final Pattern NEGATIVE_PATTERN = Pattern.compile("(?:不要|不吃|别放|忌)([\\u4e00-\\u9fa5A-Za-z0-9]{1,8})");
 
     private final HealthProfileService healthProfileService;
     private final DailyMenuService dailyMenuService;
@@ -119,13 +124,28 @@ public class NutritionistService {
                     List.of(), reason + "，建议联系商家确认实际配料后再下单。", false));
         }
 
-        List<Candidate> ranked = new ArrayList<>(allowed);
+        QuestionIntent intent = parseIntent(request.question());
+        List<Candidate> eligible = allowed;
+        if (!intent.exclusions().isEmpty()) {
+            List<Candidate> withoutExcludedWords = allowed.stream()
+                    .filter(candidate -> !matchesExclusion(candidate, intent.exclusions()))
+                    .toList();
+            if (!withoutExcludedWords.isEmpty()) {
+                eligible = withoutExcludedWords;
+            }
+        }
+
+        List<Candidate> ranked = new ArrayList<>(eligible);
         ranked.sort(Comparator
-                .comparingInt((Candidate candidate) -> score(candidate, profile)).reversed()
+                .comparingInt((Candidate candidate) -> score(candidate, profile, intent)).reversed()
                 .thenComparing(Comparator.comparingInt(
                         (Candidate candidate) -> candidate.item().proteinGrams()).reversed()));
 
-        List<Candidate> chosen = choose(ranked, targetCalories);
+        Set<Long> excludedSpuIds = request.excludeSpuIds() == null
+                ? Set.of()
+                : new HashSet<>(request.excludeSpuIds());
+        ChoiceResult choice = choose(ranked, targetCalories, excludedSpuIds);
+        List<Candidate> chosen = choice.chosen();
         int totalCalories = chosen.stream().mapToInt(candidate -> candidate.item().calories()).sum();
         int totalProtein = chosen.stream().mapToInt(candidate -> candidate.item().proteinGrams()).sum();
         List<NutritionSuggestionItemDto> items = chosen.stream()
@@ -141,8 +161,9 @@ public class NutritionistService {
                         candidate.item().remaining()))
                 .toList();
 
-        String fallback = fallback(profile, healthSummary, chosen, totalCalories, totalProtein);
-        String prompt = prompt(profile, healthSummary, allowed, chosen, request.question());
+        String fallback = fallback(profile, healthSummary, chosen, totalCalories, totalProtein,
+                intent, choice.limitedChoices());
+        String prompt = prompt(profile, healthSummary, eligible, chosen, request.question());
         return new RecommendContext(
                 null,
                 profile.configured(),
@@ -205,7 +226,7 @@ public class NutritionistService {
         return NutritionRules.allowed(candidate.spu(), profile.allergens(), profile.dietTags());
     }
 
-    private int score(Candidate candidate, HealthProfileDto profile) {
+    private int score(Candidate candidate, HealthProfileDto profile, QuestionIntent intent) {
         int score = 0;
         DailyMenuItemDto item = candidate.item();
         List<String> dietTags = splitCsv(candidate.spu().getDietTags());
@@ -232,14 +253,57 @@ public class NutritionistService {
                 score += 4;
             }
         }
+        String text = dishSearchText(candidate);
+        if (intent.wantsDrink() && containsAny(text, "饮", "茶", "咖啡", "奶昔", "果汁", "拿铁", "牛乳", "酸奶")) {
+            score += 28;
+        }
+        if (intent.wantsSoup() && containsAny(text, "汤", "暖胃", "煲", "浓汤")) {
+            score += 25;
+        }
+        if (intent.wantsSalad() && containsAny(text, "沙拉", "蔬", "清爽", "轻食")) {
+            score += 22;
+        }
+        if (intent.wantsHighProtein() && (dietTags.contains("HIGH_PROTEIN") || item.proteinGrams() >= 25)) {
+            score += 22;
+        }
+        if (intent.wantsLowCalorie() && (dietTags.contains("LOW_CALORIE") || item.calories() <= 420)) {
+            score += 22;
+        }
+        if (intent.wantsVegetarian() && dietTags.contains("VEGETARIAN")) {
+            score += 24;
+        }
+        if (matchesExclusion(candidate, intent.exclusions())) {
+            score -= 100;
+        }
         score += (int) Math.round(item.proteinGrams() * 100.0 / Math.max(item.calories(), 1));
         return score;
     }
 
-    private List<Candidate> choose(List<Candidate> ranked, int targetCalories) {
+    private ChoiceResult choose(List<Candidate> ranked, int targetCalories, Set<Long> excludeSpuIds) {
+        if (excludeSpuIds == null || excludeSpuIds.isEmpty()) {
+            return new ChoiceResult(pickWithinBudget(ranked, targetCalories), false);
+        }
+        List<Candidate> fresh = ranked.stream()
+                .filter(candidate -> !excludeSpuIds.contains(candidate.item().spuId()))
+                .toList();
+        if (fresh.isEmpty()) {
+            return new ChoiceResult(pickWithinBudget(ranked, targetCalories), ranked.size() <= 2);
+        }
+        List<Candidate> seen = ranked.stream()
+                .filter(candidate -> excludeSpuIds.contains(candidate.item().spuId()))
+                .toList();
+        List<Candidate> rotated = new ArrayList<>(fresh.size() + seen.size());
+        rotated.addAll(fresh);
+        rotated.addAll(seen);
+        List<Candidate> picked = pickWithinBudget(rotated, targetCalories);
+        boolean limited = picked.size() == ranked.size() && ranked.size() <= 2;
+        return new ChoiceResult(picked, limited);
+    }
+
+    private List<Candidate> pickWithinBudget(List<Candidate> pool, int targetCalories) {
         List<Candidate> chosen = new ArrayList<>();
         int totalCalories = 0;
-        for (Candidate candidate : ranked) {
+        for (Candidate candidate : pool) {
             if (chosen.size() >= MAX_ITEMS) {
                 break;
             }
@@ -254,7 +318,7 @@ public class NutritionistService {
             }
         }
         if (chosen.isEmpty()) {
-            chosen.add(ranked.get(0));
+            chosen.add(pool.get(0));
         }
         return chosen;
     }
@@ -289,8 +353,18 @@ public class NutritionistService {
     }
 
     private String fallback(HealthProfileDto profile, String healthSummary, List<Candidate> chosen,
-                            int totalCalories, int totalProtein) {
+                            int totalCalories, int totalProtein,
+                            QuestionIntent intent, boolean limitedChoices) {
         StringBuilder text = new StringBuilder();
+        if (intent.rawQuestion() != null) {
+            text.append("针对你提到的「").append(intent.rawQuestion()).append("」，");
+            if (!intent.intentLabels().isEmpty()) {
+                text.append("已优先按「").append(String.join("、", intent.intentLabels())).append("」偏好筛选，");
+            }
+            if (!intent.exclusions().isEmpty()) {
+                text.append("并尽量避开").append(String.join("、", intent.exclusions())).append("，");
+            }
+        }
         if (profile.configured()) {
             text.append("按你的健康档案：").append(healthSummary).append("，今天推荐");
         } else {
@@ -308,6 +382,9 @@ public class NutritionistService {
         }
         if (!profile.configured()) {
             text.append("填写健康档案后，推荐会更贴合你的目标。");
+        }
+        if (limitedChoices) {
+            text.append("今日菜单可搭配菜品较少，已为你展示全部合适组合。");
         }
         return text.toString();
     }
@@ -352,6 +429,86 @@ public class NutritionistService {
                 .map(String::trim)
                 .filter(tag -> !tag.isEmpty())
                 .toList();
+    }
+
+    private QuestionIntent parseIntent(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return QuestionIntent.empty();
+        }
+        String trimmed = raw.trim();
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        boolean wantsDrink = containsAny(lower, "饮品", "茶", "喝的", "想喝", "咖啡", "奶昔", "果汁", "拿铁");
+        boolean wantsSoup = containsAny(lower, "汤", "暖胃", "热乎");
+        boolean wantsSalad = containsAny(lower, "沙拉", "清爽", "清淡", "爽口");
+        boolean wantsHighProtein = containsAny(lower, "高蛋白", "增肌", "健身", "蛋白", "运动");
+        boolean wantsLowCalorie = containsAny(lower, "低卡", "减脂", "轻负担", "减肥", "控卡", "少油");
+        boolean wantsVegetarian = containsAny(lower, "素食", "吃素", "全素", "无肉");
+
+        List<String> exclusions = new ArrayList<>();
+        Matcher matcher = NEGATIVE_PATTERN.matcher(trimmed);
+        while (matcher.find()) {
+            String term = matcher.group(1).trim();
+            if (!term.isEmpty()) {
+                exclusions.add(term);
+            }
+        }
+        List<String> labels = new ArrayList<>();
+        if (wantsDrink) labels.add("饮品");
+        if (wantsSoup) labels.add("暖胃热汤");
+        if (wantsSalad) labels.add("清爽沙拉");
+        if (wantsHighProtein) labels.add("高蛋白");
+        if (wantsLowCalorie) labels.add("低卡轻负担");
+        if (wantsVegetarian) labels.add("素食");
+        return new QuestionIntent(trimmed, wantsDrink, wantsSoup, wantsSalad,
+                wantsHighProtein, wantsLowCalorie, wantsVegetarian, exclusions, labels);
+    }
+
+    private String dishSearchText(Candidate candidate) {
+        String title = candidate.item().title() == null ? "" : candidate.item().title();
+        String subtitle = candidate.item().subtitle() == null ? "" : candidate.item().subtitle();
+        String category = candidate.spu().getCategory() == null ? "" : candidate.spu().getCategory().getName();
+        return (title + " " + subtitle + " " + category).toLowerCase(Locale.ROOT);
+    }
+
+    private boolean matchesExclusion(Candidate candidate, List<String> exclusions) {
+        if (exclusions == null || exclusions.isEmpty()) {
+            return false;
+        }
+        String text = dishSearchText(candidate);
+        for (String term : exclusions) {
+            if (text.contains(term.toLowerCase(Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean containsAny(String source, String... keywords) {
+        for (String kw : keywords) {
+            if (source.contains(kw)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private record ChoiceResult(List<Candidate> chosen, boolean limitedChoices) {
+    }
+
+    private record QuestionIntent(
+            String rawQuestion,
+            boolean wantsDrink,
+            boolean wantsSoup,
+            boolean wantsSalad,
+            boolean wantsHighProtein,
+            boolean wantsLowCalorie,
+            boolean wantsVegetarian,
+            List<String> exclusions,
+            List<String> intentLabels
+    ) {
+        private static QuestionIntent empty() {
+            return new QuestionIntent(null, false, false, false, false, false, false, List.of(), List.of());
+        }
     }
 
     private record Candidate(DailyMenuItemDto item, Spu spu) {

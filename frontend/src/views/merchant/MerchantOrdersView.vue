@@ -93,6 +93,7 @@ async function submitShip() {
     })
     ElMessage.success('发货成功')
     shipDialogVisible.value = false
+    window.dispatchEvent(new CustomEvent('merchant:orders-changed'))
     await load()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '发货失败')

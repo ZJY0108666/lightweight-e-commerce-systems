@@ -182,6 +182,7 @@ async function reloadAddresses() {
 }
 
 async function submit() {
+  if (submitting.value) return
   if (!selectedAddressId.value) {
     ElMessage.warning('请选择收货地址')
     return

@@ -31,10 +31,11 @@ const replyLoading = ref(false)
 const currentReview = ref<AiReviewInsight | null>(null)
 const replyDraft = ref('')
 
-onMounted(load)
-watch(selectedDate, load)
+onMounted(() => load(false))
+watch(selectedDate, () => load(false))
 
-async function load() {
+async function load(manual = false) {
+  if (loading.value) return
   loading.value = true
   try {
     const [briefData, posterData] = await Promise.all([
@@ -43,6 +44,9 @@ async function load() {
     ])
     brief.value = briefData
     poster.value = posterData
+    if (manual) {
+      ElMessage.success('已刷新今日经营简报')
+    }
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : 'AI 店长加载失败')
   } finally {
@@ -50,9 +54,12 @@ async function load() {
   }
 }
 
-async function openReply(review: AiReviewInsight) {
+async function openReply(review: AiReviewInsight, preserveDraft = false) {
+  if (replyLoading.value) return
   currentReview.value = review
-  replyDraft.value = ''
+  if (!preserveDraft) {
+    replyDraft.value = ''
+  }
   replyVisible.value = true
   replyLoading.value = true
   try {
@@ -67,7 +74,7 @@ async function openReply(review: AiReviewInsight) {
 
 function regenerateReply() {
   if (currentReview.value) {
-    openReply(currentReview.value)
+    openReply(currentReview.value, true)
   }
 }
 
@@ -108,7 +115,7 @@ async function copyText(text: string) {
           :clearable="false"
           style="width: 150px"
         />
-        <el-button text :loading="loading" aria-label="刷新" @click="load">
+        <el-button text :loading="loading" aria-label="刷新" @click="load(true)">
           <el-icon><Refresh /></el-icon>
         </el-button>
       </div>
@@ -249,7 +256,9 @@ async function copyText(text: string) {
         <el-rate :model-value="currentReview.rating" disabled size="small" />
         <p>{{ currentReview.content }}</p>
       </div>
-      <el-input v-model="replyDraft" type="textarea" :rows="5" maxlength="300" show-word-limit />
+      <div v-loading="replyLoading">
+        <el-input v-model="replyDraft" type="textarea" :rows="5" maxlength="300" show-word-limit />
+      </div>
       <template #footer>
         <el-button @click="replyVisible = false">关闭</el-button>
         <el-button plain :loading="replyLoading" @click="regenerateReply">

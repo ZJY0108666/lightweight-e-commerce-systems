@@ -13,17 +13,20 @@ export async function reorderOrderItems(order: Order, cart: CartHandle): Promise
     return
   }
 
+  const results = await Promise.allSettled(
+    order.items.map((item) => addCart(item.skuId, item.quantity)),
+  )
+
   let addedCount = 0
   const skipped: string[] = []
-
-  for (const item of order.items) {
-    try {
-      await addCart(item.skuId, item.quantity)
+  results.forEach((res, idx) => {
+    const item = order.items[idx]
+    if (res.status === 'fulfilled') {
       addedCount += 1
-    } catch {
+    } else if (item) {
       skipped.push(item.spuTitle)
     }
-  }
+  })
 
   if (addedCount > 0) {
     await cart.notifyAdded()

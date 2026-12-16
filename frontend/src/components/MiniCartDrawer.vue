@@ -251,7 +251,7 @@ function visitShop(shopId: number) {
           <el-button plain @click="goFullCart">查看完整购物车</el-button>
           <el-button
             type="primary"
-            :disabled="selectableItems.length === 0"
+            :disabled="selectableItems.length === 0 || busyId !== null"
             @click="goCheckout"
           >
             <el-icon><ShoppingBag /></el-icon>

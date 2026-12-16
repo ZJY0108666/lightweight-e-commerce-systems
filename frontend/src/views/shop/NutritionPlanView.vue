@@ -340,7 +340,7 @@ onMounted(() => load())
               <el-input-number
                 v-model="form.quantity"
                 :min="1"
-                :max="10"
+                :max="5"
                 size="small"
                 controls-position="right"
               />

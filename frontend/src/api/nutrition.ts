@@ -11,10 +11,12 @@ import type {
 export async function fetchNutritionistRecommendation(
   shopId: number | string,
   question?: string,
+  excludeSpuIds?: number[],
 ): Promise<NutritionistRecommendation> {
   const response = await http.post<ApiEnvelope<NutritionistRecommendation>>('/ai/nutritionist', {
     shopId: Number(shopId),
     question: question?.trim() || undefined,
+    excludeSpuIds: excludeSpuIds && excludeSpuIds.length > 0 ? excludeSpuIds : undefined,
   })
   return response.data.data
 }

@@ -25,14 +25,18 @@ const recommendation = ref<NutritionistRecommendation | null>(null)
 const loading = ref(false)
 const question = ref('')
 const addingSkuId = ref<number | null>(null)
+const seenSpuIds = ref<number[]>([])
+const lastQuestion = ref('')
 
 watch(
   () => props.modelValue,
   (visible) => {
     if (visible) {
       question.value = ''
+      lastQuestion.value = ''
+      seenSpuIds.value = []
       recommendation.value = null
-      load()
+      load(false)
     }
   },
 )
@@ -41,14 +45,41 @@ function close() {
   emit('update:modelValue', false)
 }
 
-async function load() {
+async function load(rotate = false) {
   if (loading.value) return
+  const normalizedQuestion = question.value.trim()
+  const questionChanged = normalizedQuestion !== lastQuestion.value
+  const prevIds = recommendation.value?.items.map((item) => item.spuId) ?? []
+
+  if (!rotate || questionChanged) {
+    seenSpuIds.value = []
+  } else if (prevIds.length > 0) {
+    const merged = new Set(seenSpuIds.value)
+    prevIds.forEach((id) => merged.add(id))
+    seenSpuIds.value = [...merged]
+  }
+
   loading.value = true
   try {
-    recommendation.value = await fetchNutritionistRecommendation(
+    const next = await fetchNutritionistRecommendation(
       props.shopId,
-      question.value.trim() || undefined,
+      normalizedQuestion || undefined,
+      seenSpuIds.value,
     )
+    const nextIds = next.items.map((item) => item.spuId)
+    recommendation.value = next
+    lastQuestion.value = normalizedQuestion
+
+    if (rotate && !questionChanged && prevIds.length > 0) {
+      const changed =
+        nextIds.length !== prevIds.length || nextIds.some((id, idx) => id !== prevIds[idx])
+      if (changed) {
+        ElMessage.success('已为你换一组搭配')
+      } else {
+        seenSpuIds.value = []
+        ElMessage.info('今日可搭配菜品较少，已展示全部合适组合')
+      }
+    }
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '营养师开小差了，请稍后再试')
   } finally {
@@ -64,7 +95,7 @@ async function add(item: NutritionSuggestionItem) {
   addingSkuId.value = item.defaultSkuId
   try {
     await addCart(item.defaultSkuId, 1)
-    await cart.refresh()
+    await cart.notifyAdded()
     ElMessage.success(`已把「${item.title}」加入购物车`)
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '加入购物车失败')
@@ -163,9 +194,9 @@ function goHealthProfile() {
           v-model="question"
           maxlength="200"
           placeholder="想问点什么？比如「下午想加一杯饮品」"
-          @keyup.enter="load"
+          @keyup.enter="load(false)"
         />
-        <el-button type="primary" :loading="loading" @click="load">重新推荐</el-button>
+        <el-button type="primary" :loading="loading" @click="load(true)">重新推荐</el-button>
       </div>
     </div>
   </el-dialog>

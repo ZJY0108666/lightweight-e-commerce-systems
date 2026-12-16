@@ -24,6 +24,7 @@ async function submit() {
       `核销成功：${result.userNickname} · ${result.spuTitle} × ${result.quantity}（${result.pickupSlot}）`,
     )
     code.value = ''
+    window.dispatchEvent(new CustomEvent('merchant:orders-changed'))
     emit('checked-in')
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '取餐码核销失败')

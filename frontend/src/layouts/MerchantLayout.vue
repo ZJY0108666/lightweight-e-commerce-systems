@@ -91,6 +91,7 @@ onMounted(() => {
   refreshUnread()
   refreshPendingOrders()
   loadShop()
+  window.addEventListener('merchant:orders-changed', refreshPendingOrders)
   pollTimer = window.setInterval(() => {
     if (document.visibilityState === 'visible') {
       refreshPendingOrders()
@@ -99,6 +100,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('merchant:orders-changed', refreshPendingOrders)
   if (pollTimer !== undefined) {
     window.clearInterval(pollTimer)
   }

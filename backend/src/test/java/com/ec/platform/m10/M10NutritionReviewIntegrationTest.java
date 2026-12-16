@@ -106,6 +106,46 @@ class M10NutritionReviewIntegrationTest extends M3TestSupport {
     }
 
     @Test
+    void nutritionistSupportsRotationViaExcludeSpuIdsAndQuestionIntent() throws Exception {
+        MockHttpSession consumer = login("consumer", "Consumer@123");
+        putOk("/api/health-profile", Map.of(
+                "heightCm", 170,
+                "weightKg", 60.0,
+                "goal", "BALANCED",
+                "allergens", List.of(),
+                "dietTags", List.of()
+        ), consumer);
+
+        JsonNode first = postOk("/api/ai/nutritionist",
+                Map.of("shopId", 1), consumer).path("data");
+        List<Long> firstIds = new java.util.ArrayList<>();
+        for (JsonNode item : first.path("items")) {
+            firstIds.add(item.path("spuId").asLong());
+        }
+        assertFalse(firstIds.isEmpty());
+
+        JsonNode rotated = postOk("/api/ai/nutritionist",
+                Map.of("shopId", 1, "excludeSpuIds", firstIds), consumer).path("data");
+        List<Long> rotatedIds = new java.util.ArrayList<>();
+        for (JsonNode item : rotated.path("items")) {
+            rotatedIds.add(item.path("spuId").asLong());
+        }
+        assertNotEquals(firstIds, rotatedIds, "传入 excludeSpuIds 后应轮换出不同的推荐菜品");
+
+        JsonNode drinkIntent = postOk("/api/ai/nutritionist",
+                Map.of("shopId", 1, "question", "下午想加一杯饮品，不要鸡胸"), consumer).path("data");
+        assertTrue(drinkIntent.path("summary").asText().contains("饮品"));
+        boolean hasDrinkOrNonChicken = false;
+        for (JsonNode item : drinkIntent.path("items")) {
+            if (item.path("title").asText().contains("茶") || item.path("title").asText().contains("饮")
+                    || !item.path("title").asText().contains("鸡胸")) {
+                hasDrinkOrNonChicken = true;
+            }
+        }
+        assertTrue(hasDrinkOrNonChicken);
+    }
+
+    @Test
     void reviewPhotosCanBeUploadedAndDisplayed() throws Exception {
         MockHttpSession consumer = login("consumer", "Consumer@123");
         MockHttpSession merchant = login("merchant", "Merchant@123");

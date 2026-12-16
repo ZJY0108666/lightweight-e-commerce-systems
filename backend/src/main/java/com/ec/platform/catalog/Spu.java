@@ -79,6 +79,7 @@ public class Spu {
     private Long forcedOffBy;
 
     @OneToMany(mappedBy = "spu", cascade = CascadeType.ALL, orphanRemoval = true)
+    @org.hibernate.annotations.BatchSize(size = 50)
     @OrderBy("id asc")
     private List<Sku> skus = new ArrayList<>();
 
